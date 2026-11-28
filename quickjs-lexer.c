@@ -5,7 +5,7 @@
 #include "debug.h"
 #include "token.h"
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 #include <libregexp.h>
 #include <string.h>
@@ -1613,7 +1613,7 @@ static int
 js_lexer_init(JSContext* ctx, JSModuleDef* m) {
   js_location_init(ctx, m);
 
-  JS_NewClassID(&js_token_class_id);
+  JS_NewClassID(JS_GetRuntime(ctx), &js_token_class_id);
   JS_NewClass(JS_GetRuntime(ctx), js_token_class_id, &js_token_class);
 
   token_proto = JS_NewObject(ctx);
@@ -1625,7 +1625,7 @@ js_lexer_init(JSContext* ctx, JSModuleDef* m) {
   JS_SetConstructor(ctx, token_ctor, token_proto);
   JS_SetPropertyFunctionList(ctx, token_ctor, js_token_static_funcs, countof(js_token_static_funcs));
 
-  JS_NewClassID(&js_lexer_class_id);
+  JS_NewClassID(JS_GetRuntime(ctx), &js_lexer_class_id);
   JS_NewClass(JS_GetRuntime(ctx), js_lexer_class_id, &js_lexer_class);
 
   lexer_proto = JS_NewObject(ctx);

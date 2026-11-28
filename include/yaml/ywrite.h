@@ -1,7 +1,7 @@
 #ifndef YWRITE_H
 #define YWRITE_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 
 /**

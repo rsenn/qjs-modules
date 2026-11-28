@@ -32,7 +32,7 @@
 #endif
 
 #include <time.h>
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 #include <quickjs-libc.h>
 #include <time.h>
@@ -301,7 +301,9 @@ qjs_tempnam(const char* dir, const char* template) {
 
 #define ColorToBits(c) ((ColorIsBG(c) << 4) | (ColorIsBold(c) << 3) | ColorBlue(c) | ColorGreen(c) << 1 | ColorRed(c) << 2)
 
+#ifndef QUICKJS_NG
 BOOL JS_IsUncatchableError(JSContext* ctx, JSValueConst val);
+#endif
 int performance_counter_gettime(int, struct timespec*);
 
 /**
@@ -1041,7 +1043,9 @@ end:
   return ret;
 }
 
+#ifndef QUICKJS_NG /* ng: an inline of quickjs-compat.h */
 int JS_ToInt64Clamp(JSContext*, int64_t*, JSValueConst, int64_t, int64_t, int64_t);
+#endif
 
 /* copyArrayBuffer(dst[, start[, end]], src[, start[, end]]): copies src's slice over dst's slice.
  * returns the byte count, the smaller of the two slices.

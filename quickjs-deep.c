@@ -7,7 +7,7 @@
 #include "quickjs-pointer.h"
 #include "debug.h"
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 #include <stdint.h>
 
@@ -1113,7 +1113,7 @@ static const JSCFunctionListEntry js_deep_iterator_proto_funcs[] = {
 
 static int
 js_deep_init(JSContext* ctx, JSModuleDef* m) {
-  JS_NewClassID(&js_deep_iterator_class_id);
+  JS_NewClassID(JS_GetRuntime(ctx), &js_deep_iterator_class_id);
   JS_NewClass(JS_GetRuntime(ctx), js_deep_iterator_class_id, &js_deep_iterator_class);
 
   JSValue generator_proto = js_generator_prototype(ctx);

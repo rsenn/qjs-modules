@@ -13,7 +13,7 @@
  * with a negative indent. exit status 1 on any other difference. */
 
 #include "xml/xwrite.h"
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

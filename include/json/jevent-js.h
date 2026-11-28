@@ -1,7 +1,7 @@
 #ifndef JEVENT_JS_H
 #define JEVENT_JS_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "json/jevent.h"
 #include "location.h"
 

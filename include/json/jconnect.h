@@ -1,7 +1,7 @@
 #ifndef JCONNECT_H
 #define JCONNECT_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "json/jsink.h"
 
 /**

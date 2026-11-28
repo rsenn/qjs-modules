@@ -1,7 +1,7 @@
 #ifndef JOPTS_H
 #define JOPTS_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "json/jwrite.h"
 
 /**

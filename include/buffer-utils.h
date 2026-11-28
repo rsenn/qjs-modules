@@ -1,7 +1,7 @@
 #ifndef BUFFER_UTILS_H
 #define BUFFER_UTILS_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 #include <stdarg.h>
 

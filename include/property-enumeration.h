@@ -1,7 +1,7 @@
 #ifndef PROPERTY_ENUMERATION_H
 #define PROPERTY_ENUMERATION_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "vector.h"
 #include "utils.h"
 #include "debug.h"

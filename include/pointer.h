@@ -2,7 +2,7 @@
 #define POINTER_H
 
 #include <stdint.h>
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <assert.h>
 #include "stream-utils.h"
 

@@ -363,11 +363,19 @@ jsm_eval_str(JSContext* ctx, const char* str, const char* file, int flags) {
   int32_t ret = 0;
   JSValue val = js_eval_buf(ctx, str, strlen(str), file, flags);
 
-  if(JS_IsException(val))
+  if(JS_IsException(val)) {
     ret = -1;
-  else if(JS_IsNumber(val))
+  } else if(JS_IsNumber(val)) {
     JS_ToInt32(ctx, &ret, val);
+#ifdef QUICKJS_NG
+  } else if((flags & JS_EVAL_TYPE_MASK) == JS_EVAL_TYPE_MODULE && JS_PromiseState(ctx, val) == JS_PROMISE_REJECTED) {
+    /* ng evaluates a module to a promise: an error thrown by the module body is its rejection, not an exception */
+    JS_Throw(ctx, JS_PromiseResult(ctx, val));
+    ret = -1;
+#endif
+  }
 
+  JS_FreeValue(ctx, val);
   return ret;
 }
 
@@ -442,7 +450,7 @@ jsm_atexit(void) {
  * what is really the same error.
  */
 static void
-jsm_promise_rejection_tracker(JSContext* ctx, JSValueConst promise, JSValueConst reason, BOOL is_handled, void* opaque) {
+jsm_promise_rejection_tracker(JSContext* ctx, JSValueConst promise, JSValueConst reason, JS_CB_BOOL is_handled, void* opaque) {
   /* A single top-level throw in a module can settle more than one internal promise, so
      the engine invokes this tracker more than once for what is really the same error.
      Raw JSValue pointers can't be compared across calls (a freed reason can have its
@@ -998,6 +1006,18 @@ jsm_builtin_init(JSContext* ctx, BuiltinModule* rec) {
       }
 
       JSValue ret = JS_EvalFunction(ctx, obj);
+
+#ifdef QUICKJS_NG
+      /* a builtin with a top-level await (terminal/internal) is evaluated through its promise on ng: settle it here, as
+         the fork does by evaluating synchronously, or the importer's body never runs */
+      if(JS_IsPromise(ret)) {
+        JSContext* jctx;
+
+        while(JS_PromiseState(ctx, ret) == JS_PROMISE_PENDING && JS_ExecutePendingJob(JS_GetRuntime(ctx), &jctx) > 0) {
+        }
+      }
+#endif
+
       JS_FreeValue(ctx, ret);
     }
 
@@ -1401,7 +1421,17 @@ jsm_module_load(JSContext* ctx, const char* path, const char* name) {
 
   if(*path != '*' && !jsm_eval_str(ctx, (const char*)dbuf.buf, "<internal>", JS_EVAL_TYPE_MODULE)) {
   } else {
-    JS_GetException(ctx);
+    JSValue exc = JS_GetException(ctx);
+
+    /* the first form failed (e.g. not a namespace import of a builtin): with DEBUG=modules say why */
+    if(debug_module >= 1) {
+      const char* why = JS_ToCString(ctx, exc);
+
+      fprintf(stderr, "(%s) import of \"%s\" threw: %s\n", __FUNCTION__, path, why ? why : "?");
+      JS_FreeCString(ctx, why);
+    }
+
+    JS_FreeValue(ctx, exc);
 
     jsm_module_script(&dbuf, path, name, TRUE);
 
@@ -1448,12 +1478,32 @@ jsm_module_require(JSContext* ctx, const char* path) {
     JSAtom atom = JS_NewAtom(ctx, key);
 
     ret = JS_GetProperty(ctx, global, atom);
+
+#ifdef QUICKJS_NG
+    /* ng settles a module evaluation through its promise jobs when a dependency is still evaluating (this call is made
+       from a module body): run them until the namespace is there */
+    if(JS_IsUndefined(ret)) {
+      JSContext* jctx;
+
+      while(JS_IsUndefined(ret) && JS_ExecutePendingJob(JS_GetRuntime(ctx), &jctx) > 0)
+        ret = JS_GetProperty(ctx, global, atom);
+    }
+#endif
     JS_DeleteProperty(ctx, global, atom, 0);
     JS_FreeAtom(ctx, atom);
   }
 
-  if(JS_IsUndefined(ret) || JS_IsException(ret))
-    ret = JS_ThrowInternalError(ctx, "Failed loading module '%s'", path);
+  if(JS_IsUndefined(ret) || JS_IsException(ret)) {
+    /* keep the reason of the failed evaluation in the message */
+    JSValue exc = JS_GetException(ctx);
+    const char* why = JS_IsNull(exc) || JS_IsUndefined(exc) ? 0 : JS_ToCString(ctx, exc);
+
+    ret = JS_ThrowInternalError(ctx, "Failed loading module '%s'%s%s", path, why ? ": " : "", why ? why : "");
+
+    if(why)
+      JS_FreeCString(ctx, why);
+    JS_FreeValue(ctx, exc);
+  }
 
   dbuf_free(&dbuf);
   JS_FreeValue(ctx, global);
@@ -2861,6 +2911,7 @@ jsm_module_builtins(JSContext* ctx, JSValueConst this_val) {
   return ret;
 }
 
+#ifndef QUICKJS_NG /* the tracing allocator wraps the fork's JSMallocFunctions (-T), not available on quickjs-ng */
 /*
  * Computes a pointer's offset from the tracing allocator's fixed base address, for
  * compact "%p" trace output.
@@ -3015,6 +3066,7 @@ static const JSMallocFunctions trace_mf = {
     jsm_trace_realloc,
     jsm_trace_malloc_usable_size,
 };
+#endif /* QUICKJS_NG */
 
 /*
  *
@@ -3226,10 +3278,19 @@ jsm_module_func(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst ar
       if(argc > 1)
         key = JS_ToCString(ctx, argv[1]);
 
-      if((m = jsm_module_load(ctx, name, key)))
+      if((m = jsm_module_load(ctx, name, key))) {
         ret = JS_NewInt32(ctx, jsm_module_indexof(m));
-      else
-        ret = JS_ThrowInternalError(ctx, "Failed loading module '%s'", name);
+      } else {
+        /* keep the reason of the failed load in the message */
+        JSValue exc = JS_GetException(ctx);
+        const char* why = JS_IsNull(exc) || JS_IsUndefined(exc) ? 0 : JS_ToCString(ctx, exc);
+
+        ret = JS_ThrowInternalError(ctx, "Failed loading module '%s'%s%s", name, why ? ": " : "", why ? why : "");
+
+        if(why)
+          JS_FreeCString(ctx, why);
+        JS_FreeValue(ctx, exc);
+      }
 
       if(key)
         JS_FreeCString(ctx, key);
@@ -3950,10 +4011,13 @@ main(int argc, char** argv) {
     bignum_ext = 1;
 #endif
 
+#ifndef QUICKJS_NG
   if(trace_memory) {
     jsm_trace_malloc_init(&trace_data);
     jsm_rt = JS_NewRuntime2(&trace_mf, &trace_data);
-  } else {
+  } else
+#endif
+  {
     jsm_rt = JS_NewRuntime();
   }
 

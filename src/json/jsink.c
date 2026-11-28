@@ -212,7 +212,7 @@ js_jsonsink_wrap(JSContext* ctx, JsonEventSink sink) {
   JsonEventSink* copy;
 
   if(js_jsonsink_class_id == 0)
-    JS_NewClassID(&js_jsonsink_class_id);
+    JS_NewClassID(JS_GetRuntime(ctx), &js_jsonsink_class_id);
 
   if(!JS_IsRegisteredClass(rt, js_jsonsink_class_id))
     JS_NewClass(rt, js_jsonsink_class_id, &js_jsonsink_class);

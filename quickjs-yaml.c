@@ -2,7 +2,7 @@
 #include "utils.h"
 #include "buffer-utils.h"
 #include "yaml/ywrite.h"
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 
 /* quickjs-yaml.c: yaml module, parse(), stringify(), write().

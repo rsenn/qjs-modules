@@ -18,7 +18,7 @@
 #else
 #include <sys/mman.h>
 #endif
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <quickjs-libc.h>
 #include <list.h>
 #include <float.h>
@@ -1227,7 +1227,7 @@ js_class_define(
     JSContext* ctx, JSClassID* id, JSClassDef* def, JSCFunction* ctor, int length, const JSCFunctionListEntry* funcs, size_t nfuncs, JSValue* proto_out) {
   JSValue proto = JS_NewObject(ctx), func = ctor ? JS_NewCFunction2(ctx, ctor, def->class_name, length, JS_CFUNC_constructor, 0) : JS_UNDEFINED;
 
-  JS_NewClassID(id);
+  JS_NewClassID(JS_GetRuntime(ctx), id);
   JS_NewClass(JS_GetRuntime(ctx), *id, def);
 
   if(funcs)
@@ -3016,7 +3016,7 @@ js_function_cclosure(JSContext* ctx, CClosureFunc* func, int length, int magic, 
   JSValue func_proto, func_obj;
 
   if(js_cclosure_class_id == 0) {
-    JS_NewClassID(&js_cclosure_class_id);
+    JS_NewClassID(JS_GetRuntime(ctx), &js_cclosure_class_id);
     JS_NewClass(JS_GetRuntime(ctx), js_cclosure_class_id, &js_cclosure_class);
   }
 

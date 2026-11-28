@@ -1,7 +1,7 @@
 #ifndef TOKEN_H
 #define TOKEN_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "lexer.h"
 
 /**

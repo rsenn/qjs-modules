@@ -1,7 +1,7 @@
 #ifndef DEBUG_H
 #define DEBUG_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 #include "defines.h"
 

@@ -2,7 +2,7 @@
 #include "buffer-utils.h"
 #include "utils.h"
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 
 #if WINDOWS_NATIVE

@@ -1,7 +1,7 @@
 #ifndef XCONNECT_H
 #define XCONNECT_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "xml/xsink.h"
 
 /**

@@ -17,7 +17,7 @@
 #include "xml/xparser.h"
 #include "xml/xevent-js.h"
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 #include <stdint.h>
 

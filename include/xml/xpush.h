@@ -1,7 +1,7 @@
 #ifndef XPUSH_H
 #define XPUSH_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "xml/xread.h"
 #include "xml/xbuilder.h"
 #include "xml/xconnect.h"

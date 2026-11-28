@@ -5,7 +5,7 @@
  * rule: segment bytes never change, a buffer or string part is copied
  * once, a Blob part or a slice shares the segments of its source. */
 #include "defines.h"
-#include "quickjs.h"
+#include "quickjs-compat.h"
 #include "utils.h"
 #include "js-utils.h"
 #include "buffer-utils.h"
@@ -761,7 +761,7 @@ static const JSCFunctionListEntry js_blob_funcs[] = {
 
 int
 js_blob_init(JSContext* ctx, JSModuleDef* m) {
-  JS_NewClassID(&js_blob_class_id);
+  JS_NewClassID(JS_GetRuntime(ctx), &js_blob_class_id);
   JS_NewClass(JS_GetRuntime(ctx), js_blob_class_id, &js_blob_class);
 
   blob_ctor = JS_NewCFunction2(ctx, js_blob_constructor, "Blob", 1, JS_CFUNC_constructor, 0);

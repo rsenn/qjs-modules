@@ -2,7 +2,7 @@
 #define WALK_H
 
 #include <stddef.h>
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "vector.h"
 #include "property-enumeration.h"
 
