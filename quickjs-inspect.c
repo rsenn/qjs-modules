@@ -11,7 +11,7 @@
 #include "vector.h"
 #include "debug.h"
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 #include <list.h>
 

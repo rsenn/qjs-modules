@@ -1,7 +1,7 @@
 #ifndef JPUSH_H
 #define JPUSH_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "json/jread.h"
 #include "json/jbuilder.h"
 #include "json/jconnect.h"

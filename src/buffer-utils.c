@@ -12,7 +12,7 @@
 #include <unistd.h>
 #endif
 #include "debug.h"
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #ifdef _WIN32
 #include "compat/mmap-win32.h"
 #else
@@ -56,7 +56,9 @@
 #define O_NDELAY O_NONBLOCK
 #endif
 
+#ifndef QUICKJS_NG /* ng: an inline of quickjs-compat.h */
 int JS_ToInt64Clamp(JSContext*, int64_t*, JSValueConst, int64_t, int64_t, int64_t);
+#endif
 
 static ssize_t
 alloc_len(size_t len) {

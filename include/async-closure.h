@@ -1,7 +1,7 @@
 #ifndef ASYNC_CLOSURE_H
 #define ASYNC_CLOSURE_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <list.h>
 #include "js-utils.h"
 #include "utils.h"

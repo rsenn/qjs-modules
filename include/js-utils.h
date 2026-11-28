@@ -1,7 +1,7 @@
 #ifndef JS_UTILS_H
 #define JS_UTILS_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 
 /**

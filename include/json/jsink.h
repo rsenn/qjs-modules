@@ -1,7 +1,7 @@
 #ifndef JSINK_H
 #define JSINK_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "json/jevent.h"
 
 /**

@@ -533,7 +533,7 @@ js_location_init(JSContext* ctx, JSModuleDef* m) {
     return 0;
   }
 
-  JS_NewClassID(&js_location_class_id);
+  JS_NewClassID(JS_GetRuntime(ctx), &js_location_class_id);
 
   JS_NewClass(JS_GetRuntime(ctx), js_location_class_id, &js_location_class);
 

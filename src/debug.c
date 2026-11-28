@@ -1,7 +1,7 @@
 #define _IN_DEBUG_C 1
 #include "defines.h"
 #include "debug.h"
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <list.h>
 #include <cutils.h>
 #include <assert.h>

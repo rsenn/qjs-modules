@@ -5,7 +5,7 @@
 #include "buffer-utils.h"
 #include "defines.h"
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>

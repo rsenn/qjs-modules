@@ -2,7 +2,7 @@
 #include "buffer-utils.h"
 #include "debug.h"
 #include "quickjs-pointer.h"
-#include "quickjs.h"
+#include "quickjs-compat.h"
 
 /**
  * \addtogroup pointer

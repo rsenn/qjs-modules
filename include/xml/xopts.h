@@ -1,7 +1,7 @@
 #ifndef XOPTS_H
 #define XOPTS_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 
 /**
  * \addtogroup xml

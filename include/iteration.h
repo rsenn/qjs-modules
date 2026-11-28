@@ -2,7 +2,7 @@
 #define ITERATION_H
 
 #include "utils.h"
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <assert.h>
 
 /**

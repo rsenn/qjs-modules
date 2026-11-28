@@ -8,7 +8,7 @@
 #include "config.h"
 #endif
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 
 #include <stddef.h>

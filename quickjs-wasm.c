@@ -8,7 +8,7 @@
 #include "defines.h"
 #include "wasm-backend.h"
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1404,7 +1404,7 @@ define_class(
     JSContext* ctx, JSClassID* id, JSClassDef* def, JSValue* proto, const JSCFunctionListEntry* funcs, int nfuncs, JSCFunction* ctor, const char* name) {
   JSValue c;
 
-  JS_NewClassID(id);
+  JS_NewClassID(JS_GetRuntime(ctx), id);
   JS_NewClass(JS_GetRuntime(ctx), *id, def);
   *proto = JS_NewObject(ctx);
   JS_SetPropertyFunctionList(ctx, *proto, funcs, nfuncs);
@@ -1419,9 +1419,9 @@ js_wasm_init(JSContext* ctx, JSModuleDef* m) {
   JSValue module_ctor, instance_ctor, memory_ctor, table_ctor, global_ctor, sym;
   static const char* const names[3] = {"CompileError", "LinkError", "RuntimeError"};
 
-  JS_NewClassID(&wasm_env_class_id);
+  JS_NewClassID(JS_GetRuntime(ctx), &wasm_env_class_id);
   JS_NewClass(JS_GetRuntime(ctx), wasm_env_class_id, &wasm_env_class);
-  JS_NewClassID(&wasm_funcref_class_id);
+  JS_NewClassID(JS_GetRuntime(ctx), &wasm_funcref_class_id);
   JS_NewClass(JS_GetRuntime(ctx), wasm_funcref_class_id, &wasm_funcref_class);
 
   sym = JS_Eval(ctx, "Symbol('WebAssembly.funcref')", strlen("Symbol('WebAssembly.funcref')"), "<wasm>", JS_EVAL_TYPE_GLOBAL);

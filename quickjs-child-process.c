@@ -872,7 +872,7 @@ static const JSCFunctionListEntry js_child_process_funcs[] = {
 
 static int
 js_child_process_init(JSContext* ctx, JSModuleDef* m) {
-  JS_NewClassID(&js_child_process_class_id);
+  JS_NewClassID(JS_GetRuntime(ctx), &js_child_process_class_id);
   JS_NewClass(JS_GetRuntime(ctx), js_child_process_class_id, &js_child_process_class);
 
   child_process_proto = JS_NewObject(ctx);

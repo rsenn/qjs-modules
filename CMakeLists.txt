@@ -1301,6 +1301,12 @@ if(DIET)
 endif(DIET)
 
 add_library(modules STATIC ${LIBRARY_SOURCES} ${tutf8e_SOURCES} ${libutf_SOURCES} ${libbcrypt_SOURCES} ${libhash_SOURCES})
+if(QUICKJS_NG)
+  # libqjs does not export its regexp engine: compile ng's, with the hooks of src/ng-regexp.c
+  target_sources(modules PRIVATE ${QUICKJS_SOURCES_ROOT}/libregexp.c ${QUICKJS_SOURCES_ROOT}/libunicode.c
+                                 ${CMAKE_CURRENT_SOURCE_DIR}/src/ng-regexp.c)
+  target_include_directories(modules PRIVATE ${QUICKJS_SOURCES_ROOT})
+endif(QUICKJS_NG)
 set_target_properties(modules PROPERTIES COMPILE_FLAGS "-fPIC ${MODULE_COMPILE_FLAGS}")
 
 target_link_libraries(modules PUBLIC m)

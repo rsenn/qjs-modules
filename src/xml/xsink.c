@@ -187,7 +187,7 @@ js_xmlsink_wrap(JSContext* ctx, XmlEventSink sink) {
   XmlEventSink* copy;
 
   if(js_xmlsink_class_id == 0)
-    JS_NewClassID(&js_xmlsink_class_id);
+    JS_NewClassID(JS_GetRuntime(ctx), &js_xmlsink_class_id);
 
   if(!JS_IsRegisteredClass(rt, js_xmlsink_class_id))
     JS_NewClass(rt, js_xmlsink_class_id, &js_xmlsink_class);

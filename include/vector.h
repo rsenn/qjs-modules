@@ -1,7 +1,7 @@
 #ifndef VECTOR_H
 #define VECTOR_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include <cutils.h>
 
 #include <assert.h>

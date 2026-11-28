@@ -1,7 +1,7 @@
 #ifndef XEVENT_JS_H
 #define XEVENT_JS_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "xml/xevent.h"
 #include "xml/xml.h"
 #include "xml/xopts.h"

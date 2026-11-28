@@ -340,10 +340,17 @@ function(compile_module SOURCE)
     list(APPEND ADD_MODULES -M "${MOD}")
   endforeach(MOD IN ITEMS ${ARGLIST})
 
+  # the fork's qjsc takes -v and -c (bytecode only); ng's qjsc has neither and writes the bytecode array without -e
+  if(QUICKJS_NG)
+    set(QJSC_BYTECODE_OPTIONS "")
+  else()
+    set(QJSC_BYTECODE_OPTIONS -v -c)
+  endif()
+
   add_custom_target(
     "${TARGET_NAME}" ALL
     BYPRODUCTS "${OUTPUT_FILE}"
-    COMMAND "${QJSC}" ${ADD_MODULES} -v -c -o "${OUTPUT_FILE}" -m "${CMAKE_CURRENT_SOURCE_DIR}/${SOURCE}"
+    COMMAND "${QJSC}" ${ADD_MODULES} ${QJSC_BYTECODE_OPTIONS} -o "${OUTPUT_FILE}" -m "${CMAKE_CURRENT_SOURCE_DIR}/${SOURCE}"
     DEPENDS ${QJSC_DEPS}
     WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
     COMMENT "Generate ${OUTPUT_FILE} from ${SOURCE} using qjs compiler"
@@ -1356,6 +1363,12 @@ macro(qjsm_add_executable)
   string(REPLACE ";" "|" _bytecode_files "${_bytecode_files}")
   add_custom_command(TARGET qjsm POST_BUILD COMMAND "${CMAKE_COMMAND}" "-DFILES=${_bytecode_files}" -P
                                                     "${_QJSM_CMAKE_DIR}/qjsm-bytecode.cmake" VERBATIM)
+
+  # ng's libqjs-libc.a carries its own js_init_module_bjson next to std and os; the one of quickjs-bjson.c (linked first)
+  # wins
+  if(QUICKJS_NG)
+    target_link_options(qjsm PRIVATE -Wl,--allow-multiple-definition)
+  endif(QUICKJS_NG)
 endmacro(qjsm_add_executable)
 
 # qjsm_report_compat()

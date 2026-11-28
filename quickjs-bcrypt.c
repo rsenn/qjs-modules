@@ -1,7 +1,7 @@
 #include "libbcrypt/bcrypt.h"
 #include "buffer-utils.h"
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 
 static const unsigned int BCRYPT_SALTSIZE = 29;
 

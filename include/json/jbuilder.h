@@ -2,7 +2,7 @@
 #define JBUILDER_H
 
 #include <stddef.h>
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "json/jevent.h"
 #include "json/jread.h"
 

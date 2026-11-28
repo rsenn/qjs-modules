@@ -1,7 +1,7 @@
 #ifndef JSERIALIZER_H
 #define JSERIALIZER_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "json/jserial.h"
 #include "json/jwalk.h"
 #include "json/jopts.h"

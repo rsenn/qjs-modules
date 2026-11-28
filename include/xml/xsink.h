@@ -1,7 +1,7 @@
 #ifndef XSINK_H
 #define XSINK_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "xml/xevent.h"
 
 /**

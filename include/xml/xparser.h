@@ -1,7 +1,7 @@
 #ifndef XPARSER_H
 #define XPARSER_H
 
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "xml/xml.h"
 #include "xml/xopts.h"
 #include "location.h"

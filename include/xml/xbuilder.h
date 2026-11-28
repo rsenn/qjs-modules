@@ -2,7 +2,7 @@
 #define XBUILDER_H
 
 #include <stddef.h>
-#include <quickjs.h>
+#include <quickjs-compat.h>
 #include "json/jbuilder.h"
 #include "xml/xevent.h"
 

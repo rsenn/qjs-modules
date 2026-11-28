@@ -1446,7 +1446,7 @@ static const JSCFunctionListEntry js_sqliteresult_funcs[] = {
 
 int
 js_sqlite_init(JSContext* ctx, JSModuleDef* m) {
-  JS_NewClassID(&js_sqlite_class_id);
+  JS_NewClassID(JS_GetRuntime(ctx), &js_sqlite_class_id);
   JS_NewClass(JS_GetRuntime(ctx), js_sqlite_class_id, &js_sqlite_class);
 
   sqlite_ctor = JS_NewCFunction2(ctx, js_sqlite_constructor, "SQLite3", 1, JS_CFUNC_constructor, 0);
@@ -1464,7 +1464,7 @@ js_sqlite_init(JSContext* ctx, JSModuleDef* m) {
   JSValue error_ctor = JS_GetPropertyStr(ctx, error_proto, "constructor");
   JS_FreeValue(ctx, error);
 
-  JS_NewClassID(&js_sqliteerror_class_id);
+  JS_NewClassID(JS_GetRuntime(ctx), &js_sqliteerror_class_id);
   JS_NewClass(JS_GetRuntime(ctx), js_sqliteerror_class_id, &js_sqliteerror_class);
 
   sqliteerror_ctor = JS_NewCFunction2(ctx, js_sqliteerror_constructor, "SQLite3Error", 1, JS_CFUNC_constructor, 0);
@@ -1478,7 +1478,7 @@ js_sqlite_init(JSContext* ctx, JSModuleDef* m) {
   JS_SetClassProto(ctx, js_sqliteerror_class_id, sqliteerror_proto);
   JS_SetConstructor(ctx, sqliteerror_ctor, sqliteerror_proto);
 
-  JS_NewClassID(&js_sqliteresult_class_id);
+  JS_NewClassID(JS_GetRuntime(ctx), &js_sqliteresult_class_id);
   JS_NewClass(JS_GetRuntime(ctx), js_sqliteresult_class_id, &js_sqliteresult_class);
 
   sqliteresult_ctor = JS_NewCFunction2(ctx, js_sqliteresult_constructor, "SQLite3Result", 1, JS_CFUNC_constructor, 0);
