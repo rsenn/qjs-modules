@@ -8,6 +8,20 @@ the code (and, where noted, by actually running it) — not just grepped.
 This supersedes the sparse root-level `TODO` file; its four items are folded in below (marked
 *(pre-existing)*).
 
+## From qjs-flow (2026-11-27): terminal lib as the TUI backend of an immediate-mode UI
+
+`~/Sources/quickjs/qjs-flow` (draw-command list; backends: terminal, Canvas2D, NanoVG) will use `lib/terminal/*` for the
+TUI. Two small additions are wanted, nothing else changes (`lineeditor`, `scrollview` and the retained widgets stay as
+they are; flow does not need them):
+
+1. `terminal/screen`: take a whole frame as a cell array (ch, fg, bg, attrs; 24-bit colour) in one call and flush the diff.
+2. One non-blocking call that returns the frame's input as plain data: `{ keys: [...], mouse: { x, y, down, pressed,
+   released, wheel }, resize }` (SGR mouse, bracketed paste, resize), so a frame loop can poll it.
+
+`terminal/*` is imported only by qjs-flow's `tui.js`, never by its core (the core also runs in a browser). A test renders a
+command list to a fake tty and checks the ANSI. Optional later, per view: ollama-repl (qjs-lws) and `utilities/` tools
+use flow where it helps (streaming log, status, meters). Brief: `~/Sources/quickjs/qjs-flow/doc/QJS-MODULES-BRIEF.md`.
+
 ## Open detours (2026-11-06)
 
 1. **DONE 2026-11-06 (uncommitted): `bun:sqlite` over `quickjs-sqlite.c`** (Tier 15 Phase 6 slice). C: `prepare`, `bind`,
