@@ -26,7 +26,7 @@ disableRawMode(0);
 | `terminal/capabilities` | `queryCapabilities`, `parseCapabilityReplies`, `enableCapabilities` |
 | `terminal/style` | `style`, `gradient`, `parseColor`, `colorCode` |
 | `terminal/screen` | `Screen`, `Region`, `BOX_SINGLE`, `BOX_DOUBLE`, `BOX_ROUNDED`, `BOX_HEAVY`, `centeredRect` |
-| `terminal/widgets` | `rule`, `boxLines`, `panel`, `sideBySide`, `meter`, `gradientRule`, `shortPath`, `inputBox`, `statusBar`, `keyValue`, `table`, `progressBar`, `sparkline`, `SPINNERS`, `bigText`, `scrollbar` |
+| `terminal/widgets` | `rule`, `boxLines`, `panel`, `sideBySide`, `meter`, `gradientRule`, `shortPath`, `inputBox`, `statusBar`, `keyValue`, `table`, `progressBar`, `sparkline`, `SPINNERS`, `bigText`, `scrollbar`, `palettePicker`, `paletteKey`, `rgbPicker`, `rgbKey`, `xterm256Rgb` |
 | `terminal/scrollview` | `ScrollView` |
 | `terminal/lineeditor` | `LineEditor` |
 
@@ -138,6 +138,9 @@ Each returns a string or an array of lines. Draw them with `Screen.lines()`.
 | `table(rows, { header, align, columnStyle, headerStyle, sectionStyle, border, chars, maxWidth })` | A bordered table as lines. A row is an array of cells or `{ section: title }`. `align` is per column (`left`, `right`, `center`, numbers go right), `columnStyle` styles the whole padded cell, `maxWidth` truncates the widest columns. |
 | `progressBar(fraction, width, { style, empty = ' ', emptyStyle })` | A bar in eighth-cell steps: `progressBar(0.5, 10)` is `'█████     '`. |
 | `sparkline(values, { width, min, max })` | One cell per value, the last `width` ones: `sparkline([1, 5, 3, 8])` is `'▁▅▃█'`. `null` is a space. |
+| `palettePicker(index, { status = true })` | The 256-color palette as 16 lines of 16 two-cell swatches, the selected `index` marked `[]`, plus a status row (`196  #ff0000  rgb(255, 0, 0)`). Move with `paletteKey(index, key)`: arrows by 1 cell or row, `pageup`/`pagedown` by 4 rows, `home`/`end`, clamped, returns the new index. |
+| `rgbPicker({ rgb, channel = 0 }, { width = 32 })` | 24-bit picker: one gradient slider per channel (the other two fixed, the value marked `┃`, the active channel inverse) and a swatch row with the hex. Change with `rgbKey(state, key)`: up, down, tab and shift-tab pick the channel, left and right step 1 (shift 16), `pageup`/`pagedown` 16, `home`/`end` 0 and 255. Returns a new state. |
+| `xterm256Rgb(n)` | `[r, g, b]` of palette color `n` (system colors, 6x6x6 cube, gray ramp), `RangeError` outside 0-255. |
 | `scrollbar(height, total, offset)` | One cell per row, `┃` for the visible part, all blank when everything fits. |
 | `bigText(text, { half = false, fill = '█', shadow = false })` | Block letters as lines, 5 rows, or 3 with `half`. Letters are upper-cased, unknown ones become `?`. |
 | `SPINNERS` | Frame sets: `SPINNERS.dots[i % SPINNERS.dots.length]`. |
