@@ -130,6 +130,31 @@ a:hover { text-decoration-color: currentColor; }
   margin-right: 0.35rem;
 }
 
+/* sibling switcher: a <details> menu, works without JavaScript (the page script only closes it on an outside click) */
+.siblings { position: relative; font-size: 0.92rem; }
+.siblings summary {
+  list-style: none; cursor: pointer; user-select: none;
+  padding: 0.25rem 0.6rem; border: 1px solid var(--line); border-radius: var(--radius, 8px);
+  color: var(--fg-muted); font-family: var(--mono, monospace);
+}
+.siblings summary::-webkit-details-marker { display: none; }
+.siblings summary::after { content: ' \25BE'; }
+.siblings summary:hover, .siblings[open] summary { color: var(--accent); border-color: var(--accent); }
+.siblings ul {
+  position: absolute; z-index: 20; top: calc(100% + 0.4rem); left: 0; margin: 0; padding: 0.35rem; list-style: none;
+  min-width: 17rem; max-width: calc(100vw - 2rem); background: var(--bg); border: 1px solid var(--line-strong, var(--line));
+  border-radius: var(--radius, 8px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.siblings li a {
+  display: grid; grid-template-columns: 3.4rem 1fr; column-gap: 0.5rem; padding: 0.4rem 0.5rem; border-radius: 6px;
+  color: var(--fg); text-decoration: none;
+}
+.siblings li a:hover { background: var(--accent-soft); }
+.siblings li a[aria-current] { color: var(--accent); }
+.siblings .sibmark { grid-row: span 2; align-self: center; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono, monospace); font-size: 0.85rem; color: var(--accent); }
+.siblings small { grid-column: 2; color: var(--fg-muted); line-height: 1.25; }
+@media (max-width: 40rem) { .siblings ul { position: fixed; left: 1rem; right: 1rem; top: 3.4rem; max-width: none; } }
+
 .topnav { display: flex; gap: 1.25rem; flex-wrap: wrap; margin-left: auto; font-size: 0.92rem; }
 .topnav a { color: var(--fg-muted); text-decoration: none; }
 .topnav a:hover { color: var(--accent); }
