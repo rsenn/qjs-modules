@@ -378,6 +378,11 @@ th, td { text-align: left; padding: 0.55rem 0.9rem; border-bottom: 1px solid var
 thead th { background: var(--bg-sunken); font-weight: 600; white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 td code { white-space: nowrap; }
+/* long signatures in a first column wrap at spaces instead of stretching it */
+td:first-child { min-width: 11rem; max-width: 24rem; }
+td:first-child code { white-space: normal; overflow-wrap: break-word; }
+td:not(:first-child) { min-width: 14rem; }
+td:not(:first-child) code { white-space: normal; overflow-wrap: break-word; }
 
 /* member-table anchors: one per documented function/property/constant */
 td:has(> .member-anchor) { position: relative; }
