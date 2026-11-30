@@ -236,7 +236,7 @@ body:has(.wallpaper) { background: transparent; }
   display: grid;
   grid-template-columns: var(--w-side) minmax(0, 1fr) var(--w-toc);
   gap: 2.5rem;
-  max-width: 84rem;
+  max-width: 112rem; /* wide screens: sidebars hug the edges, tables get the room */
   margin: 0 auto;
   padding: 2rem 1.5rem 4rem;
   align-items: start;
@@ -275,6 +275,8 @@ body:has(.wallpaper) { background: transparent; }
 .toc li.lvl3 a { padding-left: 0.9rem; font-size: 0.84rem; }
 
 .doc { min-width: 0; }
+/* prose keeps a readable measure; tables and code blocks use the full pane */
+.doc > article > :is(p, ul, ol, blockquote) { max-width: 58rem; }
 
 /* -------------------------------------------------------------- typography */
 
