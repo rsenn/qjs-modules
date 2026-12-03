@@ -25,6 +25,7 @@ disableRawMode(0);
 | `terminal/keys` | `decodeKeys`, `readKey` |
 | `terminal/capabilities` | `queryCapabilities`, `parseCapabilityReplies`, `enableCapabilities` |
 | `terminal/style` | `style`, `gradient`, `parseColor`, `colorCode` |
+| `terminal/sgr` | `sgrCells`, `sgrLines` |
 | `terminal/screen` | `Screen`, `Region`, `BOX_SINGLE`, `BOX_DOUBLE`, `BOX_ROUNDED`, `BOX_HEAVY`, `centeredRect` |
 | `terminal/widgets` | `rule`, `boxLines`, `panel`, `sideBySide`, `meter`, `gradientRule`, `shortPath`, `inputBox`, `statusBar`, `keyValue`, `table`, `progressBar`, `sparkline`, `SPINNERS`, `bigText`, `scrollbar`, `palettePicker`, `paletteKey`, `rgbPicker`, `rgbKey`, `xterm256Rgb` |
 | `terminal/scrollview` | `ScrollView` |
@@ -108,6 +109,7 @@ restore();
 | `style(text, attrs)` | `text` with SGR attributes and a reset after it. `attrs`: `fg`, `bg` (`'#rrggbb'`, `'#rgb'`, `[r, g, b]`, a 0-255 palette index or a name), `bold`, `dim`, `italic`, `underline`, `inverse`, `strike`. `''` stays `''`. |
 | `parseColor(c)` | `[r, g, b]` of `'#rrggbb'`, `'#rgb'` or `[r, g, b]`, `null` for anything else. |
 | `hslToRgb(h, s, l)` | `[r, g, b]` (0-255) for `h` in degrees, `s` and `l` in 0-1. Walking `h` by 137.508 gives well spread hues. |
+| `sgrLines(text)` / `sgrCells(text)` | Inverse of `style()`: a styled string as cells `{ ch, w, fg, bg, bold, dim, italic, underline, inverse, strike }`, per line / flat. `fg`/`bg` are `'#rrggbb'`, a palette number, a name (30-37, 90 `gray`) or `null`; 91-97 and 101-107 give 9-15 and 8-15. State carries across lines, other CSI and OSC give no cell. |
 | `gradient(text, stops, bg = false)` | Each column colored along `stops`, left to right. `text` is a string or lines, lines share the columns. Spaces stay uncolored. |
 | `stringWidth(str)`, `charWidth(ch)` | Terminal cells of a string or one character: controls and combining marks 0, East Asian wide and emoji 2, the rest 1, escape sequences 0. |
 | `prevCluster(str, pos)`, `nextCluster(str, pos)` | The UTF-16 index of the character boundary before / after `pos`: a surrogate pair, a letter with its combining marks, a ZWJ emoji sequence, a flag, a Hangul syllable and CR LF are one character (a compact UAX 29). `nextCluster('e\u0301x', 0)` is 2. Native in `textcode` on qjsm, a JS twin elsewhere. |
