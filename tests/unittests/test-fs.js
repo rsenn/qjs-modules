@@ -8,6 +8,7 @@ import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
 import { getuid, getgid } from 'misc';
+import { Buffer } from 'node/buffer';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
 const TMPDIR = std.getenv('TMPDIR') ?? '/tmp';
@@ -303,8 +304,8 @@ try {
       const file = path.join(ROOT, 'raw.bin');
       fs.writeFileSync(file, 'raw');
       const data = fs.readFileSync(file);
-      assert(data instanceof ArrayBuffer, 'expected an ArrayBuffer');
-      eq(fs.bufferToString(data, 0, data.byteLength), 'raw');
+      assert(data instanceof Buffer, 'expected a Buffer');
+      eq(data.toString(), 'raw');
     },
 
     'appendFileSync() appends to an existing file, creating it if needed'() {
