@@ -14,6 +14,19 @@ cmake_minimum_required(VERSION 3.5)
 
 project(qjs-modules VERSION 0.9 LANGUAGES C ASM)
 
+# The ASM language (libbcrypt's x86.S) is compiled by the same driver but gets
+# only CMAKE_ASM_FLAGS, so a -m32 passed in CMAKE_C_FLAGS alone left x86.S.o
+# 64-bit and the 32-bit link failed with an undefined _BF_body_r. Carry the
+# word-size flags over; other C flags (warnings, -O) stay out of the assembler.
+string(REGEX MATCHALL "(^| )-m(32|64|x32)( |$)" _ASM_WORDSIZE "${CMAKE_C_FLAGS}")
+foreach(_f ${_ASM_WORDSIZE})
+  string(STRIP "${_f}" _f)
+  if(NOT " ${CMAKE_ASM_FLAGS} " MATCHES " ${_f} ")
+    set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} ${_f}")
+  endif()
+endforeach()
+unset(_ASM_WORDSIZE)
+
 message(STATUS "qjs-modules ${PROJECT_VERSION} for ${CMAKE_SYSTEM_NAME} ${CMAKE_SYSTEM_PROCESSOR}, "
                "${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}, build type '${CMAKE_BUILD_TYPE}'")
 
