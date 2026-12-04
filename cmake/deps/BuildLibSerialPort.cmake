@@ -10,7 +10,7 @@ macro(build_libserialport SOURCE BINARY SUFFIX PIC)
 
   message(STATUS "Building libserialport from source (${SUFFIX}, PIC=${PIC})")
 
-  set(_sp_flags "${MODULE_COMPILE_FLAGS}")
+  set(_sp_flags "${CMAKE_C_FLAGS} ${MODULE_COMPILE_FLAGS}")
   set(_sp_msys_args "")
   if(MSYS OR CYGWIN OR CMAKE_SYSTEM_NAME MATCHES "MSYS|CYGWIN" OR CMAKE_C_COMPILER_TARGET MATCHES "msys|cygwin" OR CMAKE_C_COMPILER MATCHES "msys")
     # POSIX build, no windows.c: see libserialport-msys.cmake
