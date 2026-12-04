@@ -1366,6 +1366,10 @@ inspect_value(Inspector* insp, JSValueConst value, int32_t level) {
     }
 
     default: {
+      /* a rope (JS_TAG_STRING_ROPE) is a string too */
+      if(JS_IsString(value))
+        return inspect_string(insp, value, level);
+
       JS_ThrowTypeError(ctx, "Unhandled value tag in inspect_value: %d\n", tag);
       return -1;
     }
