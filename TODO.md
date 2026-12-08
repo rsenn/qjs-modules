@@ -3838,3 +3838,12 @@ Reversed later on 2026-11-25 (user decision): lib/terminal.js is now only `expor
 the facade inside lib/: util, console, process, tty, bun/util, readline and repl import terminal/core
 (readline and repl also terminal/keys), so they do not load the rest. The ollama-repl session needs no
 import migration any more. Build dirs that pin BUILTIN_MODULES also need terminal/core.
+
+## Long-term: a wasm engine with legacy exception handling (2026-12-08)
+
+Evaluate wasmtime or wasmer bindings for qjsm to support Emscripten/WASI-SDK legacy Exception Handling (EH) and bulk memory.
+
+- why: neither wasm3 nor WAMR runs a module built with `-fwasm-exceptions` (wasm3: `unknown memory` at the first legacy
+  `try`; WAMR: `invalid section id` on load), e.g. `~/Sources/shish/build/wasi/shish.wasm`
+- for now: the in-process WASM proof of shish runs under Bun; qjsm needs a build without EH
+- not started; no work planned today
