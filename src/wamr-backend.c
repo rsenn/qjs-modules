@@ -6,6 +6,7 @@
 
 #include "wasm-backend.h"
 #include "wasm-sections.h"
+#include <inttypes.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
