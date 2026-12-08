@@ -1,6 +1,6 @@
 # bun
 
-Source: `lib/bun.js` (pure JS) — named exports: `plugin`, `file`, `write`, `stdin`, `stdout`, `stderr`, `mmap`; the default export is installed as `globalThis.Bun` by qjsm, on top of [node](node.md)'s globals, with the [utilities](#utilities) of `lib/bun/util.js` and `Bun.serve`/`Bun.fetch` when qjs-lws is installed ([below](#globals-from-other-modules))
+Source: `lib/bun.js` (pure JS) — named exports: `plugin`, `file`, `write`, `stdin`, `stdout`, `stderr`, `mmap`; the default export is installed as `globalThis.Bun` by qjsm, on top of [node](node.md)'s globals, with the [utilities](#utilities) of `lib/bun/util.js` and `Bun.serve`/`Bun.fetch`/`Bun.connect` when qjs-lws is installed ([below](#globals-from-other-modules))
 
 Bun's runtime plugin API (https://bun.com/docs/runtime/plugins), built on
 `registerHooks()` (`doc/qjsm.md`). Only the runtime half exists here: there is no bundler,
@@ -139,17 +139,19 @@ compression functions (TODO.md Tier 19).
 ## Globals from other modules
 
 Bun is Node-compatible, so `lib/bun.js` imports [node](node.md) and has every global listed there
-(`fetch`, `URL`, `Buffer`, `Intl`, ...). It adds only the `Bun` object, with two members loaded on first
+(`fetch`, `URL`, `Buffer`, `Intl`, ...). It adds only the `Bun` object, with three members loaded on first
 read from qjs-lws (the sibling project `../qjs-lws/`) when it is in the module path:
 
 | Member | From |
 | --- | --- |
 | `Bun.serve` | `serve` |
 | `Bun.fetch` | `fetch`, the same function as the global `fetch` |
+| `Bun.connect` | `connect`, forwarded unchanged: `connect({ hostname, port } or { unix }, socket, data)` returns a Promise of the socket |
 
-- Without qjs-lws both are absent: `Bun.serve` is `undefined`.
+- Without qjs-lws all are absent: `Bun.serve` is `undefined`.
+- `Bun.connect` handlers: `open`, `data(socket, Uint8Array)`, `close`, `error`, `connectError`, `drain`; a failed connect rejects with an `Error`. Not wired: `end`/`timeout` handlers, `ref`/`unref`, `tls`; UNIX is client side only. Test `test-bun-connect.js` (needs socat).
 - `-B` (`--no-bun`) makes qjsm load `node` alone, `-N` (`--no-node`) neither.
-- `Bun.serve` and `Bun.fetch` are on the `Bun` object only, not named exports of `bun`.
+- `Bun.serve`, `Bun.fetch` and `Bun.connect` are on the `Bun` object only, not named exports of `bun`.
 
 ## Export list
 
