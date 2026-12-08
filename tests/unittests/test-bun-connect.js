@@ -73,6 +73,36 @@ tests({
     }
   },
 
+  async 'listen: typeof and tcp echo through Bun.connect'() {
+    if(!locateModule('listen')) return;
+    eq('function', typeof Bun.listen);
+
+    const srv = Bun.listen({
+      hostname: '127.0.0.1',
+      port: PORT + 1,
+      socket: { data: (s, d) => s.write(d) },
+    });
+
+    try {
+      eq('true,hello', String(await echo({ hostname: '127.0.0.1', port: srv.port }, 'hello')));
+    } finally {
+      srv.stop();
+    }
+  },
+
+  async 'listen: unix echo through Bun.connect'() {
+    if(!locateModule('listen')) return;
+    const path = SOCK + '.listen';
+    const srv = Bun.listen({ unix: path, socket: { data: (s, d) => s.write(d) } });
+
+    try {
+      eq('true,hello', String(await echo({ unix: path }, 'hello')));
+    } finally {
+      srv.stop();
+      os.remove(path);
+    }
+  },
+
   async 'refused connection rejects and calls connectError'() {
     if(!have) return;
     let seen;
