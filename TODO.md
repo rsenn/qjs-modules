@@ -62,6 +62,9 @@ use flow where it helps (streaming log, status, meters). Brief: `~/Sources/quick
    of bcrypt passwords over 72 bytes.
    Unchecked: `server.requestIP()`, `Bun.serve` `maxRequestBodySize`/`idleTimeout`, `process.stdin.setRawMode`.
 
+   **DONE 2026-12-08: `Bun.connect`** (TCP and UNIX client sockets) forwarded lazily from qjs-lws `connect` (`lib/bun.js`), test
+   `test-bun-connect.js`, `doc/js/bun.md`. Open: `end`/`timeout` handlers, `ref`/`unref`, `tls` (qjs-lws side), listen sockets (`Bun.listen`).
+
 7. **DONE 2026-11-06 (uncommitted): `process.stdin` events in qjsm** (wild-beauty `server/cli.js` restart keys): `on`/`once`/`off`
    (`data`, `end`, `close`), `setEncoding`, `pause`/`resume`, `for await`, `setRawMode` on a tty (`lib/process.js`); `ttySetRaw(fd,
    restore, nosig)` clears ISIG so ^C reads as byte 3 (`quickjs-misc.c`). Test `test-process-stdin.js`. `ref`/`unref` done 2026-11-25 (engine `os.unrefHandler`).
