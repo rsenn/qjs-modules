@@ -703,6 +703,7 @@ macro(qjsm_init_builtins)
           node/events
           node/os
           node/util
+          node/worker_threads
           path/win32
           fs
           fsPromises
@@ -742,6 +743,8 @@ macro(qjsm_init_builtins)
           url
           util
           vfs
+          worker
+          worker-entry
           webassembly)
     endif(NOT DEFINED BUILTINS_COMPILED)
 
@@ -940,7 +943,7 @@ macro(qjsm_declare_imports)
   set(file_MODULES blob)
   set(fs_MODULES node/buffer blob node/events os path misc mmap std syscallerror textcode directory)
   set(fsPromises_MODULES fs)
-  set(globals_MODULES timers fs stream blob events textcode url abort streams perf_hooks intl lazyGlobal)
+  set(globals_MODULES timers fs stream blob events textcode url abort streams perf_hooks intl lazyGlobal worker)
   set(timersPromises_MODULES timers)
   set(io_MODULES util misc)
   set(module_MODULES fs)
@@ -969,6 +972,8 @@ macro(qjsm_declare_imports)
   set(terminal_widgets_MODULES terminal/core terminal/internal terminal/screen terminal/style)
   set(tty_MODULES util misc terminal/core)
   set(url_MODULES util path)
+  set(worker_MODULES os events node/events url fs path worker-entry node/worker_threads)
+  set(worker_entry_MODULES os process worker loaders/typescript node/worker_threads globals events node/events url fs path util misc terminal/core node/buffer timers stream blob textcode abort streams perf_hooks intl lazyGlobal mmap std syscallerror directory)
   set(util_MODULES timers inspect path misc textcode node/util terminal/core)
   set(string_decoder_MODULES misc textcode)
   set(vfs_MODULES fs syscallerror textcode directory)
@@ -980,6 +985,7 @@ macro(qjsm_declare_imports)
   set(webcrypto_MODULES node/buffer)
   set(bun_test_MODULES inspect)
   set(node_os_MODULES misc node/buffer process)
+  set(node_worker_threads_MODULES events node/events)
   set(node_util_MODULES assert misc textcode)
   set(inspect_MODULES pointer)
 endmacro(qjsm_declare_imports)
@@ -1390,7 +1396,7 @@ macro(qjsm_report_compat)
 
   # Node.js
   set(_node_builtins "")
-  foreach(_m loaders/node loaders/packages node/buffer node/child_process node/crypto node/events node/os node/util module process
+  foreach(_m loaders/node loaders/packages node/buffer node/child_process node/crypto node/events node/os node/util node/worker_threads module process
              fsPromises timersPromises assertStrict readlinePromises string_decoder)
     if(_m IN_LIST _cb)
       list(APPEND _node_builtins "${_m}")

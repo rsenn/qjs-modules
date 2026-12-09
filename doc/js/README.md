@@ -26,6 +26,7 @@ Pure JavaScript modules (`lib/*.js`) providing polyfills for standard APIs, wrap
 - [readline](readline.md) — Node's `readline`
 - [readlinePromises](readlinePromises.md) — `readline/promises`
 - [events](events.md) — Node.js EventEmitter
+- [worker](worker.md) — `Worker` (EventTarget over `os.Worker`)
 - [abort](abort.md) — AbortController/AbortSignal
 - [timers](timers.md) — HTML5 Timers API (setTimeout, setInterval, etc.)
 - [perf_hooks](perf_hooks.md) — Performance hooks

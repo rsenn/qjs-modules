@@ -296,7 +296,7 @@ WHATWG/Deno/Bun API gaps in `lib/`:
 - `fetch` — missing (out of scope here, see `../qjs-lws/`).
 - `structuredClone` — done in `lib/globals.js` (opt-in global, `transfer` included); checked against node on 28 cases, differences: errors are plain `Error` not `DOMException`, a SharedArrayBuffer is returned as the same object.
 - `Intl` — English-only `lib/intl.js` (2026-10-21), the global from `lib/globals.js` and `lib/bun.js`; matches node's en-US output (`test-intl.js`). Missing: `Segmenter`, `DisplayNames`, `DurationFormat`, NumberFormat `style: 'unit'`, `formatRange`, IANA zones other than UTC and the local one, and `Number`/`Date.prototype.toLocaleString` and `String.prototype.localeCompare` going through it.
-- `Worker` — no global; only QuickJS's own `os.Worker` exists (also see Tier 9.9).
+- `Worker` — done in `lib/worker.js` (EventTarget over `os.Worker`, global from `lib/globals.js`); gaps in `doc/js/worker.md`.
 - `lib/readline.js` and `lib/buffer.js` were removed in commit `958cffc9` as stubs; both are
   back as real implementations (`Buffer` and `readline`, 2026-10-07). `lib/perf_hooks.js` now has User
   Timing (`mark`, `measure`, entries, `PerformanceObserver`, 2026-10-08); missing: `timerify`,
@@ -615,7 +615,7 @@ Remaining items ordered by leverage:
 
 **Files:** `lib/worker.js`
 
-**Status:** No global `Worker` (QuickJS's own `os.Worker` exists; also tracked in Tier 7).
+**Status:** `Worker` with the worker-side scope (`self`, `postMessage`, `onmessage`, `close()`, `process.exit()`), queueing, Map/Set cloning and `open` after load done (2026-12-09). `on<type>` order, `threadId`, `preload`, `workerData`, `node:worker_threads` (environment data, parentPort) and `.ts` workers done too. Open gaps to Bun: `ref`/`unref`, `process.on('worker')`, `Bun.isMainThread`, `worker_threads.Worker`, `close` when a worker ends by itself, uncaught-error reporting from callbacks, real `terminate()`, transfer/`MessageChannel`, `blob:` specifiers.
 
 ## Tier 10 — C API consolidation and cleanup
 

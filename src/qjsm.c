@@ -3643,6 +3643,10 @@ jsm_context_new(JSRuntime* rt) {
 #endif
 
   jsm_init(ctx);
+
+  /* registerHooks() and the other qjsm globals: a worker has to load the
+   * node loader hook itself (import 'node'), or node:<spec> does not resolve */
+  JS_SetPropertyFunctionList(ctx, JS_GetGlobalObject(ctx), jsm_global_funcs, countof(jsm_global_funcs));
   return ctx;
 }
 
@@ -4092,7 +4096,6 @@ main(int argc, char** argv) {
     }
     if(jsm_builtin_find("loaders_package-aliases"))
       dbuf_putstr(&db, "import 'loaders_package-aliases';\n");
-    JS_SetPropertyFunctionList(jsm_ctx, JS_GetGlobalObject(jsm_ctx), jsm_global_funcs, countof(jsm_global_funcs));
 
     /* the hooks run to completion before 'process' is loaded: its
        import('node:events') resolves through them */
