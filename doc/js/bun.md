@@ -44,6 +44,46 @@ Bun.plugin.clearAll();
 | `typeof Bun` is the Bun runtime | `Bun` carries only what is listed here (roadmap: `TODO.md` Tier 19); do not use it to detect Bun |
 | Plugins in `bunfig.toml` `preload` | Call `Bun.plugin()` before the `import()` it should affect (static imports are resolved first) |
 
+## Worker: gaps to Bun
+
+`Worker` is `lib/worker.js` (see [worker](worker.md)), a global after `import 'globals'`. Checked against Bun 1.4.2 and
+its Workers docs. Done: the worker scope (`self`, `postMessage`, `onmessage`, `close()`, `process.exit()`), `open`,
+`message`, `messageerror`, `error`, `close` (with the exit code), `threadId`, `preload`, `workerData`, `name`,
+`blob:` specifiers, `.ts` workers, `process.on('worker')`, `Bun.isMainThread`, `node:worker_threads` (`isMainThread`,
+`threadId`, `workerData`, `parentPort`, environment data), Map/Set cloning, queued messages before the module loaded.
+
+Gaps that need a C change in `os.Worker` (`quickjs-libc.c`, recorded in `TODO.md` Tier 9.9, not done):
+
+| Bun | Here |
+| --- | --- |
+| `ref()`, `unref()`, `ref: false` stop an unref'd worker keeping the process alive | accepted, flag only: the engine has no unref for a worker message port, so the process stays alive until `terminate()` |
+| `terminate()` makes the worker exit | detaches only (no more events); the thread keeps running |
+| `close` when the worker ends on its own | only after `close()`, `process.exit()`, `terminate()` or a failed load; a worker whose loop just runs out gives no signal |
+| `error` for an uncaught exception in the worker | only for a failure while the module loads; a throw in a later callback is not reported to the parent |
+| structured clone of a cycle through a `Map` or `Set` | throws `DataCloneError` (the native clone handles other cycles) |
+| `MessageChannel`, `MessagePort`, `postMessage(msg, transfer)`, `MessageEvent.ports` | none; the transfer list is ignored, `ports` is `[]` |
+
+Gaps that could be closed in JS, not done:
+
+| Bun | Here |
+| --- | --- |
+| `.tsx`, `.jsx` and CommonJS worker modules | the TypeScript loader strips types only; `.ts` and `.mts` work |
+| `blob:` URL in `preload` | not accepted (only as the worker specifier) |
+| `worker_threads.Worker` (Node's EventEmitter Worker), `MessageChannel`, `resourceLimits`, `SHARE_ENV` | not provided; use the global `Worker` |
+| `smol`, `type`, other constructor options | ignored |
+| `getHeapSnapshot()`, `getHeapStatistics()`, CPU profile methods | missing (engine specific) |
+| specifier resolved against the project root; package specifiers | relative paths resolve against the cwd; a bare package name is not resolved |
+| `SharedArrayBuffer` shared between threads | engine documents it for `os.Worker`; not tested here |
+
+Behaviour differences that stay:
+
+| Bun | Here |
+| --- | --- |
+| handler properties and listeners fire in registration order | same, but `w.onmessage` reads `null` while an event is dispatched (it hides the handler from `EventTarget`'s own `on<type>` fallback) |
+| `process.exit()` ends the worker | same, by throwing an internal exception to stop the running code, so a `try/catch` around it can swallow it |
+| `threadId` is the thread's id | a counter in creation order (1, 2, ...), 0 on the main thread |
+| the worker thread starts with the runtime's globals | the bootstrap loads `node`, `globals`, `process` and `Bun` first, so a worker starts slower than a bare `os.Worker` |
+
 ## `bun:<name>` imports
 
 Loading `bun` registers a resolve hook: `bun:bun` is this module, `bun:<name>` is `bun/<name>` in the module path, so `bun:sqlite` is [bun-sqlite](bun-sqlite.md). A name with no such module throws as any missing module does.
@@ -113,7 +153,7 @@ bun 1.4.2 (`tests/unittests/test-bun-util.js` runs under both: `bun tests/unitte
 | Member | From | Notes |
 | --- | --- | --- |
 | `env`, `argv`, `main` | `process` | `main` is `process.argv[1]` |
-| `version`, `revision`, `origin`, `isMainThread`, `enableANSIColors` | | `version` is qjsm's (`process.versions.qjsm`), `revision` and `origin` are `''` |
+| `version`, `revision`, `origin`, `isMainThread`, `enableANSIColors` | | `isMainThread` is `false` inside a `Worker`, see [Worker: gaps to Bun](#worker-gaps-to-bun); `version` is qjsm's (`process.versions.qjsm`), `revision` and `origin` are `''` |
 | `password.hash/verify/hashSync/verifySync` | [password](password.md) | argon2id (default, needs qjs-lws) and bcrypt; `argon2i`/`argon2d` throw |
 | `JSONL.parse/parseChunk` | `lib/jsonl.js` | |
 | `JSON5.parse/stringify` | [json5](json5.md) | |
