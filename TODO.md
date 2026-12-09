@@ -3850,3 +3850,41 @@ Evaluate wasmtime or wasmer bindings for qjsm to support Emscripten/WASI-SDK leg
   `try`; WAMR: `invalid section id` on load), e.g. `~/Sources/shish/build/wasi/shish.wasm`
 - for now: the in-process WASM proof of shish runs under Bun; qjsm needs a build without EH
 - not started; no work planned today
+
+## qjsm in the browser, all statically linked (2026-12-09)
+
+Question: can `src/qjsm.c` (builtin native and compiled-JS modules, ES module loader, `repl` module) run in a browser tab as
+one `.wasm`, the way shish does (`~/Sources/shish/doc/wasm.md`, "Interactive web demo")? The `qjs` REPL half of the plan is
+`~/Sources/quickjs/WASI.md`; qjsm would reuse its host (Worker, `Atomics.wait` stdin ring, `wasi-host.js`, tty imports).
+**Investigation postponed, not started.** The first attempt (a wasi-sdk configure of this tree in a scratch dir) was
+declined before it ran, so everything below is read from the sources, not run.
+
+Known so far:
+- `CMakeLists.txt` already knows `WASI`/`EMSCRIPTEN`: no shared libs, `MODULE_{ARCHIVE,MAGIC,MYSQL,PGSQL,SQLITE}` default
+  OFF, `serial` and `gpio` forced OFF, `.wasm` suffix on WASI.
+- Builtins are a build-time table (`quickjs-builtins.h`, `jsm_builtin_native/compiled`), so a wasm build can ship its own
+  set (`doc/qjsm.md`, "Builtins are a build-time-generated table").
+- `BUGS` has two Emscripten qjsm entries: `wasm-node-glue-fetch-crash` (old emsdk glue, global `fetch` under Node) and
+  `wasm-qjsm-no-real-file-imports` (MEMFS only, no files from the host). Both predate the WASI plan.
+- Interactive mode is `jsm_interactive_start` (`qjsm.c` ~3145: `import { REPL } from 'repl'`, `loadSaveOptions`,
+  `historyLoad`, `await repl.run()`), so it needs the same tty and blocking-stdin support as `qjs` (tcgetattr/tcsetattr,
+  window size, `poll_oneoff`); `lib/repl.js` and `lib/terminal/*` are JS and need nothing native beyond `os`/`std`.
+
+To investigate, in order:
+1. Configure and build qjsm for wasi-sdk (`cfg-wasi` in `~/Sources/quickjs/cfg.sh`, `-DMODULE_{GLFW,IMGUI,NANOVG,NET,FFI}=OFF`;
+   this tree needs the quickjs sources, e.g. `BUILD_QUICKJS`, and `DEPS_BUILD=OFF` to keep it from cloning anything).
+   Record which native modules fail to compile or link (candidates: `child-process`, `sockets`, `mmap`, `misc`, `directory`,
+   `pointer`, `wasm`, `lws`) and what each needs (`fork`/`exec`, sockets, `mmap`, `dlopen`, `getdents`).
+2. Decide the module set for the browser: the pure ones (`inspect`, `deep`, `json`, `lexer`, `list`, `path`, `predicate`,
+   `queue`, `repeater`, `textcode`, `tree-walker`, `xml`, `yaml`, `bjson`, `blob`, `digest`, `bcrypt`) are likely fine;
+   the others are stubbed or left out by `BUILTIN_MODULES`. Check the builtin table and `--list` against it.
+3. Size: `MinSizeRel`, strip, `wasm-opt -Oz`; raw and gzip numbers for the full set and for the pure set.
+4. Run it: `-e` under Node's WASI, then with `--experimental-wasm-exnref` if EH is emitted (check with `wasm-objdump`;
+   shish's docs disagree on legacy versus exnref). Module loading from the host VFS (the `wasm-qjsm-no-real-file-imports`
+   problem again): which files `QUICKJS_MODULE_PATH` and the loader need, and how JS modules reach the VFS (preload,
+   `fetch` into the VFS, or only compiled-in builtins).
+5. The REPL on the terminal page of `WASI.md`: `jsm_interactive_start`, history in the VFS, `repl.loadSaveOptions()`.
+6. Write the result up (`doc/qjsm.md` section or `doc/wasm-runtime-evaluation.md`), then split it into tasks.
+
+Depends on: `~/Sources/quickjs/WASI.md` tasks 1-5 (Node harness, host core, tty flavour, blocking input) for step 4-5; steps
+1-3 are independent and can start any time. Related: the "wasm engine with legacy exception handling" entry above.
