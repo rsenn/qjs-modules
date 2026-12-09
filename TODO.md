@@ -592,11 +592,11 @@ Remaining items ordered by leverage:
 **Implementation:**
 - `FileList`: array-like collection of Files
 - `FileReader`: `readAsText()`, `readAsDataURL()`, `readAsArrayBuffer()`, `onload`, `onerror`
-- `URL.createObjectURL(blob)`, `URL.revokeObjectURL(url)`
+- `URL.createObjectURL(blob)`, `URL.revokeObjectURL(url)` (done in `lib/url.js`, 2026-12-09; `Blob`/`File` only, a `MediaSource` is not)
 
 **Files:** `lib/dom.js`, `lib/file.js`
 
-**Status:** `File` class (in `lib/file.js`), `Blob` (native binding) and `Blob.prototype.stream()` exist. `FileList`, `FileReader`, and object URL methods are missing.
+**Status:** `File` class (in `lib/file.js`), `Blob` (native binding) and `Blob.prototype.stream()` exist. `FileList` and `FileReader` are missing; `URL.createObjectURL`/`revokeObjectURL` and `resolveObjectURL` are in `lib/url.js`.
 
 ### 9.7 WebSocket (OUT OF SCOPE for this repo)
 **Status:** Implemented in the separate `../qjs-lws/` project (`lib/websocket.js`, `lib/websocketstream.js`), which wraps libwebsockets. Not to be duplicated here.
@@ -615,7 +615,13 @@ Remaining items ordered by leverage:
 
 **Files:** `lib/worker.js`
 
-**Status:** `Worker` with the worker-side scope (`self`, `postMessage`, `onmessage`, `close()`, `process.exit()`), queueing, Map/Set cloning and `open` after load done (2026-12-09). `on<type>` order, `threadId`, `preload`, `workerData`, `node:worker_threads` (environment data, parentPort) and `.ts` workers done too. Open gaps to Bun: `ref`/`unref`, `process.on('worker')`, `Bun.isMainThread`, `worker_threads.Worker`, `close` when a worker ends by itself, uncaught-error reporting from callbacks, real `terminate()`, transfer/`MessageChannel`, `blob:` specifiers.
+**Status:** `Worker` done (2026-12-09): worker-side scope, queueing, Map/Set cloning, `open` after load, `on<type>` order, `threadId`, `preload`, `workerData`, `node:worker_threads`, `.ts` workers, `blob:` specifiers, `process.on('worker')`, `Bun.isMainThread`, flag-only `ref()`/`unref()`.
+**Needs a C change in the engine (`quickjs-libc.c`), not done here:**
+- real `Worker.prototype.unref()`/`ref()` and `ref: false`: add an `unref` flag to `JSWorkerMessageHandler` (set from `js_worker_set_onmessage`), and test `has_ref_port()` instead of `list_empty(&ts->port_list)` in both `js_os_poll()` variants, as `os.unrefHandler()` does for fds; `lib/worker.js` then forwards `state.ref` to it
+- `close` when a worker ends by itself, and a real `terminate()`: a thread-end hook and a kill/interrupt for the worker runtime
+- uncaught errors thrown in a worker callback reported to the parent: `os.Worker` has no error channel
+- cloning a cycle through a `Map` or `Set`, `MessageChannel`/`MessagePort` across threads, a transfer list
+**Open in JS:** `.tsx`/`.jsx` workers, `blob:` in `preload`, `worker_threads.Worker`.
 
 ## Tier 10 — C API consolidation and cleanup
 

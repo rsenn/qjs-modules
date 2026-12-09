@@ -21,14 +21,23 @@ self.onmessage = e => {
 
 | Export | Description |
 | --- | --- |
-| `Worker` | extends `EventTarget`; `postMessage()`, `terminate()`, `name`, `threadId` (1, 2, ... in creation order), handlers `onopen`, `onmessage`, `onmessageerror`, `onerror`, `onclose` |
+| `Worker` | extends `EventTarget`; `postMessage()`, `terminate()`, `ref()`, `unref()`, `name`, `threadId` (1, 2, ... in creation order), handlers `onopen`, `onmessage`, `onmessageerror`, `onerror`, `onclose` |
 | `MessageEvent`, `ErrorEvent`, `CloseEvent` | event classes, with `data`, `message`/`error`, `code`/`reason` |
 | `encodeMessage`, `decodeMessage` | internal: the Map/Set codec used by both sides |
+
+A specifier may also be a `blob:` URL from `URL.createObjectURL(blob)`: the bytes go to a temp file
+(`$TMPDIR/.qjs-worker-<pid>-<threadId>.mjs`, `.ts` when the blob type contains `typescript` or the `File` is named
+`*.ts`), removed once the module loaded; an unknown or revoked URL fires `error`, then `close` with code 1.
 
 Options: `name`, `workerData` (what `worker_threads.workerData` returns), `preload` (string or array of modules
 loaded in the worker, in order, before the worker module; relative paths against the cwd). A path may be absolute,
 relative to the cwd, a `file:` URL or a `URL`; `.ts` and `.mts` worker and preload modules load through the
 TypeScript loader (needs node 22.13+ in `PATH`, see `lib/loaders/typescript.js`).
+
+`process.on('worker', fn)` is called with every new `Worker`, before the constructor returns. `Bun.isMainThread` is
+`false` inside a worker. `ref()` and `unref()` (and the `ref: false` option) are accepted but only record a flag:
+`os.Worker` keeps the loop alive while its message handler is set and the engine has no way to unref it, so an
+unref'd worker still keeps the process running until `terminate()`.
 
 The `on<type>` properties run in registration order among the listeners (set `onmessage` first and it runs
 first); while an event is dispatched the getter reports `null`, so a handler that reads `w.onmessage` sees that.
@@ -69,6 +78,6 @@ before the first `await` of the module.
   escaped); a cycle through a `Map` or `Set` throws `DataCloneError`. Other values use the `os.Worker` clone.
 - no transfer list, no `MessageChannel`/`MessagePort`, `MessageEvent.ports` is empty
 - an exception thrown later in a callback is not reported to the parent
-- constructor options other than `name`, `workerData` and `preload` (`type`, `ref`, `smol`, ...) are ignored
+- constructor options other than `name`, `workerData`, `preload` and `ref` (`type`, `smol`, ...) are ignored; `blob:` URLs are not accepted in `preload`
 - `.tsx` and `.jsx` workers are not loaded (the TypeScript loader strips types only)
 - `process.exit()` in a worker throws an internal exception to stop the running code, so a `try/catch` around it can swallow it

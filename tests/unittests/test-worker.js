@@ -1,6 +1,9 @@
 /* lib/worker.js: Worker is an EventTarget over os.Worker (qjsm only) */
 import '../../lib/globals.js';
+import { resolveObjectURL } from 'url';
+import { existsSync } from 'fs';
 import { relative } from 'path';
+import { File } from 'file';
 import { setEnvironmentData } from 'node:worker_threads';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
@@ -236,5 +239,91 @@ tests({
     await sleep(100);
     eq(JSON.stringify(got), '["got:late"]');
     w.terminate();
+  },
+
+  /* #1: ref() and unref() exist and are flag only: the engine cannot let the process exit */
+  async 'ref(), unref() and the ref option are accepted and delivery continues'() {
+    const w = new Worker(fixture, { ref: false });
+
+    eq(typeof w.ref, 'function');
+    eq(typeof w.unref, 'function');
+    eq(w.unref(), undefined);
+    eq(w.ref(), undefined);
+    w.unref();
+    w.postMessage({ n: 1 });
+    eq((await once(w, 'message')).data.echo.n, 1);
+    w.terminate();
+  },
+
+  /* #7: process emits 'worker' with each new Worker, before the constructor returns */
+  async 'process.on(worker) is called with the new Worker'() {
+    const seen = [], listener = w => seen.push([w, w.threadId]);
+
+    process.on('worker', listener);
+
+    const w1 = new Worker(fixture), w2 = new Worker('./does-not-exist.js');
+
+    process.off('worker', listener);
+    new Worker(fixture).terminate();
+    eq(seen.length, 2);
+    assert(seen[0][0] === w1);
+    assert(seen[1][0] === w2);
+    eq(seen[1][1], seen[0][1] + 1);
+    w1.terminate();
+  },
+
+  /* #12: Bun.isMainThread is true on the main thread and false inside a Worker */
+  async 'Bun.isMainThread is true here and false in a worker'() {
+    const w = new Worker(fx('worker-info.js'));
+
+    eq(globalThis.Bun?.isMainThread, true);
+    eq((await once(w, 'message')).data.bunMain, false);
+    w.terminate();
+  },
+
+  /* #4: blob: specifiers, from URL.createObjectURL() */
+  'URL.createObjectURL registers a Blob until revokeObjectURL'() {
+    const blob = new Blob(['1']), url = URL.createObjectURL(blob);
+
+    assert(/^blob:null\/[0-9a-f-]{36}$/.test(url), url);
+    assert(resolveObjectURL(url) === blob);
+    URL.revokeObjectURL(url);
+    eq(resolveObjectURL(url), undefined);
+
+    let err;
+
+    try { URL.createObjectURL({}); } catch(e) { err = e; }
+    assert(err instanceof TypeError);
+  },
+  async 'a Worker runs a blob: URL, as a module, and removes its temp file'() {
+    const code = "postMessage({ sum: [1, 2, 3].reduce((a, b) => a + b), isMain: self.name });";
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    const w = new Worker(url, { name: 'blobby' });
+    const temp = `${process.env.TMPDIR || '/tmp'}/.qjs-worker-${process.pid}-${w.threadId}.mjs`;
+    const { data } = await once(w, 'message');
+
+    eq(data.sum, 6);
+    await once(w, 'open');
+    assert(!existsSync(temp), 'temp file removed');
+    w.terminate();
+  },
+  async 'a blob: URL of a File named .ts is loaded as TypeScript'() {
+    const url = URL.createObjectURL(new File(['const n: number = 6; postMessage(n * 7);'], 'w.ts'));
+    const w = new Worker(url);
+
+    eq((await once(w, 'message')).data, 42);
+    w.terminate();
+  },
+  async 'an unknown or revoked blob: URL fires error then close(1)'() {
+    const url = URL.createObjectURL(new Blob(['1'])), log = [];
+
+    URL.revokeObjectURL(url);
+
+    const w = new Worker(url);
+
+    w.onerror = e => log.push('error');
+    w.onclose = e => log.push('close:' + e.code);
+    await sleep(100);
+    eq(JSON.stringify(log), '["error","close:1"]');
   },
 });

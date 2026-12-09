@@ -9,6 +9,7 @@ postMessage({
   gone: getEnvironmentData('gone') ?? null,
   pre: globalThis.PRE ?? null,
   port: typeof parentPort,
+  bunMain: globalThis.Bun?.isMainThread ?? null,
 });
 
 parentPort.on('message', data => parentPort.postMessage({ viaPort: data }));
