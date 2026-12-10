@@ -270,7 +270,8 @@ include(CheckLibraryExists)
 # independently of it, so stale results must be dropped when the library or header changes.
 set(QJS_PROBE_STAMP "")
 foreach(QJS_PROBE_FILE "${QUICKJS_LIBRARY}" "${QUICKJS_INCLUDE_DIR}/quickjs.h")
-  if(EXISTS "${QJS_PROBE_FILE}")
+  # a bare target name ("quickjs") can match a directory relative to the cwd
+  if(EXISTS "${QJS_PROBE_FILE}" AND NOT IS_DIRECTORY "${QJS_PROBE_FILE}")
     file(SHA256 "${QJS_PROBE_FILE}" QJS_PROBE_HASH)
     string(APPEND QJS_PROBE_STAMP "${QJS_PROBE_HASH};")
   endif()
