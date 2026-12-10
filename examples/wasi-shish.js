@@ -22,7 +22,7 @@ import { WASI } from '../lib/wasi.js';
  */
 if(!globalThis.WebAssembly) await import('../lib/webassembly.js');
 
-const file = process.env.SHISH_WASM ?? import.meta.url.slice(7).replace(/[^/]*$/, '') + '../../../shish/build/wasi/shish';
+const file = process.env.SHISH_WASM ?? import.meta.url.slice(7).replace(/[^/]*$/, '') + '../../shish/build/wasi/shish.wasm';
 const root = process.env.SHISH_ROOT ?? '.';
 
 const wasi = new WASI({

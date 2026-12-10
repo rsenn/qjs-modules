@@ -1,5 +1,14 @@
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
+	* examples/wasi-shish.js: default path to the WASI shish build is
+	../../shish/build/wasi/shish.wasm (was three levels up, no extension).
+
+	* examples/wasm-shish.js: default asset dir is ../../rsenn/_site/shish/assets,
+	import/export letter tables regenerated from that build's shish.js and
+	shutil.js, exit status survives a backend that wraps host exceptions in
+	a RuntimeError (qjsm). Left unfixed: qjsm prints nothing when a module
+	throws at top level (LinkError exited 0 silently).
+
 	* doc/wasm-runtime-bridge.md: design and plan for running guest .wasm
 	(shish-web.wasm) from quickjs.wasm without an embedded engine: guest in
 	a second Worker under wasi-host.js, process-style layer first, a

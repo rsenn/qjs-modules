@@ -16,15 +16,16 @@ if(!globalThis.WebAssembly) await import('../lib/webassembly.js');
  * each letter to the name it has in these particular builds.
  */
 
-const dir = process.argv[2] ?? `${process.env.HOME}/Sources/rsenn/.cache/pages/shish/assets`;
+const dir = process.argv[2] ?? import.meta.url.slice(7).replace(/[^/]*$/, '') + '../../rsenn/_site/shish/assets';
 
 const ENOSYS = -38;
 const utf8 = s => unescape(encodeURIComponent(s));
 const unutf8 = s => decodeURIComponent(escape(s));
 
+let exited; /* set before the throw: some wasm backends turn a host exception into a RuntimeError */
 class ExitStatus {
   constructor(code) {
-    this.code = code;
+    this.code = exited = code;
   }
 }
 class LongJmp {} /* thrown by _emscripten_throw_longjmp, caught by invoke_* */
@@ -32,95 +33,107 @@ class LongJmp {} /* thrown by _emscripten_throw_longjmp, caught by invoke_* */
 /* import letters -> Emscripten names (from each build's wasmImports) */
 const SHUTIL_IMPORTS = {
   i: '___syscall_fcntl64',
-  h: '___syscall_fstat64',
-  t: '___syscall_newfstatat',
+  y: '___syscall_fstat64',
+  n: '___syscall_getdents64',
+  v: '___syscall_lstat64',
+  w: '___syscall_newfstatat',
   p: '___syscall_openat',
-  n: '___syscall_unlinkat',
+  x: '___syscall_stat64',
   k: '__emscripten_throw_longjmp',
   q: '__msync_js',
   r: '__munmap_js',
   l: '_emscripten_resize_heap',
-  c: '_exit',
-  j: '_fd_close',
+  t: '_environ_get',
+  u: '_environ_sizes_get',
+  d: '_exit',
+  g: '_fd_close',
   s: '_fd_fdstat_get',
   o: '_fd_read',
   m: '_fd_write',
-  a: 'invoke_ii',
-  b: 'invoke_iii',
-  e: 'invoke_iiii',
-  g: 'invoke_v',
-  d: 'invoke_vi',
-  f: 'invoke_vii',
+  j: 'invoke_i',
+  b: 'invoke_ii',
+  a: 'invoke_iii',
+  f: 'invoke_v',
+  c: 'invoke_vi',
+  e: 'invoke_vii',
+  h: 'invoke_viiii',
 };
-const SHUTIL_EXPORTS = { memory: 'u', table: 'w', ctors: 'v', free: 'x', format: 'z', malloc: 'A', parse: 'B', setThrew: 'D', restore: 'E', current: 'G' };
+const SHUTIL_EXPORTS = { memory: 'z', table: 'D', ctors: 'A', free: 'B', format: 'H', malloc: 'J', parse: 'K', setThrew: 'N', restore: 'O', current: 'Q' };
 
 const SHISH_IMPORTS = {
-  G: '___call_sighandler',
-  fa: '___syscall_chdir',
-  ea: '___syscall_chmod',
-  da: '___syscall_dup',
-  ca: '___syscall_dup3',
-  ga: '___syscall_faccessat',
-  e: '___syscall_fcntl64',
-  aa: '___syscall_fstat64',
-  Y: '___syscall_getcwd',
-  E: '___syscall_getdents64',
-  X: '___syscall_getegid32',
-  W: '___syscall_geteuid32',
-  r: '___syscall_getgid32',
-  g: '___syscall_getuid32',
-  q: '___syscall_ioctl',
-  o: '___syscall_linkat',
-  Z: '___syscall_lstat64',
-  U: '___syscall_mkdirat',
-  _: '___syscall_newfstatat',
-  M: '___syscall_openat',
-  L: '___syscall_pipe2',
-  n: '___syscall_poll',
-  K: '___syscall_poll_nonblocking',
-  D: '___syscall_readlinkat',
-  C: '___syscall_renameat',
-  B: '___syscall_rmdir',
-  $: '___syscall_stat64',
-  A: '___syscall_symlinkat',
-  y: '___syscall_umask',
-  x: '___syscall_unlinkat',
-  w: '___syscall_utimensat',
-  J: '__abort_js',
-  I: '__emscripten_runtime_keepalive_clear',
-  t: '__emscripten_throw_longjmp',
-  R: '__localtime_js',
-  S: '__mktime_js',
-  N: '__mmap_js',
-  O: '__msync_js',
-  Q: '__munmap_js',
-  m: '__setitimer_js',
-  ha: '__tzset_js',
-  T: '_clock_time_get',
-  ba: '_emscripten_date_now',
-  z: '_emscripten_get_heap_max',
-  h: '_emscripten_get_now',
-  u: '_emscripten_resize_heap',
-  ia: '_environ_get',
-  ja: '_environ_sizes_get',
-  f: '_exit',
-  k: '_fd_close',
-  p: '_fd_fdstat_get',
-  F: '_fd_read',
-  V: '_fd_seek',
-  v: '_fd_write',
+  L: '___call_sighandler',
+  ia: '___syscall_chdir',
+  w: '___syscall_chmod',
+  ga: '___syscall_dup',
+  fa: '___syscall_dup3',
+  ja: '___syscall_faccessat',
+  da: '___syscall_fchmod',
+  v: '___syscall_fchownat',
+  g: '___syscall_fcntl64',
+  ba: '___syscall_fstat64',
+  Z: '___syscall_getcwd',
+  K: '___syscall_getdents64',
+  Y: '___syscall_getegid32',
+  n: '___syscall_geteuid32',
+  u: '___syscall_getgid32',
+  k: '___syscall_getuid32',
+  x: '___syscall_ioctl',
+  s: '___syscall_linkat',
+  _: '___syscall_lstat64',
+  W: '___syscall_mkdirat',
+  '$': '___syscall_newfstatat',
+  ca: '___syscall_openat',
+  Q: '___syscall_pipe2',
+  r: '___syscall_poll',
+  P: '___syscall_poll_nonblocking',
+  J: '___syscall_readlinkat',
+  I: '___syscall_renameat',
+  H: '___syscall_rmdir',
+  aa: '___syscall_stat64',
+  G: '___syscall_symlinkat',
+  E: '___syscall_truncate64',
+  D: '___syscall_umask',
+  C: '___syscall_unlinkat',
+  B: '___syscall_utimensat',
+  ka: '__abort_js',
+  N: '__emscripten_runtime_keepalive_clear',
+  z: '__emscripten_throw_longjmp',
+  U: '__localtime_js',
+  V: '__mktime_js',
+  R: '__mmap_js',
+  S: '__msync_js',
+  T: '__munmap_js',
+  q: '__setitimer_js',
+  la: '__tzset_js',
+  ha: '_clock_time_get',
+  ea: '_emscripten_date_now',
+  F: '_emscripten_get_heap_max',
+  l: '_emscripten_get_now',
+  A: '_emscripten_resize_heap',
+  na: '_environ_get',
+  oa: '_environ_sizes_get',
+  e: '_exit',
+  m: '_fd_close',
+  t: '_fd_fdstat_get',
+  O: '_fd_pread',
+  ma: '_fd_read',
+  X: '_fd_seek',
+  o: '_fd_write',
+  M: '_proc_exit',
   i: 'invoke_i',
-  c: 'invoke_ii',
-  b: 'invoke_iii',
-  d: 'invoke_iiii',
-  j: 'invoke_iiiii',
-  s: 'invoke_v',
+  b: 'invoke_ii',
+  d: 'invoke_iii',
+  c: 'invoke_iiii',
+  y: 'invoke_iiiii',
+  pa: 'invoke_iiiiiiiii',
+  qa: 'invoke_jiji',
+  f: 'invoke_v',
   a: 'invoke_vi',
-  P: 'invoke_vii',
-  l: 'invoke_viii',
-  H: '_proc_exit',
+  j: 'invoke_vii',
+  h: 'invoke_viii',
+  p: 'invoke_viiii',
 };
-const SHISH_EXPORTS = { memory: 'ka', table: 'na', ctors: 'la', main: 'ma', setThrew: 'qa', restore: 'ra', alloc: 'sa', current: 'ta' };
+const SHISH_EXPORTS = { memory: 'ra', table: 'ua', ctors: 'sa', main: 'ta', setThrew: 'xa', restore: 'ya', alloc: 'za', current: 'Aa' };
 
 /* Loads `file`; returns { exports, heap(), host } once instantiated.
  * `letters` maps import letters to names, `names` the export letters. */
@@ -344,7 +357,7 @@ function putString(inst, alloc, s) {
     const status = ex[SHISH_EXPORTS.main](args.length, sp);
     console.log('exit status', status);
   } catch(e) {
-    if(!(e instanceof ExitStatus)) throw e;
-    console.log('exit status', e.code);
+    if(!(e instanceof ExitStatus) && exited === undefined) throw e;
+    console.log('exit status', e.code ?? exited);
   }
 }
