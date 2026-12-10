@@ -388,3 +388,24 @@
     //   import { Predicate } from 'predicate';
     //   Predicate.charset('abc')('b'); Predicate.string('abc')('abc');
     //   -> free(): double free detected in tcache 2
+
+terminal-lineeditor-tests-fail
+  tests/unittests/test-terminal-lineeditor.js and
+  test-terminal-lineeditor-search.js: 6 of 27 tests fail on qjsm, node and
+  bun. Under node they fail the same with lib/terminal/core.js and
+  internal.js at HEAD (checked with git stash). First one: "LineEditor reverse search case insensitive"
+  (line 370).
+
+    // node --import ./tests/node-terminal-register.mjs \
+    //   tests/unittests/test-terminal-lineeditor.js
+    // -> 6 out of 27 tests failed.
+
+deno-import-map-lacks-terminal-sgr
+  lib/terminal.js imports 'terminal/sgr', which tests/deno-import-map.json
+  does not map, so every test that imports lib/terminal.js fails under deno
+  (test-terminal-layout.js.deno, -cluster, -fit, -pickers, -portable,
+  -rewrap, test-readline-terminal.js.deno).
+
+    // deno run -A --import-map=tests/deno-import-map.json \
+    //   tests/unittests/test-terminal-layout.js
+    // -> Import "terminal/sgr" not a dependency and not in import map

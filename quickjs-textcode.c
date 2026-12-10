@@ -2845,6 +2845,509 @@ fail:
   return ret;
 }
 
+/* cutting one logical line into rows: sgrAfter, wrapCells, rewrapRows.
+ * rule: one plain SGR sequence is ESC [ digits and semicolons m, a reset
+ * is ESC [ m or ESC [ 0 m, every other escape is kept and not tracked. */
+
+#ifdef QUICKJS_NG
+#define cells_strict_eq(ctx, a, b) JS_IsStrictEqual(ctx, a, b)
+#else
+#define cells_strict_eq(ctx, a, b) JS_StrictEq(ctx, a, b)
+#endif
+
+/* the escape sequence p..p+a is a plain SGR: added to sgr, a reset
+ * empties it. anything else is left alone. never throws. */
+static void
+cells_sgr(DynBuf* sgr, const uint8_t* p, size_t a) {
+  size_t i;
+
+  if(a < 3 || p[1] != '[' || p[a - 1] != 'm')
+    return;
+
+  for(i = 2; i < a - 1; i++)
+    if(!((p[i] >= '0' && p[i] <= '9') || p[i] == ';'))
+      return;
+
+  if(a == 3 || (a == 4 && p[2] == '0'))
+    sgr->size = 0;
+  else
+    cell_put(sgr, p, a);
+}
+
+/* sgr as it is after the text p..p+n, from what sgr holds. never throws. */
+static void
+cells_sgrafter(DynBuf* sgr, const uint8_t* p, size_t n) {
+  const uint8_t* end = p + n;
+
+  while(p < end) {
+    size_t a = *p == 0x1b ? cell_ansi(p, end - p) : 0;
+
+    if(a)
+      cells_sgr(sgr, p, a);
+
+    p += a ? a : 1;
+  }
+}
+
+/* a width argument for wrapCells: NaN never breaks, below 1 is 1. */
+static int
+cells_wrapwidth(JSContext* ctx, int64_t* out, JSValueConst v) {
+  double d;
+
+  if(JS_ToFloat64(ctx, &d, v))
+    return -1;
+
+  *out = d != d || d > 1e15 ? (int64_t)1e15 : d < 1 ? 1 : (int64_t)d;
+  return 0;
+}
+
+/* closes the open style on cur, pushes it as the string at index *count
+ * of arr and empties cur. returns 0, or -1 with an exception pending. */
+static int
+cells_pushrow(JSContext* ctx, DynBuf* cur, const DynBuf* sgr, JSValueConst arr, uint32_t* count) {
+  JSValue s;
+
+  if(sgr->size)
+    dbuf_putstr(cur, "\x1b[0m");
+
+  if(cur->error) {
+    JS_ThrowOutOfMemory(ctx);
+    return -1;
+  }
+
+  s = JS_NewStringLen(ctx, cur->size ? (const char*)cur->buf : "", cur->size);
+  cur->size = 0;
+
+  if(JS_IsException(s) || JS_SetPropertyUint32(ctx, arr, (*count)++, s) < 0)
+    return -1;
+
+  return 0;
+}
+
+/* the line p..p+n as rows of at most w cells, pushed to arr from index
+ * *count on. returns the number of rows, or -1 with an exception pending.
+ * a C0 control is dropped, a wide cell never splits, a break closes the
+ * open style and the next row opens it again. */
+static int64_t
+cells_wrapline(JSContext* ctx, const uint8_t* p, size_t n, int64_t w, JSValueConst arr, uint32_t* count) {
+  const uint8_t* end = p + n;
+  uint32_t first = *count;
+  int64_t col = 0;
+  DynBuf sgr, cur;
+
+  dbuf_init_ctx(ctx, &sgr);
+  dbuf_init_ctx(ctx, &cur);
+
+  while(p < end) {
+    const uint8_t* q = p;
+    size_t a = *p == 0x1b ? cell_ansi(p, end - p) : 0;
+    uint32_t cp;
+    int cw;
+
+    if(a) {
+      cell_put(&cur, p, a);
+      cells_sgr(&sgr, p, a);
+      p += a;
+      continue;
+    }
+
+    cp = cell_next(&q, end);
+    cw = cell_width(cp);
+
+    if(cw == 0 && cp < 0x20) {
+      p = q;
+      continue;
+    }
+
+    if(col + cw > w) {
+      if(cells_pushrow(ctx, &cur, &sgr, arr, count))
+        goto fail;
+
+      cell_put(&cur, sgr.buf, sgr.size);
+      col = 0;
+    }
+
+    cell_put(&cur, p, q - p);
+    col += cw;
+    p = q;
+  }
+
+  if(cells_pushrow(ctx, &cur, &sgr, arr, count))
+    goto fail;
+
+  dbuf_free(&cur);
+  dbuf_free(&sgr);
+  return *count - first;
+
+fail:
+  dbuf_free(&cur);
+  dbuf_free(&sgr);
+  return -1;
+}
+
+/**
+ * sgrAfter(text, sgr): the SGR sequences in effect after text.
+ *
+ *   sgrAfter('\x1b[1m\x1b[31mab')           -> '\x1b[1m\x1b[31m'
+ *   sgrAfter('\x1b[1mab\x1b[0m')            -> ''
+ *   sgrAfter('ab\x1b[32m', '\x1b[1m')       -> '\x1b[1m\x1b[32m'
+ *
+ *   string  text  any value, converted with String()
+ *   string  sgr   what is in effect before text, default ''
+ *
+ *   returns string
+ *
+ * a reset (ESC [ m or ESC [ 0 m) empties it, other escapes are skipped
+ * and not kept. same result as the pure JS sgrAfter in lib/terminal.js.
+ * wired in as JS_CFUNC_DEF("sgrAfter", 2, ...).
+ */
+static JSValue
+js_textcode_sgrafter(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[]) {
+  const char *s, *init = 0;
+  size_t n, in = 0;
+  DynBuf db;
+  JSValue ret;
+
+  if(!(s = JS_ToCStringLen(ctx, &n, argc > 0 ? argv[0] : JS_UNDEFINED)))
+    return JS_EXCEPTION;
+
+  if(argc > 1 && !JS_IsUndefined(argv[1]) && !(init = JS_ToCStringLen(ctx, &in, argv[1]))) {
+    JS_FreeCString(ctx, s);
+    return JS_EXCEPTION;
+  }
+
+  dbuf_init_ctx(ctx, &db);
+  cell_put(&db, init, in);
+  cells_sgrafter(&db, (const uint8_t*)s, n);
+
+  ret = db.error ? JS_ThrowOutOfMemory(ctx) : JS_NewStringLen(ctx, db.size ? (const char*)db.buf : "", db.size);
+
+  dbuf_free(&db);
+  if(init)
+    JS_FreeCString(ctx, init);
+  JS_FreeCString(ctx, s);
+  return ret;
+}
+
+/**
+ * wrapCells(text, width): one line cut into rows of at most width
+ * cells, at the exact cell and not at a space.
+ *
+ *   wrapCells('abcde', 2)               -> ['ab', 'cd', 'e']
+ *   wrapCells('\x1b[31mabc', 2)
+ *     -> ['\x1b[31mab\x1b[0m', '\x1b[31mc\x1b[0m']
+ *
+ *   string  text   any value, converted with String(), no newline handling
+ *   number  width  cells, below 1 is 1, NaN never breaks
+ *
+ *   returns string[]  at least one row, '' gives ['']
+ *
+ * a wide character takes 2 cells and is never split, a C0 control is
+ * dropped, other zero width characters stay. a color open at a break is
+ * closed with ESC [ 0 m at the row end and opened again on the next row,
+ * the last row is closed too. all escapes are kept. a lone surrogate
+ * comes back as U+FFFD. same result as the pure JS wrapCells in
+ * lib/terminal.js. wired in as JS_CFUNC_DEF("wrapCells", 2, ...).
+ */
+static JSValue
+js_textcode_wrapcells(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[]) {
+  const char* s;
+  size_t n;
+  int64_t width;
+  uint32_t count = 0;
+  JSValue ret;
+
+  if(cells_wrapwidth(ctx, &width, argc > 1 ? argv[1] : JS_UNDEFINED))
+    return JS_EXCEPTION;
+
+  if(!(s = JS_ToCStringLen(ctx, &n, argc > 0 ? argv[0] : JS_UNDEFINED)))
+    return JS_EXCEPTION;
+
+  ret = JS_NewArray(ctx);
+
+  if(JS_IsException(ret) || cells_wrapline(ctx, (const uint8_t*)s, n, width, ret, &count) < 0) {
+    JS_FreeValue(ctx, ret);
+    ret = JS_EXCEPTION;
+  }
+
+  JS_FreeCString(ctx, s);
+  return ret;
+}
+
+/* the row p..p+rn joined to text, the logical line so far. a reset that
+ * closed the last row and the style the row starts with are dropped. */
+static void
+cells_join(DynBuf* text, DynBuf* open, const uint8_t* p, size_t rn) {
+  size_t base = text->size >= 4 && !memcmp(text->buf + text->size - 4, "\x1b[0m", 4) ? text->size - 4 : text->size;
+
+  open->size = 0;
+  cells_sgrafter(open, text->buf, base);
+
+  if(open->size && rn >= open->size && !memcmp(p, open->buf, open->size)) {
+    text->size = base;
+    p += open->size, rn -= open->size;
+  }
+
+  cell_put(text, p, rn);
+}
+
+/* element i of arr as a truth value. returns -1 with an exception pending. */
+static int
+cells_truthy(JSContext* ctx, JSValueConst arr, uint32_t i) {
+  JSValue v = JS_GetPropertyUint32(ctx, arr, i);
+  int r = JS_IsException(v) ? -1 : JS_ToBool(ctx, v);
+
+  JS_FreeValue(ctx, v);
+  return r;
+}
+
+/* rows i..j of the history joined and cut again, the four output arrays
+ * filled from index *count on. returns 0, or -1 with an exception pending. */
+static int
+cells_rewrapgroup(JSContext* ctx, JSValueConst in[4], JSValueConst out[4], uint32_t i, uint32_t j, int64_t width, uint32_t* count, DynBuf* text, DynBuf* open) {
+  uint32_t k, first = *count;
+  int64_t parts;
+  JSValue kind, own;
+  int ret = -1;
+
+  text->size = 0;
+
+  for(k = i; k <= j; k++) {
+    JSValue row = JS_GetPropertyUint32(ctx, in[0], k);
+    const char* s;
+    size_t rn;
+
+    if(JS_IsException(row))
+      return -1;
+
+    s = JS_ToCStringLen(ctx, &rn, row);
+    JS_FreeValue(ctx, row);
+
+    if(!s)
+      return -1;
+
+    if(k == i)
+      cell_put(text, s, rn);
+    else
+      cells_join(text, open, (const uint8_t*)s, rn);
+
+    JS_FreeCString(ctx, s);
+  }
+
+  if(text->error) {
+    JS_ThrowOutOfMemory(ctx);
+    return -1;
+  }
+
+  if((parts = cells_wrapline(ctx, text->buf, text->size, width, out[0], count)) < 0)
+    return -1;
+
+  kind = JS_GetPropertyUint32(ctx, in[2], i);
+  own = JS_GetPropertyUint32(ctx, in[3], i);
+
+  if(JS_IsException(kind) || JS_IsException(own))
+    goto end;
+
+  for(k = 0; k < parts; k++)
+    if(JS_SetPropertyUint32(ctx, out[1], first + k, JS_NewBool(ctx, k + 1 < parts)) < 0 || JS_SetPropertyUint32(ctx, out[2], first + k, JS_DupValue(ctx, kind)) < 0 ||
+       JS_SetPropertyUint32(ctx, out[3], first + k, JS_DupValue(ctx, own)) < 0)
+      goto end;
+
+  ret = 0;
+end:
+  JS_FreeValue(ctx, kind);
+  JS_FreeValue(ctx, own);
+  return ret;
+}
+
+/**
+ * rewrapRows(history, width): a history of screen rows wrapped again
+ * at another width.
+ *
+ *   rewrapRows({ rows, soft, kinds, owner }, 80)
+ *     -> { rows, soft, kinds, owner }
+ *
+ *   Object  history  four array likes of one length, one entry per row:
+ *                    rows   the row text
+ *                    soft   true when the row ended in a soft wrap
+ *                    kinds  opaque tag, compared with ===
+ *                    owner  opaque tag, a truthy one marks a row to keep
+ *   number  width    cells, as for wrapCells
+ *
+ *   returns Object   the same four arrays at the new width
+ *
+ * rows that run on (soft, same kind, no owner) are joined into one line,
+ * the closing reset and the style the next row opens are dropped, and the
+ * line is cut with wrapCells. soft is true on every row of a cut line but
+ * the last. a row with an owner is copied as it is, with soft false.
+ * kinds and owner values are carried over and not interpreted.
+ * throws TypeError when an array is missing. same result as the pure JS
+ * rewrapRows in lib/terminal.js.
+ * wired in as JS_CFUNC_DEF("rewrapRows", 2, ...).
+ */
+static JSValue
+js_textcode_rewraprows(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[]) {
+  static const char* const names[4] = {"rows", "soft", "kinds", "owner"};
+  JSValue in[4], out[4], ret = JS_EXCEPTION;
+  uint32_t i, j, n = 0, len = 0, count = 0;
+  int64_t width;
+  DynBuf text, open;
+  int k;
+
+  for(k = 0; k < 4; k++)
+    in[k] = out[k] = JS_UNDEFINED;
+
+  if(argc < 1 || !JS_IsObject(argv[0]))
+    return JS_ThrowTypeError(ctx, "history is not an object");
+
+  if(cells_wrapwidth(ctx, &width, argc > 1 ? argv[1] : JS_UNDEFINED))
+    return JS_EXCEPTION;
+
+  dbuf_init_ctx(ctx, &text);
+  dbuf_init_ctx(ctx, &open);
+
+  for(k = 0; k < 4; k++) {
+    in[k] = JS_GetPropertyStr(ctx, argv[0], names[k]);
+
+    if(JS_IsException(in[k]))
+      goto fail;
+
+    if(!JS_IsObject(in[k])) {
+      JS_ThrowTypeError(ctx, "history.%s is not an array", names[k]);
+      goto fail;
+    }
+
+    if(JS_IsException(out[k] = JS_NewArray(ctx)))
+      goto fail;
+  }
+
+  {
+    JSValue l = JS_GetPropertyStr(ctx, in[0], "length");
+    int bad = JS_ToUint32(ctx, &len, l);
+
+    JS_FreeValue(ctx, l);
+
+    if(bad)
+      goto fail;
+  }
+
+  for(i = 0; i < len; i = j + 1) {
+    int own = cells_truthy(ctx, in[3], i);
+
+    if(own < 0)
+      goto fail;
+
+    j = i;
+
+    if(own) {
+      JSValue v[3];
+      int bad = 0;
+
+      v[0] = JS_GetPropertyUint32(ctx, in[0], i);
+      v[1] = JS_GetPropertyUint32(ctx, in[2], i);
+      v[2] = JS_GetPropertyUint32(ctx, in[3], i);
+
+      /* refcount: Set takes the reference it is given, also when it fails */
+      for(k = 0; k < 3; k++)
+        if(JS_IsException(v[k]))
+          bad = 1;
+
+      if(bad) {
+        for(k = 0; k < 3; k++)
+          JS_FreeValue(ctx, v[k]);
+        goto fail;
+      }
+
+      bad = JS_SetPropertyUint32(ctx, out[0], n, v[0]) < 0;
+      bad |= JS_SetPropertyUint32(ctx, out[1], n, JS_FALSE) < 0;
+      bad |= JS_SetPropertyUint32(ctx, out[2], n, v[1]) < 0;
+      bad |= JS_SetPropertyUint32(ctx, out[3], n, v[2]) < 0;
+
+      if(bad)
+        goto fail;
+
+      n++;
+      continue;
+    }
+
+    {
+      JSValue kind = JS_GetPropertyUint32(ctx, in[2], i);
+
+      if(JS_IsException(kind))
+        goto fail;
+
+      while(j + 1 < len) {
+        JSValue next;
+        int soft = cells_truthy(ctx, in[1], j), same, o;
+
+        if(soft < 0 || !soft) {
+          if(soft < 0) {
+            JS_FreeValue(ctx, kind);
+            goto fail;
+          }
+          break;
+        }
+
+        next = JS_GetPropertyUint32(ctx, in[2], j + 1);
+
+        if(JS_IsException(next)) {
+          JS_FreeValue(ctx, kind);
+          goto fail;
+        }
+
+        same = cells_strict_eq(ctx, next, kind);
+        JS_FreeValue(ctx, next);
+
+        if(!same)
+          break;
+
+        if((o = cells_truthy(ctx, in[3], j + 1)) != 0) {
+          if(o < 0) {
+            JS_FreeValue(ctx, kind);
+            goto fail;
+          }
+          break;
+        }
+
+        j++;
+      }
+
+      JS_FreeValue(ctx, kind);
+    }
+
+    count = n;
+
+    if(cells_rewrapgroup(ctx, in, out, i, j, width, &count, &text, &open))
+      goto fail;
+
+    n = count;
+  }
+
+  ret = JS_NewObject(ctx);
+
+  for(k = 0; k < 4 && !JS_IsException(ret); k++) {
+    /* refcount: Set takes the reference also when it fails */
+    int bad = JS_SetPropertyStr(ctx, ret, names[k], out[k]) < 0;
+
+    out[k] = JS_UNDEFINED;
+
+    if(bad) {
+      JS_FreeValue(ctx, ret);
+      ret = JS_EXCEPTION;
+    }
+  }
+
+fail:
+  for(k = 0; k < 4; k++) {
+    JS_FreeValue(ctx, in[k]);
+    JS_FreeValue(ctx, out[k]);
+  }
+
+  dbuf_free(&text);
+  dbuf_free(&open);
+  return ret;
+}
+
 /* module exports besides the two classes, one line per name:
  *   isAscii      7-bit ASCII check, buffer.isAscii()
  *   isUtf8       UTF-8 validity check, buffer.isUtf8()
@@ -2857,6 +3360,9 @@ fail:
  *   truncateLines  truncate() of each element of an array
  *   fitTable     a table of rows from make(bar) cut to a width
  *   wrap         a string broken into lines of a number of cells
+ *   sgrAfter     the SGR sequences in effect after a text
+ *   wrapCells    one line cut into rows at the exact cell
+ *   rewrapRows   a history of screen rows wrapped again at a new width
  *   layoutInput  rows an edited text takes and where its cursor is
  *   prevCluster  index of the character boundary before a position
  *   nextCluster  index of the character boundary after a position
@@ -2873,6 +3379,9 @@ static const JSCFunctionListEntry js_textcode_funcs[] = {
     JS_CFUNC_DEF("truncateLines", 3, js_textcode_truncatelines),
     JS_CFUNC_DEF("fitTable", 4, js_textcode_fittable),
     JS_CFUNC_DEF("wrap", 2, js_textcode_wrap),
+    JS_CFUNC_DEF("sgrAfter", 2, js_textcode_sgrafter),
+    JS_CFUNC_DEF("wrapCells", 2, js_textcode_wrapcells),
+    JS_CFUNC_DEF("rewrapRows", 2, js_textcode_rewraprows),
     JS_CFUNC_DEF("layoutInput", 4, js_textcode_layoutinput),
     JS_CFUNC_MAGIC_DEF("prevCluster", 2, js_textcode_cluster, 0),
     JS_CFUNC_MAGIC_DEF("nextCluster", 2, js_textcode_cluster, 1),
