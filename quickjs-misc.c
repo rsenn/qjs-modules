@@ -3326,7 +3326,7 @@ static const struct {
   const char* name;
   int number;
 } js_misc_signals[] = {
-#define SIGNAL(n) {#n + 3, n}
+#define SIGNAL(n) {&#n[3], n}
 #ifdef SIGHUP
     SIGNAL(SIGHUP),
 #endif
