@@ -105,6 +105,18 @@ macro(find_mariadb)
     endif(LIBMARIADB_LIBRARY)
   endif(NOT LIBMARIADB_INCLUDE_DIR)
 
+  # Neither pkg-config nor the library path gave a usable directory (Termux:
+  # bare library name, header in <prefix>/include/mariadb): search the prefixes.
+  if(NOT LIBMARIADB_INCLUDE_DIR OR NOT EXISTS "${LIBMARIADB_INCLUDE_DIR}")
+    unset(LIBMARIADB_INCLUDE_DIR)
+    unset(LIBMARIADB_INCLUDE_DIR CACHE)
+    find_path(LIBMARIADB_MYSQL_H_DIR mysql.h HINTS "${CMAKE_INSTALL_PREFIX}/include" "${CMAKE_PREFIX_PATH}/include"
+              "$ENV{PREFIX}/include" PATH_SUFFIXES mariadb mysql)
+    if(LIBMARIADB_MYSQL_H_DIR)
+      set(LIBMARIADB_INCLUDE_DIR "${LIBMARIADB_MYSQL_H_DIR}")
+    endif(LIBMARIADB_MYSQL_H_DIR)
+  endif(NOT LIBMARIADB_INCLUDE_DIR OR NOT EXISTS "${LIBMARIADB_INCLUDE_DIR}")
+
   if(LIBMARIADB_INCLUDE_DIR)
     if(NOT EXISTS "${LIBMARIADB_INCLUDE_DIR}/mysql.h")
       if(EXISTS "${LIBMARIADB_INCLUDE_DIR}/mariadb" AND EXISTS "${LIBMARIADB_INCLUDE_DIR}/mariadb/mysql.h")
