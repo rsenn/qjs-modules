@@ -1,5 +1,23 @@
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/wasm-runtime-bridge.md: design and plan for running guest .wasm
+	(shish-web.wasm) from quickjs.wasm without an embedded engine: guest in
+	a second Worker under wasi-host.js, process-style layer first, a
+	`bridge` WASM_BACKEND second. layer A is the child_process engine (Bun.spawn
+	follows, it adapts child_process). shish's wasi-host.js got pipe fds first.
+	Left open: guest naming, where the host copy lives, browser checks.
+
+	* doc/wasm-runtime-bridge.md: decided that spawn('shish') resolves its .wasm
+	through a VFS path (PATH search, /bin/shish.wasm); the host copy is
+	quickjs/web/wasi-host.js (sync script and check test in the quickjs repo).
+
+	* doc/wasm-runtime-bridge.md: exec/execSync go through a guest shell
+	(shish -c, ls is a shish builtin); file and argv[0] stay separate, for
+	shish applets once they exist.
+
+	* doc/native/wasm.md: WAMR runs legacy exception handling modules (built
+	with WAMR_BUILD_EXCE_HANDLING=1), only wasm3 rejects them.
+
 	* cmake/wamr/CMakeLists.txt: the ASM compiler gets the C target
 	(clang-pi assembled invokeNative_aarch64.s as x86). Android links m,
 	dl and log, not pthread (os_vprintf needs __android_log_vprint).

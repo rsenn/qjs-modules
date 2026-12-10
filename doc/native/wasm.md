@@ -49,9 +49,11 @@ types on).
 | multi-memory | yes (vendored fork) | no |
 | legacy exception handling (`try`/`catch`, `Tag`) | no | no |
 
-Programs built with Emscripten or clang's `-fwasm-exceptions` use the legacy exception-handling
-opcodes; both engines reject them (wasm3 with `unknown memory`, WAMR silently exits). Build such
-programs without `-fwasm-exceptions` (Emscripten's JS-based setjmp/longjmp emulation works, see
+Programs built with Emscripten or clang's `-fwasm-exceptions`, and wasi-sdk programs that lower
+`setjmp`/`longjmp` to exceptions, use the legacy exception-handling opcodes. wasm3 rejects them
+(`unknown memory`); WAMR runs them because it is built with `WAMR_BUILD_EXCE_HANDLING=1` (tested
+2026-12-10 with shish's `build/wasi/shish.wasm`, `examples/wasi-shish.js`). For wasm3, build such programs
+without `-fwasm-exceptions` (Emscripten's JS-based setjmp/longjmp emulation works, see
 `examples/wasm-shish.js`), or run them where the host engine supports exceptions.
 
 ## Architecture
