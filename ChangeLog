@@ -1,5 +1,22 @@
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
+	* cmake/deps/FindMariaDB.cmake (mariadb_fix_implib): a MinGW
+	libmariadb.dll.a that names variadic functions stdcall style
+	(_mysql_optionsv@0) is regenerated with dlltool into
+	<build>/mariadb-implib, mysql.dll failed to link on i686.
+
+	* cmake/deps/BuildLibreSSL.cmake (build_libressl): on msys/cygwin
+	pass -D_GNU_SOURCE (newlib hides asprintf/vasprintf otherwise) and
+	-DENABLE_ASM=OFF (no x86_64 assembly is selected there, the bn_*
+	functions stayed undefined).
+
+	* CMakeLists.txt: MODULE_SERIAL is forced off on msys/cygwin,
+	libserialport has no backend for them.
+
+	* quickjs-misc.c (js_misc_funcs): the setpriority and getpwuid
+	entries sit inside #if !WINDOWS_NATIVE like their definitions, the
+	x86_64-w64-mingw32 build failed with undeclared identifiers.
+
 	* src/lexer.c (lexer_rule_release_rt): free rule->expansion, one
 	copy of every compiled pattern was kept until the runtime died.
 

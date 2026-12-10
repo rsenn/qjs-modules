@@ -142,6 +142,10 @@ endif()
 if(CMAKE_C_COMPILER MATCHES "musl")
   set(MODULE_SERIAL OFF CACHE BOOL "Build 'serial' module" FORCE)
 endif()
+# libserialport has a Linux, macOS, FreeBSD and Windows backend, none for msys/cygwin.
+if(MSYS OR CYGWIN OR CMAKE_SYSTEM_NAME MATCHES "^(MSYS|CYGWIN)")
+  set(MODULE_SERIAL OFF CACHE BOOL "Build 'serial' module" FORCE)
+endif()
 option(MODULE_WASM "Build 'wasm' module" ON)
 option(OPENBSD_GLOB "Use the bundled OpenBSD glob() (src/compat/glob.c) instead of the system glob()" ON)
 
