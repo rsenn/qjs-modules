@@ -1501,7 +1501,8 @@ js_misc_wordexp(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst ar
  * throws SyscallError. wired in with JS_CFUNC_DEF("getifaddrs", 0, ...). */
 static JSValue
 js_misc_getifaddrs(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[]) {
-#ifdef HAVE_MISC_GETIFADDRS
+/* dietlibc has the ifaddrs.h header but no getifaddrs() */
+#if defined(HAVE_MISC_GETIFADDRS) && !defined(__dietlibc__)
   struct ifaddrs *list = 0, *it;
   uint32_t n = 0;
   JSValue ret;

@@ -146,6 +146,10 @@ endif()
 if(MSYS OR CYGWIN OR CMAKE_SYSTEM_NAME MATCHES "^(MSYS|CYGWIN)")
   set(MODULE_SERIAL OFF CACHE BOOL "Build 'serial' module" FORCE)
 endif()
+# cosmocc has no termios ioctls (TIOCSBRK), linux/termios.h or dirent for libserialport.
+if(CMAKE_C_COMPILER MATCHES "cosmo")
+  set(MODULE_SERIAL OFF CACHE BOOL "Build 'serial' module" FORCE)
+endif()
 option(MODULE_WASM "Build 'wasm' module" ON)
 option(OPENBSD_GLOB "Use the bundled OpenBSD glob() (src/compat/glob.c) instead of the system glob()" ON)
 
@@ -995,10 +999,16 @@ endif()
 set(libbcrypt_SOURCES "")
 if(NOT MODULE_BCRYPT)
   # no 'bcrypt' module: its sources are not built
-elseif(X86)
+elseif(HAVE_I386)
+  # x86.S is the i386 BF_ASM body only; crypt_blowfish.c never calls it elsewhere
   file(GLOB libbcrypt_SOURCES third_party/libbcrypt/*.c third_party/libbcrypt/*/*.c third_party/libbcrypt/*/*.S)
 else()
   file(GLOB libbcrypt_SOURCES third_party/libbcrypt/*.c third_party/libbcrypt/*/*.c)
+endif()
+
+# bcrypt.c only calls crypt_rn(); skipping the GNU crypt()/crypt_r() prototypes avoids a clash with libc's crypt.h
+if(MODULE_BCRYPT)
+  set_source_files_properties(third_party/libbcrypt/bcrypt.c PROPERTIES COMPILE_DEFINITIONS __SKIP_GNU)
 endif()
 
 # Hash-Algorithms: the md5, sha1 and sha2 sources only, main.c and test.c are demos.

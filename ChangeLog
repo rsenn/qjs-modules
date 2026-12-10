@@ -1,5 +1,21 @@
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
+	* CMakeLists.txt: MODULE_SERIAL is forced off under cosmocc
+	(libserialport needs termios ioctls and dirent it does not have).
+	libbcrypt's x86.S is compiled only when the compiler defines
+	__i386__ (the APE linker rejected it on x86_64), and bcrypt.c is
+	built with __SKIP_GNU so ow-crypt.h's crypt_r() does not clash with
+	cosmocc's crypt.h.
+
+	* cmake/deps/BuildLibB2.cmake: libb2 is built with -D_GNU_SOURCE,
+	cosmocc's string.h declares explicit_bzero only under it.
+
+	* quickjs-path.c (js_path_matchesglob): the comment example no longer
+	holds a slash-star, which opened a nested comment (-Wcomment).
+
+	* quickjs-misc.c (js_misc_getifaddrs): throws "not available" on
+	dietlibc, which has ifaddrs.h but no getifaddrs().
+
 	* cmake/wamr/CMakeLists.txt: WAMR_BUILD_EXCE_HANDLING is always
 	set (classic interpreter only), legacy try/delegate/throw modules
 	such as shish-web.wasm run under WASM_BACKEND=wamr.  Platform and

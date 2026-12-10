@@ -377,3 +377,13 @@ deno-import-map-lacks-terminal-sgr
     // deno run -A --import-map=tests/deno-import-map.json \
     //   tests/unittests/test-terminal-layout.js
     // -> Import "terminal/sgr" not a dependency and not in import map
+
+cosmo-misc-lacks-inotify-exports
+  On cosmocc quickjs-misc.c has no sys/inotify.h, so misc exports no
+  IN_* constants, but lib/fs.js and lib/inotify.js import them by name.
+  Any import of fs fails at start-up in the cosmopolitan qjsm.
+
+    // build/cosmopolitan/qjsm -e 'console.log(1+1)'
+    // -> 2
+    // -> Possibly unhandled promise rejection: SyntaxError: Could not
+    //    find export 'IN_ISDIR' in module 'misc'
