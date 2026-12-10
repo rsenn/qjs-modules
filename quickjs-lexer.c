@@ -799,8 +799,13 @@ js_lexer_method(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst ar
 
       if(n > lex->byte_length)
         ret = JS_ThrowInternalError(ctx, "skipBytes(): count n > %lu", (unsigned long)lex->byte_length);
-      else
+      else {
         ret = JS_NewUint32(ctx, lexer_skip_n(lex, n));
+
+        /* the cursor is now after the skipped bytes: drop the pending token */
+        if(lex->token_id != -1 && lex->byte_length)
+          lexer_clear_token(lex);
+      }
 
       break;
     }

@@ -1,5 +1,15 @@
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
+	* src/lexer.c (lexer_rule_release_rt): free rule->expansion, one
+	copy of every compiled pattern was kept until the runtime died.
+
+	* quickjs-lexer.c (js_lexer_method): skipBytes(n) drops the pending
+	token after moving the cursor, so charPos is the cursor and the
+	next token starts there.  tests/unittests/test-lexer.js covers it.
+
+	* lib/lexer/cpp.js, lib/lexer/ecmascript.js: import 'util' (the
+	builtin) instead of '../util.js', which a fresh install lacks.
+
 	* quickjs-textcode.c (js_textcode_sgrafter, js_textcode_wrapcells)
 	(js_textcode_rewraprows): new sgrAfter(), wrapCells() and
 	rewrapRows(), ported from phalanx lib/tui/rewrap.js.  wrapCells cuts

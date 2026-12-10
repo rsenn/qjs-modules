@@ -126,15 +126,21 @@ tests({
     eq(JSON.stringify(out), JSON.stringify([['ws', ' '], ['number', '34']]));
   },
   'skipBytes() is a safe no-op with no argument'() {
-    /* skipBytes(n)'s n is bounded by the *current* (already-matched)
-     * token's byte length, not the remaining input, and overflows
-     * charPos when given a valid nonzero n - see BUGS:
-     * lexer-skipbytes-overflows-charpos. Only the always-safe no-arg
-     * form is exercised here. */
     const l = new Lexer('x', Lexer.LONGEST, 'in.txt');
     l.addRule('x', /x/);
     l.skipBytes();
     eq(l.charPos, 0);
+  },
+  'skipBytes(n) moves the cursor, the next token starts there'() {
+    const l = new Lexer('12 foo', Lexer.LONGEST, 'in.txt');
+    l.addRule('number', /[0-9]+/);
+    l.addRule('ws', /[ ]+/);
+    l.addRule('ident', /[a-z]+/);
+    l.next();
+    eq(l.skipBytes(1), 1);
+    eq(l.charPos, 1);
+    l.next();
+    eq(l.lexeme, '2');
   },
   'currentLine() reflects the current line once scanning has started'() {
     const l = new Lexer('12 foo\nbar 34', Lexer.LONGEST, 'in.txt');

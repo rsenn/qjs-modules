@@ -232,6 +232,9 @@ lexer_rule_release_rt(LexerRule* rule, JSRuntime* rt) {
 
   js_free_rt(rt, rule->expr);
 
+  if(rule->expansion)
+    js_free_rt(rt, rule->expansion);
+
   if(rule->bytecode)
     orig_js_free_rt(rt, rule->bytecode);
 }

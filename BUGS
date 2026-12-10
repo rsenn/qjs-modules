@@ -174,24 +174,6 @@
     misc.objectClassId({});   // 0, every time (should be a real class id)
     misc.objectRefCount({});  // a different huge number every run
 
-- lexer-rule-expansion-never-freed (src/lexer.c: lexer_rule_compile ~146,
-  lexer_rule_release_rt ~228): lexer_rule_compile() stores a js_strndup()ed
-  copy of the expanded pattern in `rule->expansion`, but
-  lexer_rule_release_rt() frees only name, expr and bytecode, so one copy
-  of every compiled rule's pattern is kept until the runtime is freed.
-
-- lexer-skipbytes-unclear-charpos (quickjs-lexer.c, LEXER_SKIP_BYTES): skipBytes(n)
-  advances the cursor (the next token starts after the skipped bytes), but
-  charPos right after the call is the token start plus n, not the cursor.
-  The old 2^32 wrap is gone. Unclear what charPos should mean between
-  tokens; skipBytes(n) is also bounded by the last token's length, not the
-  remaining input.
-
-    const l = new Lexer('12 foo', Lexer.LONGEST, 'in.txt');
-    l.addRule('number', /[0-9]+/); l.addRule('ws', /[ ]+/); l.addRule('ident', /[a-z]+/);
-    l.next(); l.skipBytes(1); l.charPos;   // 1 (token start 0 + 1), cursor is at 3
-    l.next(); l.charPos;                   // 3, the token foo
-
 - pgsql-async-connect-live-server-hangs: an async pgsql connect (set
   pq.nonblocking = true, then pq.connect(...)) against a reachable server
   never settles cleanly. with deliberately wrong credentials against a local
@@ -250,20 +232,6 @@
   doc/qjsm-layout.md 4).
 
     qjsm -e 'import("path.so").then(m=>print(Object.keys(m).length))'
-
-- lexer-imports-util-by-file-path (lib/lexer/cpp.js:6,
-  lib/lexer/ecmascript.js:1): both import '../util.js', a file path, but
-  util is a builtin compiled into qjsm and `cmake --install` leaves
-  util.js out of lib/quickjs. In an installation without a stale
-  util.js (a fresh DESTDIR, a new prefix) lexer/cpp, lexer/ecmascript and
-  everything that imports them fail to load: lexer/c, lexer/bnf,
-  lexers, c-functions, parser/cpp. /usr/local only works because an old
-  install left util.js there. found by utilities/api-surface.sh.
-
-    // QUICKJS_MODULE_PATH=<fresh DESTDIR>/usr/local/lib/quickjs
-    import 'lexer/cpp.js';
-    // expected: loads (a bare 'util' resolves to the builtin)
-    // actual: ReferenceError: could not load module '.../util.js'
 
 - xmlpushparser-silent-on-mismatch (src/xml/xpush.c, xpush_init): XMLPushParser
   runs the strict lexer (xr_state_init, no XR_COMPAT), which keeps no
