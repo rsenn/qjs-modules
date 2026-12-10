@@ -1,5 +1,15 @@
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
+	* cmake/wamr/CMakeLists.txt: the ASM compiler gets the C target
+	(clang-pi assembled invokeNative_aarch64.s as x86). Android links m,
+	dl and log, not pthread (os_vprintf needs __android_log_vprint).
+	MSYS/Cygwin define MAP_32BIT=0. PE targets replace WAMR's MASM or
+	ELF-only invokeNative source: x86_64 uses invokeNative_mingw_x64.s,
+	i686 a copy of invokeNative_ia32.s without .type/.size/.section.
+
+	* cmake/wamr/mingw-ssize.h: force-included on 32-bit MinGW so
+	WAMR's typedef SSIZE_T ssize_t does not conflict (long vs int).
+
 	* CMakeLists.txt: MODULE_SERIAL is forced off under cosmocc
 	(libserialport needs termios ioctls and dirent it does not have).
 	libbcrypt's x86.S is compiled only when the compiler defines
