@@ -142,6 +142,17 @@ endif()
 if(CMAKE_C_COMPILER MATCHES "musl")
   set(MODULE_SERIAL OFF CACHE BOOL "Build 'serial' module" FORCE)
 endif()
+<<<<<<< HEAD
+=======
+# libserialport has a Linux, macOS, FreeBSD and Windows backend, none for msys/cygwin.
+if(MSYS OR CYGWIN OR CMAKE_SYSTEM_NAME MATCHES "^(MSYS|CYGWIN)")
+  set(MODULE_SERIAL OFF CACHE BOOL "Build 'serial' module" FORCE)
+endif()
+# cosmocc has no termios ioctls (TIOCSBRK), linux/termios.h or dirent for libserialport.
+if(CMAKE_C_COMPILER MATCHES "cosmo")
+  set(MODULE_SERIAL OFF CACHE BOOL "Build 'serial' module" FORCE)
+endif()
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 option(MODULE_WASM "Build 'wasm' module" ON)
 option(OPENBSD_GLOB "Use the bundled OpenBSD glob() (src/compat/glob.c) instead of the system glob()" ON)
 
@@ -262,7 +273,12 @@ include(CheckLibraryExists)
 # independently of it, so stale results must be dropped when the library or header changes.
 set(QJS_PROBE_STAMP "")
 foreach(QJS_PROBE_FILE "${QUICKJS_LIBRARY}" "${QUICKJS_INCLUDE_DIR}/quickjs.h")
+<<<<<<< HEAD
   if(EXISTS "${QJS_PROBE_FILE}")
+=======
+  # a bare target name ("quickjs") can match a directory relative to the cwd
+  if(EXISTS "${QJS_PROBE_FILE}" AND NOT IS_DIRECTORY "${QJS_PROBE_FILE}")
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
     file(SHA256 "${QJS_PROBE_FILE}" QJS_PROBE_HASH)
     string(APPEND QJS_PROBE_STAMP "${QJS_PROBE_HASH};")
   endif()
@@ -816,6 +832,10 @@ if(MODULE_WASM)
     endif(BUILD_STATIC)
 
     set(wasm_SOURCES src/wasm-sections.c src/wasm3-backend.c)
+<<<<<<< HEAD
+=======
+    set(_wb_engine_dir third_party/wasm3)
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
   else()
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/cmake/wamr ${CMAKE_CURRENT_BINARY_DIR}/deps-wamr EXCLUDE_FROM_ALL)
     include_directories(${CMAKE_CURRENT_SOURCE_DIR}/third_party/wamr/core/iwasm/include)
@@ -823,8 +843,22 @@ if(MODULE_WASM)
     set(wasm_LIBRARIES_shared wamr_vmlib)
     set(wasm_LIBRARIES_static wamr_vmlib)
     set(wasm_SOURCES src/wasm-sections.c src/wamr-backend.c)
+<<<<<<< HEAD
   endif()
 
+=======
+    set(_wb_engine_dir third_party/wamr)
+  endif()
+
+  # wasm.backendVersion: release number plus the commit of the vendored engine
+  execute_process(COMMAND git -C ${CMAKE_CURRENT_SOURCE_DIR}/${_wb_engine_dir} rev-parse --short=12 HEAD
+                  OUTPUT_VARIABLE _wb_commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  if(_wb_commit MATCHES "^[0-9a-f]+$")
+    set_source_files_properties(src/wasm3-backend.c src/wamr-backend.c
+                                PROPERTIES COMPILE_DEFINITIONS "WB_BACKEND_COMMIT=\"${_wb_commit}\"")
+  endif()
+
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
   if(NOT "wasm" IN_LIST QUICKJS_MODULES)
     list(APPEND QUICKJS_MODULES wasm)
   endif()
@@ -981,12 +1015,25 @@ endif()
 set(libbcrypt_SOURCES "")
 if(NOT MODULE_BCRYPT)
   # no 'bcrypt' module: its sources are not built
+<<<<<<< HEAD
 elseif(X86)
+=======
+elseif(HAVE_I386)
+  # x86.S is the i386 BF_ASM body only; crypt_blowfish.c never calls it elsewhere
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
   file(GLOB libbcrypt_SOURCES third_party/libbcrypt/*.c third_party/libbcrypt/*/*.c third_party/libbcrypt/*/*.S)
 else()
   file(GLOB libbcrypt_SOURCES third_party/libbcrypt/*.c third_party/libbcrypt/*/*.c)
 endif()
 
+<<<<<<< HEAD
+=======
+# bcrypt.c only calls crypt_rn(); skipping the GNU crypt()/crypt_r() prototypes avoids a clash with libc's crypt.h
+if(MODULE_BCRYPT)
+  set_source_files_properties(third_party/libbcrypt/bcrypt.c PROPERTIES COMPILE_DEFINITIONS __SKIP_GNU)
+endif()
+
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 # Hash-Algorithms: the md5, sha1 and sha2 sources only, main.c and test.c are demos.
 # its own debug printf and unaligned reads are the library's, so keep its warnings quiet
 if(MODULE_DIGEST)

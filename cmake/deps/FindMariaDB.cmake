@@ -1,3 +1,62 @@
+<<<<<<< HEAD
+=======
+# mariadb_fix_implib()
+#
+# Some 32-bit MinGW packages of libmariadb ship an import library that names the variadic functions
+# stdcall style, _mysql_optionsv@0, while the compiler calls them cdecl, _mysql_optionsv, so linking
+# fails with an undefined reference. When LIBMARIADB_LIBRARY is such a .dll.a, a corrected copy is made in
+# the build tree with dlltool (same DLL, six names without the @n) and LIBMARIADB_LIBRARY points at it.
+function(mariadb_fix_implib)
+  if(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows" OR NOT LIBMARIADB_LIBRARY MATCHES "\\.dll\\.a$" OR NOT EXISTS "${LIBMARIADB_LIBRARY}")
+    return()
+  endif()
+
+  find_program(_MF_DLLTOOL NAMES ${CMAKE_DLLTOOL} dlltool)
+  if(NOT CMAKE_NM OR NOT _MF_DLLTOOL)
+    return()
+  endif()
+
+  execute_process(COMMAND ${CMAKE_NM} "${LIBMARIADB_LIBRARY}" OUTPUT_VARIABLE _MF_NM ERROR_QUIET)
+  set(_MF_VARIADIC mariadb_get_infov mariadb_rpl_get_optionsv mariadb_rpl_optionsv mysql_get_optionv
+                   mysql_load_plugin mysql_optionsv)
+  set(_MF_DEF "")
+  set(_MF_BAD FALSE)
+  string(REGEX MATCHALL "[ \t]T _[^\n\r]+" _MF_SYMS "${_MF_NM}")
+  foreach(_MF_SYM ${_MF_SYMS})
+    string(REGEX REPLACE "^[ \t]T _" "" _MF_SYM "${_MF_SYM}")
+    string(REGEX REPLACE "@[0-9]+$" "" _MF_NAME "${_MF_SYM}")
+    if(_MF_NAME IN_LIST _MF_VARIADIC)
+      if(NOT _MF_SYM STREQUAL _MF_NAME)
+        set(_MF_BAD TRUE)
+      endif()
+      set(_MF_SYM "${_MF_NAME}")
+    endif()
+    string(APPEND _MF_DEF "${_MF_SYM}\n")
+  endforeach()
+
+  if(NOT _MF_BAD)
+    return()
+  endif()
+
+  execute_process(COMMAND ${_MF_DLLTOOL} -I "${LIBMARIADB_LIBRARY}" OUTPUT_VARIABLE _MF_DLL ERROR_QUIET)
+  string(STRIP "${_MF_DLL}" _MF_DLL)
+  if(NOT _MF_DLL)
+    return()
+  endif()
+
+  get_filename_component(_MF_NAME "${LIBMARIADB_LIBRARY}" NAME)
+  set(_MF_DIR "${CMAKE_BINARY_DIR}/mariadb-implib")
+  file(MAKE_DIRECTORY "${_MF_DIR}")
+  file(WRITE "${_MF_DIR}/mariadb.def" "LIBRARY ${_MF_DLL}\nEXPORTS\n${_MF_DEF}")
+  execute_process(COMMAND ${_MF_DLLTOOL} -k -d "${_MF_DIR}/mariadb.def" -D ${_MF_DLL} -l "${_MF_DIR}/${_MF_NAME}"
+                  RESULT_VARIABLE _MF_RESULT ERROR_QUIET)
+  if(_MF_RESULT EQUAL 0 AND EXISTS "${_MF_DIR}/${_MF_NAME}")
+    message(STATUS "MariaDB import library had stdcall names for variadic functions, regenerated: ${_MF_DIR}/${_MF_NAME}")
+    set(LIBMARIADB_LIBRARY "${_MF_DIR}/${_MF_NAME}" CACHE STRING "MariaDB client library" FORCE)
+  endif()
+endfunction(mariadb_fix_implib)
+
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 macro(find_mariadb)
   pkg_search_module(MARIADB mariadb libmariadb mysqlclient)
 
@@ -65,6 +124,11 @@ macro(find_mariadb)
     message(STATUS "MariaDB include dir: ${LIBMARIADB_INCLUDE_DIR}")
   endif(LIBMARIADB_INCLUDE_DIR)
 
+<<<<<<< HEAD
+=======
+  mariadb_fix_implib()
+
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
   if(LIBMARIADB_LIBRARY)
     list(APPEND QUICKJS_MODULES mysql)
 

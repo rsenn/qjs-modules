@@ -1,0 +1,160 @@
+2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
+
+	* doc/wasm-runtime-bridge.md: design and plan for running guest .wasm
+	(shish-web.wasm) from quickjs.wasm without an embedded engine: guest in
+	a second Worker under wasi-host.js, process-style layer first, a
+	`bridge` WASM_BACKEND second. layer A is the child_process engine (Bun.spawn
+	follows, it adapts child_process). shish's wasi-host.js got pipe fds first.
+	Left open: guest naming, where the host copy lives, browser checks.
+
+	* doc/wasm-runtime-bridge.md: decided that spawn('shish') resolves its .wasm
+	through a VFS path (PATH search, /bin/shish.wasm); the host copy is
+	quickjs/web/wasi-host.js (sync script and check test in the quickjs repo).
+
+	* doc/wasm-runtime-bridge.md: exec/execSync go through a guest shell
+	(shish -c, ls is a shish builtin); file and argv[0] stay separate, for
+	shish applets once they exist.
+
+	* doc/native/wasm.md: WAMR runs legacy exception handling modules (built
+	with WAMR_BUILD_EXCE_HANDLING=1), only wasm3 rejects them.
+
+	* cmake/wamr/CMakeLists.txt: the ASM compiler gets the C target
+	(clang-pi assembled invokeNative_aarch64.s as x86). Android links m,
+	dl and log, not pthread (os_vprintf needs __android_log_vprint).
+	MSYS/Cygwin define MAP_32BIT=0. PE targets replace WAMR's MASM or
+	ELF-only invokeNative source: x86_64 uses invokeNative_mingw_x64.s,
+	i686 a copy of invokeNative_ia32.s without .type/.size/.section.
+
+	* cmake/wamr/mingw-ssize.h: force-included on 32-bit MinGW so
+	WAMR's typedef SSIZE_T ssize_t does not conflict (long vs int).
+
+	* CMakeLists.txt: MODULE_SERIAL is forced off under cosmocc
+	(libserialport needs termios ioctls and dirent it does not have).
+	libbcrypt's x86.S is compiled only when the compiler defines
+	__i386__ (the APE linker rejected it on x86_64), and bcrypt.c is
+	built with __SKIP_GNU so ow-crypt.h's crypt_r() does not clash with
+	cosmocc's crypt.h.
+
+	* cmake/deps/BuildLibB2.cmake: libb2 is built with -D_GNU_SOURCE,
+	cosmocc's string.h declares explicit_bzero only under it.
+
+	* quickjs-path.c (js_path_matchesglob): the comment example no longer
+	holds a slash-star, which opened a nested comment (-Wcomment).
+
+	* quickjs-misc.c (js_misc_getifaddrs): throws "not available" on
+	dietlibc, which has ifaddrs.h but no getifaddrs().
+
+	* cmake/wamr/CMakeLists.txt: WAMR_BUILD_EXCE_HANDLING is always
+	set (classic interpreter only), legacy try/delegate/throw modules
+	such as shish-web.wasm run under WASM_BACKEND=wamr.  Platform and
+	target follow CMAKE_SYSTEM_NAME/PROCESSOR instead of linux/X86_64.
+
+	* quickjs-wasm.c, include/wasm-backend.h, src/wasm3-backend.c,
+	src/wamr-backend.c, CMakeLists.txt: wasm.backendVersion, the engine
+	release plus the vendored commit ("0.9.2+28ecb9af6d20").
+	tests/unittests/test-wasm.js and doc/native/wasm.md cover it.
+
+	* examples/wasi-shish.js, doc/wasm-runtime-evaluation.md: wamr runs
+	legacy exception handling, wasm3 fails with "unknown memory".
+
+	* cmake/deps/FindMariaDB.cmake (mariadb_fix_implib): a MinGW
+	libmariadb.dll.a that names variadic functions stdcall style
+	(_mysql_optionsv@0) is regenerated with dlltool into
+	<build>/mariadb-implib, mysql.dll failed to link on i686.
+
+	* cmake/deps/BuildLibreSSL.cmake (build_libressl): on msys/cygwin
+	pass -D_GNU_SOURCE (newlib hides asprintf/vasprintf otherwise) and
+	-DENABLE_ASM=OFF (no x86_64 assembly is selected there, the bn_*
+	functions stayed undefined).
+
+	* CMakeLists.txt: MODULE_SERIAL is forced off on msys/cygwin,
+	libserialport has no backend for them.
+
+	* quickjs-misc.c (js_misc_funcs): the setpriority and getpwuid
+	entries sit inside #if !WINDOWS_NATIVE like their definitions, the
+	x86_64-w64-mingw32 build failed with undeclared identifiers.
+
+	* src/lexer.c (lexer_rule_release_rt): free rule->expansion, one
+	copy of every compiled pattern was kept until the runtime died.
+
+	* quickjs-lexer.c (js_lexer_method): skipBytes(n) drops the pending
+	token after moving the cursor, so charPos is the cursor and the
+	next token starts there.  tests/unittests/test-lexer.js covers it.
+
+	* lib/lexer/cpp.js, lib/lexer/ecmascript.js: import 'util' (the
+	builtin) instead of '../util.js', which a fresh install lacks.
+
+	* quickjs-textcode.c (js_textcode_sgrafter, js_textcode_wrapcells)
+	(js_textcode_rewraprows): new sgrAfter(), wrapCells() and
+	rewrapRows(), ported from phalanx lib/tui/rewrap.js.  wrapCells cuts
+	one line at the exact cell, rewrapRows joins soft rows of one kind
+	without an owner and cuts them again.  10000 rows 120 -> 80 cells:
+	65 ms native, 3.9 s in JS.
+
+	* lib/terminal/core.js (sgrAfter, wrapCells, rewrapRows): backend
+	versions with pure JS twins (sgrAfterJs, wrapCellsJs, rewrapRowsJs).
+	* lib/terminal/internal.js: pass the three functions on from textcode.
+
+	* tests/unittests/test-terminal-rewrap.js: new, 44 cases on the
+	exported function and on the JS twin, plus a seeded native-vs-JS fuzz.
+	Runs on qjsm, node and bun.
+	* examples/bench-terminal-rewrap.js: new benchmark, native vs JS twin.
+
+	* doc/native/textcode.md, doc/js/terminal.md: document the three
+	functions, export lists edited by hand.
+	* BUGS (terminal-lineeditor-tests-fail)
+	(deno-import-map-lacks-terminal-sgr): two failures found on the way.
+
+	Left unfixed:
+	- not compiled against quickjs-ng (JS_IsStrictEqual branch untested)
+	- tests/deno-import-map.json has no 'terminal/sgr', so every
+	  lib/terminal.js test fails under deno
+	- test-terminal-lineeditor*.js: 6 of 27 cases fail at HEAD
+	- generated export lists in the docs not regenerated with
+	  utilities/doc-api.js
+	- a lone surrogate comes back as U+FFFD from the native wrapCells
+
+2026-12-09  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/worker.js, lib/worker-entry.js, lib/node/worker_threads.js,
+	lib/globals.js, cmake/qjsm.cmake: Worker as an EventTarget over
+	os.Worker, the worker scope, node:worker_threads.
+	* lib/worker-entry.js, lib/url.js, lib/bun.js: blob: specifiers,
+	process.on('worker'), Bun.isMainThread, ref/unref flag.
+	* doc/js/worker.md, doc/js/bun.md, doc/js/url.md, doc/js/README.md:
+	document the above.
+	* lib/bun.js (Bun.listen): forwarded lazily from qjs-lws listen.
+	* tests/unittests/test-bun-connect.js: cover Bun.listen.
+	* TODO.md: qjsm in the browser (statically linked wasm), plan.
+
+2026-12-08  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/bun.js (Bun.connect): forwarded lazily from qjs-lws connect.
+	* tests/unittests/test-bun-connect.js: new.
+	* doc/wasm-runtime-evaluation.md: new, wasm3, WAMR, Wasmer and
+	Wasmtime compared.
+	* src/wamr-backend.c: include <inttypes.h> for PRIu64.
+
+2026-12-05  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/terminal/style.js, lib/terminal/widgets.js: hsv() and rgb()
+	CSS color specifiers.
+
+2026-12-04  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/terminal/widgets.js, lib/terminal/core.js: HSV color picker
+	widget.
+	* quickjs-inspect.c: print JS_TAG_STRING_ROPE values as strings.
+	* lib/fs.js (readFileSync, FileHandle.readFile): return a Buffer.
+	* tests/unittests/test-fs.js: adjusted.
+	* CMakeLists.txt: pass -m32/-m64/-mx32 from CMAKE_C_FLAGS to
+	CMAKE_ASM_FLAGS.
+	* cmake/deps/BuildLibSerialPort.cmake: build with the parent's
+	CMAKE_C_FLAGS so -m32 reaches it.
+
+2026-12-03  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/terminal/sgr.js, lib/terminal.js, cmake/qjsm.cmake: sgrLines()
+	and sgrCells() parse styled strings into cells.
+	* doc/js/terminal.md, tests/unittests/test-terminal-sgr.js: docs and
+	tests for them.

@@ -174,6 +174,7 @@
     misc.objectClassId({});   // 0, every time (should be a real class id)
     misc.objectRefCount({});  // a different huge number every run
 
+<<<<<<< HEAD
 - lexer-rule-expansion-never-freed (src/lexer.c: lexer_rule_compile ~146,
   lexer_rule_release_rt ~228): lexer_rule_compile() stores a js_strndup()ed
   copy of the expanded pattern in `rule->expansion`, but
@@ -192,6 +193,8 @@
     l.next(); l.skipBytes(1); l.charPos;   // 1 (token start 0 + 1), cursor is at 3
     l.next(); l.charPos;                   // 3, the token foo
 
+=======
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 - pgsql-async-connect-live-server-hangs: an async pgsql connect (set
   pq.nonblocking = true, then pq.connect(...)) against a reachable server
   never settles cleanly. with deliberately wrong credentials against a local
@@ -251,6 +254,7 @@
 
     qjsm -e 'import("path.so").then(m=>print(Object.keys(m).length))'
 
+<<<<<<< HEAD
 - lexer-imports-util-by-file-path (lib/lexer/cpp.js:6,
   lib/lexer/ecmascript.js:1): both import '../util.js', a file path, but
   util is a builtin compiled into qjsm and `cmake --install` leaves
@@ -265,6 +269,8 @@
     // expected: loads (a bare 'util' resolves to the builtin)
     // actual: ReferenceError: could not load module '.../util.js'
 
+=======
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 - xmlpushparser-silent-on-mismatch (src/xml/xpush.c, xpush_init): XMLPushParser
   runs the strict lexer (xr_state_init, no XR_COMPAT), which keeps no
   open-element stack, so a mismatched end tag is never noticed. Passing
@@ -388,3 +394,37 @@
     //   import { Predicate } from 'predicate';
     //   Predicate.charset('abc')('b'); Predicate.string('abc')('abc');
     //   -> free(): double free detected in tcache 2
+<<<<<<< HEAD
+=======
+
+terminal-lineeditor-tests-fail
+  tests/unittests/test-terminal-lineeditor.js and
+  test-terminal-lineeditor-search.js: 6 of 27 tests fail on qjsm, node and
+  bun. Under node they fail the same with lib/terminal/core.js and
+  internal.js at HEAD (checked with git stash). First one: "LineEditor reverse search case insensitive"
+  (line 370).
+
+    // node --import ./tests/node-terminal-register.mjs \
+    //   tests/unittests/test-terminal-lineeditor.js
+    // -> 6 out of 27 tests failed.
+
+deno-import-map-lacks-terminal-sgr
+  lib/terminal.js imports 'terminal/sgr', which tests/deno-import-map.json
+  does not map, so every test that imports lib/terminal.js fails under deno
+  (test-terminal-layout.js.deno, -cluster, -fit, -pickers, -portable,
+  -rewrap, test-readline-terminal.js.deno).
+
+    // deno run -A --import-map=tests/deno-import-map.json \
+    //   tests/unittests/test-terminal-layout.js
+    // -> Import "terminal/sgr" not a dependency and not in import map
+
+cosmo-misc-lacks-inotify-exports
+  On cosmocc quickjs-misc.c has no sys/inotify.h, so misc exports no
+  IN_* constants, but lib/fs.js and lib/inotify.js import them by name.
+  Any import of fs fails at start-up in the cosmopolitan qjsm.
+
+    // build/cosmopolitan/qjsm -e 'console.log(1+1)'
+    // -> 2
+    // -> Possibly unhandled promise rejection: SyntaxError: Could not
+    //    find export 'IN_ISDIR' in module 'misc'
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c

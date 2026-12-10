@@ -46,6 +46,10 @@
 #include <pwd.h>
 #include <ifaddrs.h>
 #include <arpa/inet.h>
+<<<<<<< HEAD
+=======
+#include <netinet/in.h>
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 #include <net/if.h>
 #include <sys/socket.h>
 #ifdef __linux__
@@ -1500,7 +1504,12 @@ js_misc_wordexp(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst ar
  * throws SyscallError. wired in with JS_CFUNC_DEF("getifaddrs", 0, ...). */
 static JSValue
 js_misc_getifaddrs(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[]) {
+<<<<<<< HEAD
 #ifdef HAVE_MISC_GETIFADDRS
+=======
+/* dietlibc has the ifaddrs.h header but no getifaddrs() */
+#if defined(HAVE_MISC_GETIFADDRS) && !defined(__dietlibc__)
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
   struct ifaddrs *list = 0, *it;
   uint32_t n = 0;
   JSValue ret;
@@ -4897,8 +4906,15 @@ JS_MISC_TABLE(js_misc_funcs)
     JS_CFUNC_DEF("hrtime", 0, js_misc_hrtime),
     JS_CFUNC_DEF("uname", 0, js_misc_uname),
     JS_CFUNC_DEF("getifaddrs", 0, js_misc_getifaddrs),
+<<<<<<< HEAD
     JS_CFUNC_DEF("setpriority", 2, js_misc_setpriority),
     JS_CFUNC_DEF("getpwuid", 1, js_misc_getpwuid),
+=======
+#if !WINDOWS_NATIVE
+    JS_CFUNC_DEF("setpriority", 2, js_misc_setpriority),
+    JS_CFUNC_DEF("getpwuid", 1, js_misc_getpwuid),
+#endif
+>>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 #ifdef HAVE_IOCTL_H
     JS_CFUNC_DEF("ioctl", 3, js_misc_ioctl),
 #endif
