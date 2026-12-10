@@ -22,7 +22,7 @@ typedef struct {
   };
   int32_t line, column;
   int64_t char_offset, byte_offset;
-  BOOL read_only : 1, has_filename : 1, cr : 1; /* cr: last byte counted was "\r" */
+  unsigned read_only : 1, has_filename : 1, cr : 1; /* cr: last byte counted was "\r" */
 } Location;
 
 #define LOCATION() (Location){0, {-1}, 0, 0, 0, 0, FALSE, FALSE};

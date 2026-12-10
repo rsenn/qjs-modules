@@ -162,18 +162,19 @@ env_of(JSValueConst v) {
 }
 
 /* a lazily created Env shared by every object made from `ctx`. */
-static JSValue wasm_default_env = JS_UNINITIALIZED; /* JS thread only */
+static JSValue wasm_default_env; /* valid only while wasm_default_env_set */
+static BOOL wasm_default_env_set;  /* JS thread only */
 
 static JSValue
 env_get(JSContext* ctx) {
-  if(JS_IsUninitialized(wasm_default_env)) {
-    wasm_default_env = env_new(ctx);
-    if(JS_IsException(wasm_default_env)) {
-      JSValue ex = wasm_default_env;
+  if(!wasm_default_env_set) {
+    JSValue env = env_new(ctx);
 
-      wasm_default_env = JS_UNINITIALIZED;
-      return ex;
-    }
+    if(JS_IsException(env))
+      return env;
+
+    wasm_default_env = env;
+    wasm_default_env_set = TRUE;
   }
 
   return JS_DupValue(ctx, wasm_default_env);

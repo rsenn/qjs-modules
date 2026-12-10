@@ -2718,7 +2718,6 @@ js_textcode_layoutinput(JSContext* ctx, JSValueConst this_val, int argc, JSValue
   uint32_t count = 0;
   DynBuf cur;
   JSValue lines = JS_UNDEFINED, ret = JS_EXCEPTION;
-  BOOL full = FALSE;
 
   if(argc < 4)
     return JS_ThrowTypeError(ctx, "layoutInput(prefixes, text, cursor, columns)");
@@ -2756,7 +2755,6 @@ js_textcode_layoutinput(JSContext* ctx, JSValueConst this_val, int argc, JSValue
   w = cells_width((const uint8_t*)pre[0], plen[0]);
   p = (const uint8_t*)text;
   end = p + n;
-  full = FALSE;
 
   for(;;) {
     const uint8_t* at = p;

@@ -91,7 +91,7 @@ jserializer_free(JsonSerializer* js, JSRuntime* rt) {
 JSValue
 jserializer_read(JSContext* ctx, JsonSerializer* js, int argc, JSValueConst argv[]) {
   int64_t n = -1;
-  ssize_t r;
+  ssize_t r = 0;
 
   if(argc > 0 && (js_is_arraybuffer(ctx, argv[0]) || js_is_sharedarraybuffer(ctx, argv[0]) || js_is_typedarray(ctx, argv[0]))) {
     InputBuffer buf = js_input_args(ctx, argc, argv);

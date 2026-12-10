@@ -68,7 +68,7 @@ js_bcrypt_function(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst
         JS_ThrowInternalError(ctx, "supplied salt size (%lu) < %d", (unsigned long)salt.size, BCRYPT_SALTSIZE);
         inputbuffer_free(&salt, ctx);
         return JS_EXCEPTION;
-      } else if(salt.size >= BCRYPT_SALTSIZE) {
+      } else {
         s = (void*)salt.data;
       }
 

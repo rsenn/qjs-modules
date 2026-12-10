@@ -1,5 +1,18 @@
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
+	* quickjs-wasm.c: the shared default Env is a zero-initialized static plus
+	a set flag, JS_UNINITIALIZED is not a constant initializer on 64-bit
+	non-NaN-boxing builds (pi, gcc).
+
+	* cmake/wamr/CMakeLists.txt: link android-posix-semaphore on Android,
+	WAMR's os_sem_* need libandroid_sem_* (Termux link of qjsm).
+
+	* quickjs-bcrypt.c, include/location.h, quickjs-textcode.c, src/qjsm.c,
+	src/json/jserializer.c, src/json/jsink.c: -Wsometimes-uninitialized,
+	one-bit bit-fields now unsigned, unused variable removed, label before
+	declaration, jserializer read(0) used r uninitialized, sink and best[]
+	initialized. Left unfixed: tempnam deprecation in quickjs-misc.c.
+
 	* examples/wasi-shish.js: default path to the WASI shish build is
 	../../shish/build/wasi/shish.wasm (was three levels up, no extension).
 

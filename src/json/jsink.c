@@ -65,7 +65,7 @@ js_jsonsink_copy(void* opaque) {
 
 static JSValue
 js_jsonsink_method(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[], int magic) {
-  JsonEventSink sink;
+  JsonEventSink sink = {0};
   JSClassID class_id = JS_GetClassID(this_val);
   size_t k;
   void* opaque = 0;

@@ -2025,7 +2025,7 @@ jsm_module_loader(JSContext* ctx, const char* module_name, void* opaque) {
     DEBUG_TREE("FAIL", "%s: not found", name);
   }
 
-end:
+end:;
   LoadedModule* lm;
 
   if((lm = js_malloc(ctx, sizeof(LoadedModule)))) {
@@ -4270,7 +4270,7 @@ main(int argc, char** argv) {
 
   if(empty_run && dump_memory) {
     clock_t t[5];
-    double best[5];
+    double best[5] = {0};
 
     for(int i = 0; i < 100; i++) {
       t[0] = clock();
