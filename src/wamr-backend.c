@@ -5,6 +5,16 @@
  * natives registered per (module, name) that look up the calling instance. */
 
 #include "wasm-backend.h"
+#include "../third_party/wamr/core/version.h"
+
+/* WB_BACKEND_COMMIT is set by cmake: the commit of third_party/wamr */
+#ifdef WB_BACKEND_COMMIT
+#define WB_COMMIT_PLUS "+" WB_BACKEND_COMMIT
+#else
+#define WB_COMMIT_PLUS ""
+#endif
+#define WB_STR_(x) #x
+#define WB_STR(x) WB_STR_(x)
 #include "wasm-sections.h"
 #include <inttypes.h>
 #include <stdarg.h>
@@ -133,6 +143,11 @@ type_equal(const WBFuncType* a, const WBFuncType* b) {
 const char*
 WB_GetBackendName(void) {
   return "wamr";
+}
+
+const char*
+WB_GetBackendVersion(void) {
+  return WB_STR(WAMR_VERSION_MAJOR) "." WB_STR(WAMR_VERSION_MINOR) "." WB_STR(WAMR_VERSION_PATCH) WB_COMMIT_PLUS;
 }
 
 uint32_t

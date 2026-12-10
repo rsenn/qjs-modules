@@ -1,5 +1,18 @@
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
+	* cmake/wamr/CMakeLists.txt: WAMR_BUILD_EXCE_HANDLING is always
+	set (classic interpreter only), legacy try/delegate/throw modules
+	such as shish-web.wasm run under WASM_BACKEND=wamr.  Platform and
+	target follow CMAKE_SYSTEM_NAME/PROCESSOR instead of linux/X86_64.
+
+	* quickjs-wasm.c, include/wasm-backend.h, src/wasm3-backend.c,
+	src/wamr-backend.c, CMakeLists.txt: wasm.backendVersion, the engine
+	release plus the vendored commit ("0.9.2+28ecb9af6d20").
+	tests/unittests/test-wasm.js and doc/native/wasm.md cover it.
+
+	* examples/wasi-shish.js, doc/wasm-runtime-evaluation.md: wamr runs
+	legacy exception handling, wasm3 fails with "unknown memory".
+
 	* cmake/deps/FindMariaDB.cmake (mariadb_fix_implib): a MinGW
 	libmariadb.dll.a that names variadic functions stdcall style
 	(_mysql_optionsv@0) is regenerated with dlltool into

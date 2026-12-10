@@ -820,6 +820,7 @@ if(MODULE_WASM)
     endif(BUILD_STATIC)
 
     set(wasm_SOURCES src/wasm-sections.c src/wasm3-backend.c)
+    set(_wb_engine_dir third_party/wasm3)
   else()
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/cmake/wamr ${CMAKE_CURRENT_BINARY_DIR}/deps-wamr EXCLUDE_FROM_ALL)
     include_directories(${CMAKE_CURRENT_SOURCE_DIR}/third_party/wamr/core/iwasm/include)
@@ -827,6 +828,15 @@ if(MODULE_WASM)
     set(wasm_LIBRARIES_shared wamr_vmlib)
     set(wasm_LIBRARIES_static wamr_vmlib)
     set(wasm_SOURCES src/wasm-sections.c src/wamr-backend.c)
+    set(_wb_engine_dir third_party/wamr)
+  endif()
+
+  # wasm.backendVersion: release number plus the commit of the vendored engine
+  execute_process(COMMAND git -C ${CMAKE_CURRENT_SOURCE_DIR}/${_wb_engine_dir} rev-parse --short=12 HEAD
+                  OUTPUT_VARIABLE _wb_commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  if(_wb_commit MATCHES "^[0-9a-f]+$")
+    set_source_files_properties(src/wasm3-backend.c src/wamr-backend.c
+                                PROPERTIES COMPILE_DEFINITIONS "WB_BACKEND_COMMIT=\"${_wb_commit}\"")
   endif()
 
   if(NOT "wasm" IN_LIST QUICKJS_MODULES)

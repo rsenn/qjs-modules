@@ -5,6 +5,13 @@
  * every module until the context is freed. */
 
 #include "wasm-backend.h"
+
+/* WB_BACKEND_COMMIT is set by cmake: the commit of third_party/wasm3 */
+#ifdef WB_BACKEND_COMMIT
+#define WB_COMMIT_PLUS "+" WB_BACKEND_COMMIT
+#else
+#define WB_COMMIT_PLUS ""
+#endif
 #include "wasm-sections.h"
 #include <stdarg.h>
 #include <stdio.h>
@@ -169,6 +176,11 @@ type_equal(const WBFuncType* a, const WBFuncType* b) {
 const char*
 WB_GetBackendName(void) {
   return "wasm3";
+}
+
+const char*
+WB_GetBackendVersion(void) {
+  return M3_VERSION WB_COMMIT_PLUS;
 }
 
 uint32_t
