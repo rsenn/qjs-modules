@@ -46,6 +46,7 @@
 #include <pwd.h>
 #include <ifaddrs.h>
 #include <arpa/inet.h>
+#include <netinet/in.h>
 #include <net/if.h>
 #include <sys/socket.h>
 #ifdef __linux__
@@ -4897,8 +4898,10 @@ JS_MISC_TABLE(js_misc_funcs)
     JS_CFUNC_DEF("hrtime", 0, js_misc_hrtime),
     JS_CFUNC_DEF("uname", 0, js_misc_uname),
     JS_CFUNC_DEF("getifaddrs", 0, js_misc_getifaddrs),
+#if !WINDOWS_NATIVE
     JS_CFUNC_DEF("setpriority", 2, js_misc_setpriority),
     JS_CFUNC_DEF("getpwuid", 1, js_misc_getpwuid),
+#endif
 #ifdef HAVE_IOCTL_H
     JS_CFUNC_DEF("ioctl", 3, js_misc_ioctl),
 #endif
