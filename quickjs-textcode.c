@@ -2845,8 +2845,6 @@ fail:
   return ret;
 }
 
-<<<<<<< HEAD
-=======
 /* cutting one logical line into rows: sgrAfter, wrapCells, rewrapRows.
  * rule: one plain SGR sequence is ESC [ digits and semicolons m, a reset
  * is ESC [ m or ESC [ 0 m, every other escape is kept and not tracked. */
@@ -3350,7 +3348,6 @@ fail:
   return ret;
 }
 
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 /* module exports besides the two classes, one line per name:
  *   isAscii      7-bit ASCII check, buffer.isAscii()
  *   isUtf8       UTF-8 validity check, buffer.isUtf8()
@@ -3363,12 +3360,9 @@ fail:
  *   truncateLines  truncate() of each element of an array
  *   fitTable     a table of rows from make(bar) cut to a width
  *   wrap         a string broken into lines of a number of cells
-<<<<<<< HEAD
-=======
  *   sgrAfter     the SGR sequences in effect after a text
  *   wrapCells    one line cut into rows at the exact cell
  *   rewrapRows   a history of screen rows wrapped again at a new width
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
  *   layoutInput  rows an edited text takes and where its cursor is
  *   prevCluster  index of the character boundary before a position
  *   nextCluster  index of the character boundary after a position
@@ -3385,12 +3379,9 @@ static const JSCFunctionListEntry js_textcode_funcs[] = {
     JS_CFUNC_DEF("truncateLines", 3, js_textcode_truncatelines),
     JS_CFUNC_DEF("fitTable", 4, js_textcode_fittable),
     JS_CFUNC_DEF("wrap", 2, js_textcode_wrap),
-<<<<<<< HEAD
-=======
     JS_CFUNC_DEF("sgrAfter", 2, js_textcode_sgrafter),
     JS_CFUNC_DEF("wrapCells", 2, js_textcode_wrapcells),
     JS_CFUNC_DEF("rewrapRows", 2, js_textcode_rewraprows),
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
     JS_CFUNC_DEF("layoutInput", 4, js_textcode_layoutinput),
     JS_CFUNC_MAGIC_DEF("prevCluster", 2, js_textcode_cluster, 0),
     JS_CFUNC_MAGIC_DEF("nextCluster", 2, js_textcode_cluster, 1),

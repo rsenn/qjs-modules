@@ -10,15 +10,9 @@ How each fact was obtained: **tested** = run here, **docs** = read from vendor d
 | | wasm3 (now) | WAMR (now) | Wasmer 7.5 | Wasmtime 47 |
 | --- | --- | --- | --- | --- |
 | C API | own + wasm.h | wasm_export.h | wasm.h + wasmer.h | wasm.h + wasmtime.h |
-<<<<<<< HEAD
-| legacy EH (`try`/`catch`/`delegate`) | no, tested | no, tested | no, tested | no (docs) |
-| new EH (`try_table`, exnref) | no | no | `--enable-exceptions`, untested here | yes, `wasm_exceptions` config (docs) |
-| `build/wasi/shish.wasm` (legacy EH) | fails `unknown memory` | fails `invalid section id` | fails on every compiler | would fail (docs) |
-=======
 | legacy EH (`try`/`catch`/`delegate`) | no, tested (`unknown memory`) | yes, tested 2026-12-10 (`WAMR_BUILD_EXCE_HANDLING=1`, classic interpreter) | no, tested | no (docs) |
 | new EH (`try_table`, exnref) | no | no | `--enable-exceptions`, untested here | yes, `wasm_exceptions` config (docs) |
 | `build/wasi/shish.wasm` (legacy EH) | fails `unknown memory` | runs `-c 'echo hi'` with exception handling on (without it: `invalid section id`) | fails on every compiler | would fail (docs) |
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 | `build/wasix/shish.wasm` | no (wasix imports) | no | runs, CLI tested | no (not WASIX) |
 | WASI preview1 | JS layer `lib/wasi.js` | JS layer | built in (`wasi_*` C API) | built in (`wasi.h`) |
 | bulk memory, multi-value, ref types, tail calls | yes, tested | bulk, ref types | yes | yes |

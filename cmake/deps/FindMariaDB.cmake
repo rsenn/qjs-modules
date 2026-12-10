@@ -1,5 +1,3 @@
-<<<<<<< HEAD
-=======
 # mariadb_fix_implib()
 #
 # Some 32-bit MinGW packages of libmariadb ship an import library that names the variadic functions
@@ -56,7 +54,6 @@ function(mariadb_fix_implib)
   endif()
 endfunction(mariadb_fix_implib)
 
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 macro(find_mariadb)
   pkg_search_module(MARIADB mariadb libmariadb mysqlclient)
 
@@ -124,11 +121,8 @@ macro(find_mariadb)
     message(STATUS "MariaDB include dir: ${LIBMARIADB_INCLUDE_DIR}")
   endif(LIBMARIADB_INCLUDE_DIR)
 
-<<<<<<< HEAD
-=======
   mariadb_fix_implib()
 
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
   if(LIBMARIADB_LIBRARY)
     list(APPEND QUICKJS_MODULES mysql)
 

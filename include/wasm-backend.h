@@ -184,14 +184,11 @@ typedef struct WBException {
 /* the backend's name, "wasm3" or "wamr". never throws: returns a literal. */
 const char* WB_GetBackendName(void);
 
-<<<<<<< HEAD
-=======
 /* the backend's version, "0.9.2+28ecb9af6d20": release number, then the
  * git commit of the vendored sources after a plus sign (left out when
  * unknown). never throws: returns a literal. */
 const char* WB_GetBackendVersion(void);
 
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 /* the WB_CAP_* flags of the linked backend. never throws. */
 uint32_t WB_GetCapabilities(void);
 

@@ -5,8 +5,6 @@
  * every module until the context is freed. */
 
 #include "wasm-backend.h"
-<<<<<<< HEAD
-=======
 
 /* WB_BACKEND_COMMIT is set by cmake: the commit of third_party/wasm3 */
 #ifdef WB_BACKEND_COMMIT
@@ -14,7 +12,6 @@
 #else
 #define WB_COMMIT_PLUS ""
 #endif
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 #include "wasm-sections.h"
 #include <stdarg.h>
 #include <stdio.h>
@@ -181,14 +178,11 @@ WB_GetBackendName(void) {
   return "wasm3";
 }
 
-<<<<<<< HEAD
-=======
 const char*
 WB_GetBackendVersion(void) {
   return M3_VERSION WB_COMMIT_PLUS;
 }
 
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 uint32_t
 WB_GetCapabilities(void) {
   return WB_CAP_STANDALONE_MEMORY;

@@ -344,8 +344,6 @@ done (`lib/webassembly.js`, opt-in, with `*Streaming`); `.wasm` ESM import is do
 (`WebAssembly` global, `.wasm` ESM import, `node:wasi`) is the same whichever runtime sits
 underneath; the runtime only sets the ceiling on which modules and API features work.
 
-<<<<<<< HEAD
-=======
 **quickjs.wasm runs guest .wasm through a bridge, not an embedded engine** *(design 2026-12-10, `doc/wasm-runtime-bridge.md`)*:
 the guest (`shish-web.wasm`) runs in a second Worker under `wasi-host.js`, quickjs.wasm reaches it over SAB rings.
 Done: step 1 host side (shish `inst.addPipe`, bell, tests) and the copy `quickjs/web/wasi-host.js` with check test.
@@ -360,7 +358,6 @@ Open, in order, each with its test (details and checks in the doc):
 Not verified yet: nested Workers and SAB sharing in Chrome/Firefox/Safari, re-entrancy of a host import while
 quickjs.wasm waits in `Atomics.wait`, call round-trip cost.
 
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 *Runtime comparison* (2026-10-06; "?" = not confirmed; wasm3 and WAMR rows verified against
 their source, the rest from READMEs):
 

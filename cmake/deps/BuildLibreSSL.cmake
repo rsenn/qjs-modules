@@ -44,11 +44,6 @@ macro(build_libressl BINARY SUFFIX PIC)
 
   # dietlibc has no be32toh() and friends
   set(_LSSL_C_FLAGS "")
-<<<<<<< HEAD
-  if(DIET OR HAVE_DIETLIBC)
-    set(_LSSL_C_FLAGS "-include ${CMAKE_CURRENT_SOURCE_DIR}/cmake/deps/diet-compat.h")
-  endif()
-=======
   set(_LSSL_ASM)
   if(DIET OR HAVE_DIETLIBC)
     set(_LSSL_C_FLAGS "-include ${CMAKE_CURRENT_SOURCE_DIR}/cmake/deps/diet-compat.h")
@@ -59,7 +54,6 @@ macro(build_libressl BINARY SUFFIX PIC)
     # its x86_64 assembly is chosen for ELF and MinGW only, and without it OPENSSL_NO_ASM is not defined
     set(_LSSL_ASM "-DENABLE_ASM:BOOL=OFF")
   endif()
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
   # bionic has syslog_r() as a macro polyfill but no struct syslog_data
   if(ANDROID)
     set(_LSSL_C_FLAGS "${_LSSL_C_FLAGS} -include ${CMAKE_CURRENT_SOURCE_DIR}/cmake/deps/android-compat.h")
@@ -93,10 +87,7 @@ macro(build_libressl BINARY SUFFIX PIC)
       "-DCMAKE_C_FLAGS:STRING=${_LSSL_C_FLAGS}"
       "-DCMAKE_POSITION_INDEPENDENT_CODE:BOOL=${PIC}"
       "-DBUILD_SHARED_LIBS:BOOL=OFF"
-<<<<<<< HEAD
-=======
       ${_LSSL_ASM}
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
       "-DLIBRESSL_APPS:BOOL=OFF"
       "-DLIBRESSL_TESTS:BOOL=OFF"
     BUILD_BYPRODUCTS "${OPENSSL_ssl_FILE_${SUFFIX}}" "${OPENSSL_crypto_FILE_${SUFFIX}}")

@@ -11,14 +11,9 @@ import { WASI } from '../lib/wasi.js';
  *
  * The guest sees SHISH_ROOT (default: the current directory) as `/`.
  * Runs on qjsm, node, bun and deno, given a build the engine can execute:
-<<<<<<< HEAD
- * a shish built with `-fwasm-exceptions` (legacy `try`) needs node, bun or
- * deno; wasm3 and WAMR in qjsm lack exception handling.
-=======
  * a shish built with `-fwasm-exceptions` (legacy `try`) runs on node, bun,
  * deno and on qjsm with WASM_BACKEND=wamr (WAMR_BUILD_EXCE_HANDLING=1, always
  * set); on the default wasm3 backend it fails with "unknown memory".
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
  */
 if(!globalThis.WebAssembly) await import('../lib/webassembly.js');
 

@@ -823,13 +823,7 @@ js_path_require(JSContext* ctx, const char* name) {
 
 /* path.matchesGlob(path, pattern): Node's glob test, done by matchesGlob() of the glob builtin.
  *
-<<<<<<< HEAD
- * ```js
- * path.matchesGlob('a/b.js', 'a/*.js');   // true
- * ```
-=======
  *   path.matchesGlob('a/b.js', 'a/?.js');   // true
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
  *
  * throws TypeError ERR_INVALID_ARG_TYPE for a non-string argument.
  * wired in with JS_CFUNC_DEF("matchesGlob", 2, js_path_matchesglob). */

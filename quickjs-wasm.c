@@ -1460,18 +1460,11 @@ js_wasm_init(JSContext* ctx, JSModuleDef* m) {
     JS_SetModuleExport(ctx, m, names[i], JS_DupValue(ctx, cls));
   }
 
-<<<<<<< HEAD
-  /* exports, in order: validate, backend, Module, Instance, Memory, Table,
-   * Global, CompileError, LinkError, RuntimeError */
-  JS_SetModuleExportList(ctx, m, js_wasm_funcs, countof(js_wasm_funcs));
-  JS_SetModuleExport(ctx, m, "backend", JS_NewString(ctx, WB_GetBackendName()));
-=======
   /* exports, in order: validate, backend, backendVersion, Module, Instance, Memory, Table,
    * Global, CompileError, LinkError, RuntimeError */
   JS_SetModuleExportList(ctx, m, js_wasm_funcs, countof(js_wasm_funcs));
   JS_SetModuleExport(ctx, m, "backend", JS_NewString(ctx, WB_GetBackendName()));
   JS_SetModuleExport(ctx, m, "backendVersion", JS_NewString(ctx, WB_GetBackendVersion()));
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
   JS_SetModuleExport(ctx, m, "Module", module_ctor);
   JS_SetModuleExport(ctx, m, "Instance", instance_ctor);
   JS_SetModuleExport(ctx, m, "Memory", memory_ctor);
@@ -1494,10 +1487,7 @@ JS_INIT_MODULE(JSContext* ctx, const char* module_name) {
     return NULL;
   JS_AddModuleExportList(ctx, m, js_wasm_funcs, countof(js_wasm_funcs));
   JS_AddModuleExport(ctx, m, "backend");
-<<<<<<< HEAD
-=======
   JS_AddModuleExport(ctx, m, "backendVersion");
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
   JS_AddModuleExport(ctx, m, "Module");
   JS_AddModuleExport(ctx, m, "Instance");
   JS_AddModuleExport(ctx, m, "Memory");

@@ -46,13 +46,10 @@ const CUSTOM = new Uint8Array([...HEAD, 0x00, 0x0a, 0x06, 0x78, 0x2d, 0x74, 0x65
 const standalone = wasm.backend == 'wasm3'; /* wamr cannot share Memory/Table/Global objects */
 
 tests({
-<<<<<<< HEAD
-=======
   'backend and backendVersion name the linked engine'() {
     assert(['wasm3', 'wamr'].includes(wasm.backend));
     assert(/^\d+\.\d+\.\d+(\+[0-9a-f]{7,40})?$/.test(wasm.backendVersion));
   },
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
   'validate() accepts a module and rejects garbage'() {
     assert(wasm.validate(ADD));
     assert(!wasm.validate(new Uint8Array([1, 2, 3])));

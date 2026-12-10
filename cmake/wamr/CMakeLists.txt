@@ -2,10 +2,6 @@
 # A subdirectory so runtime_lib.cmake's global add_definitions() stay out of the parent.
 cmake_minimum_required(VERSION 3.14)
 
-<<<<<<< HEAD
-set(WAMR_BUILD_PLATFORM linux)
-set(WAMR_BUILD_TARGET X86_64)
-=======
 # platform and target follow the toolchain (CMAKE_SYSTEM_*), -D overrides them
 if(NOT DEFINED WAMR_BUILD_PLATFORM)
   if(WIN32 AND NOT CYGWIN AND NOT MSYS)
@@ -36,7 +32,6 @@ endif()
 if(CMAKE_C_COMPILER_ID MATCHES "Clang" AND CMAKE_C_COMPILER_TARGET AND NOT CMAKE_ASM_FLAGS MATCHES "--target")
   set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} --target=${CMAKE_C_COMPILER_TARGET}")
 endif()
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 set(WAMR_BUILD_INTERP 1)
 set(WAMR_BUILD_FAST_INTERP 0)
 set(WAMR_BUILD_AOT 0)
@@ -46,12 +41,9 @@ set(WAMR_BUILD_LIBC_WASI 0)
 set(WAMR_BUILD_MULTI_MODULE 1)
 set(WAMR_BUILD_BULK_MEMORY 1)
 set(WAMR_BUILD_REF_TYPES 1)
-<<<<<<< HEAD
-=======
 # always on: wasm setjmp/longjmp (wasi-sdk -wasm-enable-sjlj) lowers to EH opcodes.
 # Needs the classic interpreter: unsupported with FAST_INTERP, AOT and JIT.
 set(WAMR_BUILD_EXCE_HANDLING 1)
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 set(WAMR_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/wamr)
 
 # runtime_lib.cmake prints its whole feature table; keep the one line that matters
@@ -60,9 +52,6 @@ if(NOT CMAKE_VERSION VERSION_LESS 3.17)
 endif()
 include(${WAMR_ROOT_DIR}/build-scripts/runtime_lib.cmake)
 unset(CMAKE_MESSAGE_LOG_LEVEL)
-<<<<<<< HEAD
-message(STATUS "WAMR: interpreter, no WASI")
-=======
 
 # PE targets assemble with GNU as: WAMR picks MASM (ml) for platform windows, or
 # an ELF-only .s (.type, .note.GNU-stack) for the POSIX layer on MSYS/Cygwin
@@ -82,14 +71,10 @@ if(MINGW OR MSYS OR CYGWIN)
   endif()
 endif()
 message(STATUS "WAMR: classic interpreter, exception handling, no WASI")
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
 
 add_library(wamr_vmlib STATIC ${WAMR_RUNTIME_LIB_SOURCE})
 set_target_properties(wamr_vmlib PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(wamr_vmlib PUBLIC ${WAMR_ROOT_DIR}/core/iwasm/include)
-<<<<<<< HEAD
-target_link_libraries(wamr_vmlib PUBLIC m pthread dl)
-=======
 if(WIN32 AND NOT CYGWIN AND NOT MSYS)
   target_link_libraries(wamr_vmlib PUBLIC ws2_32)
   # platform_internal.h typedefs SSIZE_T (long) to ssize_t (int on 32-bit MinGW)
@@ -106,4 +91,3 @@ if(CYGWIN OR MSYS)
   # MAP_32BIT is a Linux flag, the code only tests it behind MMAP_MAP_32BIT
   target_compile_definitions(wamr_vmlib PRIVATE MAP_32BIT=0)
 endif()
->>>>>>> 6f2e15fb920539aa2db1c0e04aee113e2fc0dc1c
