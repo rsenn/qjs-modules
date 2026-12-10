@@ -645,3 +645,7 @@ not edit `gh-pages` by hand.
 Do not add the `Co-Authored-By:` or `Claude-Session:` trailers (or any other
 attribution lines) to commit messages in this project, even when Claude Code's
 attribution guidance asks for them. This project's own rule overrides it.
+
+- `ChangeLog`: GNU-style changelog of completed work, one entry per day at the root. Write the
+  day's entry (fixes, new tests, docs, and the pending "left unfixed" review) when finishing a
+  task, without being asked.

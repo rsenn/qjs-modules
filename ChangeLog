@@ -1,0 +1,76 @@
+2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
+
+	* quickjs-textcode.c (js_textcode_sgrafter, js_textcode_wrapcells)
+	(js_textcode_rewraprows): new sgrAfter(), wrapCells() and
+	rewrapRows(), ported from phalanx lib/tui/rewrap.js.  wrapCells cuts
+	one line at the exact cell, rewrapRows joins soft rows of one kind
+	without an owner and cuts them again.  10000 rows 120 -> 80 cells:
+	65 ms native, 3.9 s in JS.
+
+	* lib/terminal/core.js (sgrAfter, wrapCells, rewrapRows): backend
+	versions with pure JS twins (sgrAfterJs, wrapCellsJs, rewrapRowsJs).
+	* lib/terminal/internal.js: pass the three functions on from textcode.
+
+	* tests/unittests/test-terminal-rewrap.js: new, 44 cases on the
+	exported function and on the JS twin, plus a seeded native-vs-JS fuzz.
+	Runs on qjsm, node and bun.
+	* examples/bench-terminal-rewrap.js: new benchmark, native vs JS twin.
+
+	* doc/native/textcode.md, doc/js/terminal.md: document the three
+	functions, export lists edited by hand.
+	* BUGS (terminal-lineeditor-tests-fail)
+	(deno-import-map-lacks-terminal-sgr): two failures found on the way.
+
+	Left unfixed:
+	- not compiled against quickjs-ng (JS_IsStrictEqual branch untested)
+	- tests/deno-import-map.json has no 'terminal/sgr', so every
+	  lib/terminal.js test fails under deno
+	- test-terminal-lineeditor*.js: 6 of 27 cases fail at HEAD
+	- generated export lists in the docs not regenerated with
+	  utilities/doc-api.js
+	- a lone surrogate comes back as U+FFFD from the native wrapCells
+
+2026-12-09  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/worker.js, lib/worker-entry.js, lib/node/worker_threads.js,
+	lib/globals.js, cmake/qjsm.cmake: Worker as an EventTarget over
+	os.Worker, the worker scope, node:worker_threads.
+	* lib/worker-entry.js, lib/url.js, lib/bun.js: blob: specifiers,
+	process.on('worker'), Bun.isMainThread, ref/unref flag.
+	* doc/js/worker.md, doc/js/bun.md, doc/js/url.md, doc/js/README.md:
+	document the above.
+	* lib/bun.js (Bun.listen): forwarded lazily from qjs-lws listen.
+	* tests/unittests/test-bun-connect.js: cover Bun.listen.
+	* TODO.md: qjsm in the browser (statically linked wasm), plan.
+
+2026-12-08  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/bun.js (Bun.connect): forwarded lazily from qjs-lws connect.
+	* tests/unittests/test-bun-connect.js: new.
+	* doc/wasm-runtime-evaluation.md: new, wasm3, WAMR, Wasmer and
+	Wasmtime compared.
+	* src/wamr-backend.c: include <inttypes.h> for PRIu64.
+
+2026-12-05  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/terminal/style.js, lib/terminal/widgets.js: hsv() and rgb()
+	CSS color specifiers.
+
+2026-12-04  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/terminal/widgets.js, lib/terminal/core.js: HSV color picker
+	widget.
+	* quickjs-inspect.c: print JS_TAG_STRING_ROPE values as strings.
+	* lib/fs.js (readFileSync, FileHandle.readFile): return a Buffer.
+	* tests/unittests/test-fs.js: adjusted.
+	* CMakeLists.txt: pass -m32/-m64/-mx32 from CMAKE_C_FLAGS to
+	CMAKE_ASM_FLAGS.
+	* cmake/deps/BuildLibSerialPort.cmake: build with the parent's
+	CMAKE_C_FLAGS so -m32 reaches it.
+
+2026-12-03  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/terminal/sgr.js, lib/terminal.js, cmake/qjsm.cmake: sgrLines()
+	and sgrCells() parse styled strings into cells.
+	* doc/js/terminal.md, tests/unittests/test-terminal-sgr.js: docs and
+	tests for them.
