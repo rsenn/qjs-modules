@@ -1,3 +1,11 @@
+2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
+
+	* quickjs-sockets.c (js_sockets_init): call JS_NewClassID for
+	js_sockaddr_class_id before JS_NewClass. The id stayed 0, which QuickJS
+	accepts by accident; engines that treat 0 as "no class" (the js-engines
+	wrappers on SpiderMonkey, V8, JavaScriptCore) lost the opaque pointer, so
+	every SockAddr getter threw "not a SockAddr object" and bind() failed.
+
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
 	* quickjs-wasm.c: the shared default Env is a zero-initialized static plus

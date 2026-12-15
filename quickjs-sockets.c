@@ -3185,6 +3185,7 @@ static int
 js_sockets_init(JSContext* ctx, JSModuleDef* m) {
   js_syscallerror_init(ctx, m);
 
+  JS_NewClassID(JS_GetRuntime(ctx), &js_sockaddr_class_id);
   JS_NewClass(JS_GetRuntime(ctx), js_sockaddr_class_id, &js_sockaddr_class);
 
   sockaddr_ctor = JS_NewCFunction2(ctx, js_sockaddr_constructor, "SockAddr", 1, JS_CFUNC_constructor, 0);
