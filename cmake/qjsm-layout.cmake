@@ -7,13 +7,13 @@
 #
 # cache variables:
 #   QJSM_DATA_DIR                 manifest and other data, relative to the prefix (share/qjsm)
-#   QJSM_INSTALL_BUILTIN_NATIVE   also install the .so of a native module that is builtin (OFF)
+#   QJSM_INSTALL_BUILTIN_NATIVE   also install the .so of a native module that is builtin (ON)
 #
 # The native and JS module directories stay the QUICKJS_C_MODULE_DIR / QUICKJS_JS_MODULE_DIR the
 # quickjs fork installs by; QJSM_MODULE_PATH is QUICKJS_MODULE_PATH.
 
 set(QJSM_DATA_DIR "share/qjsm" CACHE STRING "qjsm data directory (manifest), relative to the install prefix")
-option(QJSM_INSTALL_BUILTIN_NATIVE "Also install the shared library of a native module that is built into qjsm" OFF)
+option(QJSM_INSTALL_BUILTIN_NATIVE "Also install the shared library of a native module that is built into qjsm" ON)
 
 # qjsm_json_escape(<OUT-VAR> <TEXT>): TEXT as the inside of a JSON string
 function(qjsm_json_escape OUTPUT_VAR TEXT)

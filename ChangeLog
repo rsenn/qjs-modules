@@ -1,3 +1,11 @@
+2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
+
+	* cmake/qjsm-layout.cmake (QJSM_INSTALL_BUILTIN_NATIVE): default ON, so
+	the native modules that qjsm links statically (misc, path, sockets,
+	textcode, ...) are installed as .so too. The js-engines runners qjs-sm,
+	qjs-v8 and qjs-jsc have no builtin modules and need them on the module
+	path. * doc/qjsm-layout.md: follow the new default.
+
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
 	* quickjs-sockets.c (js_sockets_init): call JS_NewClassID for

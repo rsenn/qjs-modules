@@ -129,9 +129,10 @@ The last line is the check from section 4.
 
 Make an installation unambiguous:
 
-1. **Do not install a native module that is builtin.** Same rule JS modules
-   already follow. Option `QJSM_INSTALL_BUILTIN_NATIVE` (default `OFF`) to install
-   them anyway, for programs that load `fs.so` by path.
+1. **Install a native module that is builtin as well** (changed 2026-12-16; JS
+   modules already follow the other rule). Option `QJSM_INSTALL_BUILTIN_NATIVE`
+   (default `ON`; `OFF` skips them) so that programs that load `misc.so` by path
+   find it: the js-engines runners (qjs-sm, qjs-v8, qjs-jsc) have no builtin modules.
 2. If both exist (option on, or a stale file from an earlier install), the
    configure summary and the manifest (section 5) list it as *shadowed*.
 3. Precedence is documented and queryable: builtin, then module path in order.
@@ -386,7 +387,7 @@ parts, and a test for the new behaviour (`tests/unittests/test-module.js`).
 6. ~~JS API to disable a builtin at run time~~ `disableBuiltin()` global, done 2026-10-14.
 7. Do installed natives that are also builtin ever matter? `qjs` (not qjsm) can
    load `fs.so` from the module path; if the answer is yes, option
-   `QJSM_INSTALL_BUILTIN_NATIVE` stays, defaulting to `OFF`.
+   `QJSM_INSTALL_BUILTIN_NATIVE` stays, defaulting to `ON` (the answer is yes: the js-engines runners).
 
 ## 10. Decision log
 
