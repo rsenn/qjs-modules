@@ -2143,7 +2143,7 @@ js_typedarray_prototype(JSContext* ctx) {
     JSValue proto = js_global_prototype(ctx, "Uint8Array");
     JSValue ret = JS_GetPrototype(ctx, proto);
     JS_FreeValue(ctx, proto);
-    typedarray_prototype = ret;
+    typedarray_prototype = JS_DupValue(ctx, ret);
     return ret;
   }
 

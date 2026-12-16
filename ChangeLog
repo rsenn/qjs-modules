@@ -1,5 +1,15 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* src/utils.c (js_typedarray_prototype): store a duplicated reference in
+	the cache.  The first call cached the value it also returned, so the
+	caller's JS_FreeValue released the cached reference and later calls
+	duplicated a freed value.  QuickJS survives it by accident (the object
+	is kept alive by Uint8Array.prototype); the js-engines V8 wrapper freed
+	the handle and the REPL of phalanx crashed in js_is_typedarray, about
+	1 run in 6 (exit 139).
+
+2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
+
 	* cmake/qjsm-layout.cmake (QJSM_INSTALL_BUILTIN_NATIVE): default ON, so
 	the native modules that qjsm links statically (misc, path, sockets,
 	textcode, ...) are installed as .so too. The js-engines runners qjs-sm,
