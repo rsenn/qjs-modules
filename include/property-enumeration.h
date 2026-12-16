@@ -129,7 +129,7 @@ void property_recursion_pathstr(const Vector*, JSContext* ctx, DynBuf* buf);
 JSValue property_recursion_pathstr_value(const Vector*, JSContext* ctx);
 void property_recursion_dumpall(Vector*, JSContext* ctx, DynBuf* out);
 void property_recursion_free(Vector*, JSRuntime* rt);
-BOOL property_recursion_circular(Vector*, JSValue object);
+BOOL property_recursion_circular(JSContext*, Vector*, JSValue object);
 PropertyEnumeration* property_recursion_push(Vector*, JSContext*, JSValueConst, int);
 PropertyEnumeration* property_recursion_enter(Vector*, JSContext*, int32_t, int);
 int property_recursion_skip(Vector*, JSContext*);
@@ -166,7 +166,7 @@ property_recursion_next(Vector* vec, JSContext* ctx) {
   PropertyEnumeration* it;
   if((it = property_recursion_top(vec))) {
     JSValue value = property_recursion_value(vec, ctx);
-    BOOL recurse = JS_VALUE_GET_TAG(value) == JS_TAG_OBJECT && !property_recursion_circular(vec, value);
+    BOOL recurse = JS_VALUE_GET_TAG(value) == JS_TAG_OBJECT && !property_recursion_circular(ctx, vec, value);
     JS_FreeValue(ctx, value);
     if(!(recurse && property_recursion_enter(vec, ctx, 0, PROPENUM_DEFAULT_FLAGS))) {
       int i = 0;

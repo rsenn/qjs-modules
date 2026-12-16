@@ -1,5 +1,27 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* include/utils.h (js_object_same_ctx): new, a pointer compare first,
+	then JS_StrictEq (JS_IsStrictEqual on quickjs-ng).  Engines that hand
+	out a new handle for each reference (the js-engines wrappers) never
+	have equal pointers for one object.
+	* src/utils.c (js_has_prototype, js_object_same2, js_value_equals,
+	js_object_constructor): use it.  js_is_typedarray was always false on
+	V8, so TextDecoder#decode of a typed array threw.
+
+	* include/property-enumeration.h, src/property-enumeration.c
+	(property_recursion_circular): take the JSContext.  quickjs-inspect.c
+	(compact_ancestor_has), quickjs-deep.c (js_deep_empty_equals) and
+	quickjs-sockets.c use js_object_same_ctx too: a circular object was not
+	detected on the js-engines runners.
+
+	* src/utils.c (js_global_instanceof): a global the engine lacks
+	(SharedArrayBuffer on SpiderMonkey and JavaScriptCore) is no instance;
+	it threw a TypeError that stayed pending and failed the next call
+	(phalanx: queryCapabilities, `not an ArrayBuffer`, `invalid
+	'instanceof' right operand`).  A -1 from JS_IsInstanceOf counted as true.
+
+2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
+
 	* src/utils.c (js_typedarray_prototype): store a duplicated reference in
 	the cache.  The first call cached the value it also returned, so the
 	caller's JS_FreeValue released the cached reference and later calls

@@ -593,6 +593,23 @@ js_object_same(JSValueConst a, JSValueConst b) {
   return JS_VALUE_GET_PTR(a) == JS_VALUE_GET_PTR(b);
 }
 
+/* the same object: a pointer compare is the identity on QuickJS, an engine that hands out a new handle for each reference
+ * (the js-engines wrappers) needs the strict-equality call */
+static inline BOOL
+js_object_same_ctx(JSContext* ctx, JSValueConst a, JSValueConst b) {
+  if(!JS_IsObject(a) || !JS_IsObject(b))
+    return FALSE;
+
+  if(JS_VALUE_GET_PTR(a) == JS_VALUE_GET_PTR(b))
+    return TRUE;
+
+#ifdef QUICKJS_NG
+  return JS_IsStrictEqual(ctx, a, b);
+#else
+  return JS_StrictEq(ctx, a, b);
+#endif
+}
+
 BOOL js_has_prototype(JSContext* ctx, JSValueConst arg, JSValueConst proto);
 BOOL js_has_property(JSContext*, JSValueConst, JSAtom);
 BOOL js_has_property_symbol_static(JSContext*, JSValueConst, const char* str);

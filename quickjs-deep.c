@@ -890,7 +890,7 @@ js_deep_empty_equals(JSContext* ctx, const PropertyEnumeration* a, const Propert
   if(property_enumeration_length(a) != property_enumeration_length(b))
     return FALSE;
 
-  if(js_object_same(a->obj, b->obj))
+  if(js_object_same_ctx(ctx, a->obj, b->obj))
     return TRUE;
 
   plain = JS_NewObject(ctx);

@@ -1654,7 +1654,7 @@ js_asyncsocket_resolve(JSContext* ctx, JSValueConst this_val, int argc, JSValueC
     value = js_socket_method(ctx, data[0], argn, &data[4], magic | ASYNC_READY);
   }
 
-  if(js_object_same(data[1], asock->pending[magic & 1])) {
+  if(js_object_same_ctx(ctx, data[1], asock->pending[magic & 1])) {
     JSValueConst args[2] = {data[0], JS_NULL};
 
     JS_Call(ctx, data[3], JS_UNDEFINED, 2, args);
@@ -1816,7 +1816,7 @@ js_socket_new_proto(JSContext* ctx, JSValueConst proto, int fd, BOOL async, BOOL
   if(js_is_nullish(proto))
     proto = async ? asyncsocket_proto : socket_proto;
 
-  if(async && js_object_same(proto, socket_proto))
+  if(async && js_object_same_ctx(ctx, proto, socket_proto))
     proto = asyncsocket_proto;
 
   obj = JS_NewObjectProtoClass(ctx, proto, async ? js_asyncsocket_class_id : js_socket_class_id);

@@ -500,9 +500,20 @@ js_global_prototype_func(JSContext* ctx, const char* class_name, const char* fun
 BOOL
 js_global_instanceof(JSContext* ctx, JSValueConst obj, const char* prop) {
   JSValue ctor = js_global_get_str(ctx, prop);
-  BOOL ret = JS_IsInstanceOf(ctx, obj, ctor);
+  BOOL ret;
+
+  /* a global that the engine lacks (SharedArrayBuffer on SpiderMonkey and JavaScriptCore) is no instance, not a TypeError */
+  if(!JS_IsObject(ctor)) {
+    JS_FreeValue(ctx, ctor);
+    return FALSE;
+  }
+
+  ret = JS_IsInstanceOf(ctx, obj, ctor) > 0;
 
   if(!ret) {
+    if(JS_HasException(ctx))
+      JS_FreeValue(ctx, JS_GetException(ctx));
+
     JSValue proto = JS_GetPropertyStr(ctx, ctor, "prototype");
     ret = js_has_prototype(ctx, obj, proto);
     JS_FreeValue(ctx, proto);
@@ -601,7 +612,7 @@ js_object_constructor(JSContext* ctx, JSValueConst value) {
     if(!js_has_propertystr(ctx, value, "constructor")) {
       JSValue proto = JS_GetPrototype(ctx, value);
 
-      if(JS_IsObject(proto) && !js_object_same(value, proto)) {
+      if(JS_IsObject(proto) && !js_object_same_ctx(ctx, value, proto)) {
         ctor = js_object_constructor(ctx, proto);
         JS_FreeValue(ctx, proto);
       }
@@ -706,7 +717,7 @@ end:
 
 BOOL
 js_object_same2(JSContext* ctx, JSValueConst a, JSValueConst b, BOOL deep) {
-  return js_object_same(a, b);
+  return js_object_same_ctx(ctx, a, b);
 }
 
 int
@@ -833,7 +844,7 @@ js_has_prototype(JSContext* ctx, JSValueConst arg, JSValueConst proto) {
     JS_FreeValue(ctx, obj);
     obj = tmp;
 
-    if(js_object_same(obj, proto)) {
+    if(js_object_same_ctx(ctx, obj, proto)) {
       ret = TRUE;
       break;
     }
@@ -1718,7 +1729,7 @@ js_value_equals(JSContext* ctx, JSValueConst a, JSValueConst b, BOOL deep) {
     ret = flta == fltb;
 
   } else if(ta & TYPE_OBJECT) {
-    ret = js_object_same(a, b);
+    ret = js_object_same_ctx(ctx, a, b);
 
     if(deep && !ret)
       ret = js_object_equals(ctx, a, b, TRUE);

@@ -279,11 +279,11 @@ property_recursion_free(Vector* vec, JSRuntime* rt) {
 }
 
 BOOL
-property_recursion_circular(Vector* vec, JSValueConst object) {
+property_recursion_circular(JSContext* ctx, Vector* vec, JSValueConst object) {
   PropertyEnumeration* it;
 
   vector_foreach_t(vec, it) {
-    if(js_object_same(it->obj, object))
+    if(js_object_same_ctx(ctx, it->obj, object))
       return TRUE;
   }
 

@@ -1384,9 +1384,9 @@ typedef struct CompactAncestor {
 } CompactAncestor;
 
 static BOOL
-compact_ancestor_has(const CompactAncestor* anc, JSValueConst value) {
+compact_ancestor_has(JSContext* ctx, const CompactAncestor* anc, JSValueConst value) {
   for(; anc; anc = anc->parent)
-    if(js_object_same(anc->obj, value))
+    if(js_object_same_ctx(ctx, anc->obj, value))
       return TRUE;
 
   return FALSE;
@@ -1413,7 +1413,7 @@ inspect_compact_value(Inspector* insp, JSValueConst value, int32_t level, const 
     return ret != -1;
   }
 
-  if(property_recursion_circular(&insp->hier, value) || compact_ancestor_has(ancestors, value)) {
+  if(property_recursion_circular(ctx, &insp->hier, value) || compact_ancestor_has(ctx, ancestors, value)) {
     Inspector scratch = {*opts, writer_from_dynbuf(out), VECTOR(ctx)};
 
     writer_puts(&scratch.wr, opts->colors ? COLOR_LIGHTRED "[loop]" COLOR_NONE : "[loop]");
@@ -1652,7 +1652,7 @@ inspect_recursive(Inspector* insp, JSValueConst obj, int32_t level) {
         BOOL is_function = JS_IsFunction(ctx, value);
         ret = 0;
 
-        if(is_object && property_recursion_circular(&insp->hier, value)) {
+        if(is_object && property_recursion_circular(ctx, &insp->hier, value)) {
           writer_puts(wr, opts->colors ? COLOR_LIGHTRED "[loop]" COLOR_NONE : "[loop]");
           ret = 1;
         } else {
