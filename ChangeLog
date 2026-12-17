@@ -1,3 +1,12 @@
+2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
+
+	* quickjs-wasm.c (funcref_finalizer, memory_finalizer, table_finalizer,
+	global_finalizer): do not free the backend object when the env is
+	gone.  An engine that destroys its runtime finalizes the objects in
+	an order of its own (SpiderMonkey behind the js-engines wrapper), so
+	env_of() can answer NULL there; qjs-sm crashed at exit (139) after
+	wasm.so was loaded.
+
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
 	* include/utils.h (js_object_same_ctx): new, a pointer compare first,

@@ -401,7 +401,10 @@ funcref_finalizer(JSRuntime* rt, JSValue val) {
   FuncRef* f = JS_GetOpaque(val, wasm_funcref_class_id);
 
   if(f) {
-    WB_FreeExtern(env_of(f->env)->ctx, (WBExtern){WB_EXTERN_FUNC, {.func = f->func}});
+    Env* e = env_of(f->env); /* none while a foreign engine destroys its runtime, which finalizes in any order */
+
+    if(e)
+      WB_FreeExtern(e->ctx, (WBExtern){WB_EXTERN_FUNC, {.func = f->func}});
     JS_FreeValueRT(rt, f->owner);
     JS_FreeValueRT(rt, f->env);
     js_free_rt(rt, f);
@@ -478,8 +481,10 @@ memory_finalizer(JSRuntime* rt, JSValue val) {
   Memory* m = JS_GetOpaque(val, wasm_memory_class_id);
 
   if(m) {
-    if(m->owns)
-      WB_FreeExtern(env_of(m->env)->ctx, (WBExtern){WB_EXTERN_MEMORY, {.memory = m->mem}});
+    Env* e = env_of(m->env);
+
+    if(m->owns && e)
+      WB_FreeExtern(e->ctx, (WBExtern){WB_EXTERN_MEMORY, {.memory = m->mem}});
     JS_FreeValueRT(rt, m->buffer);
     JS_FreeValueRT(rt, m->owner);
     JS_FreeValueRT(rt, m->env);
@@ -611,8 +616,10 @@ table_finalizer(JSRuntime* rt, JSValue val) {
   Table* t = JS_GetOpaque(val, wasm_table_class_id);
 
   if(t) {
-    if(t->owns)
-      WB_FreeExtern(env_of(t->env)->ctx, (WBExtern){WB_EXTERN_TABLE, {.table = t->table}});
+    Env* e = env_of(t->env);
+
+    if(t->owns && e)
+      WB_FreeExtern(e->ctx, (WBExtern){WB_EXTERN_TABLE, {.table = t->table}});
     JS_FreeValueRT(rt, t->elems);
     JS_FreeValueRT(rt, t->owner);
     JS_FreeValueRT(rt, t->env);
@@ -797,8 +804,10 @@ global_finalizer(JSRuntime* rt, JSValue val) {
   Global* g = JS_GetOpaque(val, wasm_global_class_id);
 
   if(g) {
-    if(g->owns)
-      WB_FreeExtern(env_of(g->env)->ctx, (WBExtern){WB_EXTERN_GLOBAL, {.global = g->global}});
+    Env* e = env_of(g->env);
+
+    if(g->owns && e)
+      WB_FreeExtern(e->ctx, (WBExtern){WB_EXTERN_GLOBAL, {.global = g->global}});
     JS_FreeValueRT(rt, g->owner);
     JS_FreeValueRT(rt, g->env);
     js_free_rt(rt, g);
