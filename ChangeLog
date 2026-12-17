@@ -1,5 +1,12 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* src/qjsm.c (jsm_module_normalize_core): quickjs:os and quickjs:std
+	resolve to the engine's os and std, with or without the node hook
+	(-N).  Bare os and std are unchanged.  Bun's own os is the bare name
+	there, so peer runners need an unambiguous specifier.
+
+2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
+
 	* quickjs-wasm.c (target_proto): new, new_target.prototype, else the
 	class prototype.  The memory, table, global, module and instance
 	constructors use it: the N-API adapter on Bun has no new.target, so

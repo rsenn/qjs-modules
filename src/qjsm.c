@@ -2085,6 +2085,11 @@ jsm_module_normalize_core(JSContext* ctx, const char* path, const char* name) {
     name = "readlinePromises";
   else if(str_equal(name, "path/posix"))
     name = "path";
+  /* quickjs:<name> is the engine's own module, unambiguous where os is Bun's */
+  else if(str_equal(name, "quickjs:os"))
+    name = "os";
+  else if(str_equal(name, "quickjs:std"))
+    name = "std";
 
   /* the subdirectories of lib/ that are baked in as flat builtins: "node/events" -> "node_events",
      "loaders/node" -> "loaders_node", "bun/util" -> "bun_util", "terminal/keys" -> "terminal_keys"; without the builtin the name is
