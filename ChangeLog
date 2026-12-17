@@ -1,5 +1,12 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* src/qjsm.c (jsm_module_normalize_core): quickjs:<name> resolves to
+	<name> for any name, not only os and std, before the subpath maps
+	(quickjs:fs/promises works).  Bare names are unchanged.  Bun and
+	Node have their own util, repl and os.
+
+2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
+
 	* src/qjsm.c (jsm_module_normalize_core): quickjs:os and quickjs:std
 	resolve to the engine's os and std, with or without the node hook
 	(-N).  Bare os and std are unchanged.  Bun's own os is the bare name
