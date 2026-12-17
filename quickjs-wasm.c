@@ -118,6 +118,19 @@ throw_link_error(JSContext* ctx, const char* msg) {
   return JS_Throw(ctx, err);
 }
 
+/* new_target.prototype, so that subclasses work; the class prototype where the engine hands none over (the N-API adapter
+ * on Bun has no new.target) */
+static JSValue
+target_proto(JSContext* ctx, JSValueConst new_target, JSClassID id) {
+  JSValue proto = JS_GetPropertyStr(ctx, new_target, "prototype");
+
+  if(!JS_IsException(proto) && !JS_IsObject(proto)) {
+    JS_FreeValue(ctx, proto);
+    proto = JS_GetClassProto(ctx, id);
+  }
+  return proto;
+}
+
 /* ---- Env ---- */
 
 static void
@@ -600,7 +613,7 @@ js_memory_constructor(JSContext* ctx, JSValueConst new_target, int argc, JSValue
     JS_FreeValue(ctx, env);
     return JS_EXCEPTION;
   }
-  proto = JS_GetPropertyStr(ctx, new_target, "prototype");
+  proto = target_proto(ctx, new_target, wasm_memory_class_id);
   obj = JS_IsException(proto) ? proto : memory_wrap(ctx, proto, env, JS_UNDEFINED, mem);
   JS_FreeValue(ctx, proto);
   if(JS_IsException(obj))
@@ -778,7 +791,7 @@ js_table_constructor(JSContext* ctx, JSValueConst new_target, int argc, JSValueC
     JS_FreeValue(ctx, env);
     return JS_EXCEPTION;
   }
-  proto = JS_GetPropertyStr(ctx, new_target, "prototype");
+  proto = target_proto(ctx, new_target, wasm_table_class_id);
   obj = JS_IsException(proto) ? proto : table_wrap(ctx, proto, env, JS_UNDEFINED, table);
   JS_FreeValue(ctx, proto);
   if(JS_IsException(obj)) {
@@ -923,7 +936,7 @@ js_global_constructor(JSContext* ctx, JSValueConst new_target, int argc, JSValue
     JS_FreeValue(ctx, env);
     return JS_EXCEPTION;
   }
-  proto = JS_GetPropertyStr(ctx, new_target, "prototype");
+  proto = target_proto(ctx, new_target, wasm_global_class_id);
   obj = JS_IsException(proto) ? proto : global_wrap(ctx, proto, env, JS_UNDEFINED, g);
   JS_FreeValue(ctx, proto);
   if(JS_IsException(obj))
@@ -999,7 +1012,7 @@ js_module_constructor(JSContext* ctx, JSValueConst new_target, int argc, JSValue
     goto fail;
   }
 
-  proto = JS_GetPropertyStr(ctx, new_target, "prototype");
+  proto = target_proto(ctx, new_target, wasm_module_class_id);
   if(JS_IsException(proto))
     goto fail;
   obj = JS_NewObjectProtoClass(ctx, proto, wasm_module_class_id);
@@ -1283,7 +1296,7 @@ js_instance_constructor(JSContext* ctx, JSValueConst new_target, int argc, JSVal
   free(imports);
   imports = NULL;
 
-  proto = JS_GetPropertyStr(ctx, new_target, "prototype");
+  proto = target_proto(ctx, new_target, wasm_instance_class_id);
   if(JS_IsException(proto))
     goto fail;
 
