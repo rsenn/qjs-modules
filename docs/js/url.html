@@ -23,6 +23,7 @@
       <li><a href="../../../qjs-opencv/index.html"><span class="sibmark">⏿</span> <b>qjs-opencv</b><small>OpenCV bindings for QuickJS</small></a></li>
       <li><a href="../../../qjs-ort/index.html"><span class="sibmark">∿</span> <b>qjs-ort</b><small>ONNX Runtime for QuickJS</small></a></li>
       <li><a href="../../../qjs-sound/index.html"><span class="sibmark">🎘</span> <b>qjs-sound</b><small>Web Audio and audio libraries for QuickJS</small></a></li>
+      <li><a href="../../../js-engines/index.html"><span class="sibmark">{ }</span> <b>js-engines</b><small>Run unmodified QuickJS native modules on SpiderMonkey, V8, JavaScriptCore, Bun, Node and Deno.</small></a></li>
     </ul>
   </details>
   <div class="search">
@@ -44,7 +45,7 @@
 <p>Source: <code>lib/url.js</code> (pure JS)</p>
 <p>WHATWG <code>URL</code> / <code>URLSearchParams</code> implementation.</p>
 <h2 id="exports"><a class="anchor" href="#exports" aria-hidden="true">#</a>Exports</h2>
-<div class="tablewrap"><table><thead><tr><th>Export</th><th>Kind</th><th>Description</th></tr></thead><tbody><tr><td><code id="exports-url">URL</code><a class="member-anchor" href="#exports-url" aria-hidden="true">#</a></td><td>class</td><td>Parsed URL with <code>href</code>, <code>protocol</code>, <code>host</code>, <code>hostname</code>, <code>port</code>, <code>pathname</code>, <code>search</code>, <code>searchParams</code>, <code>hash</code>, etc.</td></tr><tr><td><code id="exports-urlsearchparams">URLSearchParams</code><a class="member-anchor" href="#exports-urlsearchparams" aria-hidden="true">#</a></td><td>class</td><td>Query-string map: <code>get</code>, <code>getAll</code>, <code>set</code>, <code>append</code>, <code>delete</code>, <code>has</code>, <code>entries</code>, <code>toString</code>, iteration.</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Export</th><th>Kind</th><th>Description</th></tr></thead><tbody><tr><td><code id="exports-url">URL</code><a class="member-anchor" href="#exports-url" aria-hidden="true">#</a></td><td>class</td><td>Parsed URL with <code>href</code>, <code>protocol</code>, <code>host</code>, <code>hostname</code>, <code>port</code>, <code>pathname</code>, <code>search</code>, <code>searchParams</code>, <code>hash</code>, etc.</td></tr><tr><td><code id="exports-resolveobjecturl">resolveObjectURL(url)</code><a class="member-anchor" href="#exports-resolveobjecturl" aria-hidden="true">#</a></td><td>function</td><td>The <code>Blob</code> behind a <code>blob:</code> URL of <code>URL.createObjectURL()</code>, or <code>undefined</code> (as in Node's <code>buffer</code>). A <code>Worker</code> reads its <code>blob:</code> specifier through it.</td></tr><tr><td><code id="exports-urlsearchparams">URLSearchParams</code><a class="member-anchor" href="#exports-urlsearchparams" aria-hidden="true">#</a></td><td>class</td><td>Query-string map: <code>get</code>, <code>getAll</code>, <code>set</code>, <code>append</code>, <code>delete</code>, <code>has</code>, <code>entries</code>, <code>toString</code>, iteration.</td></tr></tbody></table></div>
 <h2 id="domaintoascii--domaintounicode"><a class="anchor" href="#domaintoascii--domaintounicode" aria-hidden="true">#</a>domainToASCII / domainToUnicode</h2>
 <p><code>domainToASCII(domain)</code> and <code>domainToUnicode(domain)</code> run the host parser of the WHATWG URL standard, as Node's <code>url</code> does (checked against node 23): the domain is mapped (NFKC, lowercase), its labels become punycode (<code>xn--</code>), a numeric last label is an IPv4 address (<code>'123.456'</code> is <code>'123.0.1.200'</code>), and <code>[...]</code> is an IPv6 address. An invalid host gives <code>''</code>. A missing argument throws <code>TypeError</code> <code>ERR_MISSING_ARGS</code>.</p>
 <div class="codeblock" data-lang="js"><pre><code class="language-js"><span class="t-fn">domainToASCII</span>(<span class="t-str">'español.com'</span>);          <span class="t-cm">// 'xn--espaol-zwa.com'</span>
@@ -61,7 +62,7 @@
 <h3 id="url-1"><a class="anchor" href="#url-1" aria-hidden="true">#</a><code>URL</code></h3>
 <p>class, constructible</p>
 <ul>
-<li><strong>static methods:</strong> <code>canParse()</code>, <code>parse()</code></li>
+<li><strong>static methods:</strong> <code>canParse()</code>, <code>parse()</code>, <code>createObjectURL(blob)</code> (a <code>blob:null/&lt;uuid&gt;</code> URL for a <code>Blob</code> or <code>File</code>), <code>revokeObjectURL(url)</code></li>
 <li><strong>methods:</strong> <code>toString()</code></li>
 <li><strong>properties:</strong> <code>auth (get)</code>, <code>hash (get/set)</code>, <code>host (get/set)</code>, <code>hostname</code>, <code>href (get/set)</code>, <code>origin (get)</code>, <code>path (get)</code>, <code>pathname</code>, <code>port</code>, <code>protocol</code>, <code>search (get/set)</code>, <code>searchParams</code></li>
 </ul>

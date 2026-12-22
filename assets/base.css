@@ -149,9 +149,10 @@ a:hover { text-decoration-color: currentColor; }
   display: grid; grid-template-columns: 3.4rem 1fr; column-gap: 0.5rem; padding: 0.4rem 0.5rem; border-radius: 6px;
   color: var(--fg); text-decoration: none;
 }
-.siblings li a:hover { background: var(--accent-soft); }
+.siblings li a:hover, .siblings li a:focus-visible { background: color-mix(in srgb, var(--accent) 20%, var(--bg)); }
 .siblings li a[aria-current] { color: var(--accent); }
-.siblings .sibmark { grid-row: span 2; align-self: center; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono, monospace); font-size: 0.85rem; color: var(--accent); }
+.siblings .sibmark { grid-row: span 2; align-self: center; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono, monospace); font-size: 1.6rem; line-height: 1; color: var(--accent); }
+.siblings .sibmark.long { font-size: 0.85rem; }
 .siblings small { grid-column: 2; color: var(--fg-muted); line-height: 1.25; }
 @media (max-width: 40rem) { .siblings ul { position: fixed; left: 1rem; right: 1rem; top: 3.4rem; max-width: none; } }
 
