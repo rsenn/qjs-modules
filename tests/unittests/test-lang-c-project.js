@@ -160,6 +160,19 @@ tests({
     });
   },
 
+  'search() finds defined names by substring, prefix matches first, and parses nothing'() {
+    withProject(dir => {
+      const p = new Project(dir);
+
+      eq(p.search('help').map(r => `${r.name}:${r.file}`).join(), 'helper:src/util.c');
+      eq(p.search('FN').map(r => r.name).join(), 'deep_fn');
+      eq(p.search('ot').map(r => r.name).join(), 'other');
+      eq(p.search('o').length, 0);
+      eq(p.search('generated').length, 0);
+      eq(p.scanned.size, 0);
+    });
+  },
+
   'find() looks in the system dirs, quoted and angle names in their own order, and include_next skips to the next dir'() {
     withProject(dir => {
       const sysA = path.join(dir, 'sysA'),

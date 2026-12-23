@@ -501,6 +501,44 @@ tests({
     key('s');
     eq(b.outline, null);
   },
+  'f opens a name search pane, typing filters, enter opens the match, esc clears then leaves the box'() {
+    const b = makeBrowser(cgIds(), 'main', cgRead, { search: q => (q.length < 2 ? [] : ['leaf', 'mid', 'helper'].filter(n => n.includes(q))).map(name => ({ name, file: 'cg.c' })) });
+    const lay = () => renderBrowser(b, 100, 14, false);
+    const key = k => browserEvent(b, { type: 'key', key: k }, lay());
+    const type = text => [...text].forEach(key);
+
+    key('f');
+    const l = lay();
+    assert(l.outline.kind == 'find' && b.find.focus);
+    assert(l.lines[0].includes('find '));
+    assert(l.lines.some(x => x.includes('type two letters')));
+
+    type('e');
+    eq(b.find.rows.length, 0);
+    type('l');
+    eq(b.find.rows.map(r => r.name).join(), 'helper');
+    key('backspace');
+    key('backspace');
+    type('el');
+    assert(lay().lines.some(x => x.includes('helper  cg.c')));
+    key('esc');
+    eq(b.find.text, '');
+    type('id');
+    eq(b.find.rows.map(r => r.name).join(), 'mid');
+    key('enter');
+    eq(b.stack.map(f => f.name).join(), 'main,mid');
+    eq(b.find.focus, false);
+    eq(b.done, false);
+
+    key('w');
+    type('q');
+    eq(b.find.text, 'idq');
+    key('esc');
+    key('esc');
+    eq(b.find.focus, false);
+    key('f');
+    eq(b.find, null);
+  },
   'the outline pane is skipped on a narrow screen and w without it says so'() {
     const b = makeBrowser(cgIds(), 'main', cgRead);
     browserEvent(b, { type: 'key', key: 'w' }, renderBrowser(b, 60, 12, false));

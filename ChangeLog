@@ -91,6 +91,10 @@
 	name, type per member, padding rows, Enter opens a member's type), from
 	findTypes over the file and the project headers it includes.
 	* tests/unittests/test-extract-c.js: layout pane test.
+	* lib/lang/c/project.js (search): names containing a text, prefix
+	matches first, only names shaped like a definition, with their best file.
+	* utilities/extract-c.js: f opens the project-wide name search pane.
+	* tests/unittests/test-lang-c-project.js, test-extract-c.js: tests.
 
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
