@@ -106,4 +106,22 @@ tests({
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   },
+  'a member name after ?. is not a use in any of the three parsers'() {
+    const dir = std.getenv('ESTREE_PARSERS');
+    if(!dir) return;
+
+    const src = 'function t(o, x, y) { return o?.name.size(1)?.[x]?.(y).tail; }\nfunction u() { return t(); }\n';
+    const tmp = fs.mkdtempSync((std.getenv('TMPDIR') ?? '/tmp') + '/lang-js-');
+
+    fs.writeFileSync(tmp + '/a.js', src);
+    try {
+      for(const parser of ['acorn', 'meriyah', 'seafox']) {
+        const ids = scanExternal([tmp + '/a.js'], { parser, runtime: std.getenv('ESTREE_RUNTIME') ?? 'node', cwd: dir });
+        eq([...ids.keys()].sort().join(), 't,u', parser);
+        eq(refs(ids, 't'), 'u');
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  },
 });

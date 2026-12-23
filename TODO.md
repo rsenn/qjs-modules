@@ -55,7 +55,7 @@ under `doc/js/`, not as a new public API.
    outside the BMP: the lexer counts code points, meriyah UTF-16 units) or a line (U+2028). Open:
    - the JS analogue of `unimplemented` (imported names the target module does not export) needs import resolution
    - method calls (`obj.m()`) stay invisible to the name-based graph
-   - acorn 8, meriyah 7 and seafox 1.7 all run through scanExternal (checked on node, bun, deno, qjs-sm, qjs-jsc, qjs-v8, qjs-bun). seafox indexes 39 more names than the others on lib/ (not compared yet). The JSON of 150 files is 54 MB, parsing is 2.3 s of the 4.5 s, the rest is reading it
+   - acorn 8, meriyah 7 and seafox 1.7 all run through scanExternal (checked on node, bun, deno, qjs-sm, qjs-jsc, qjs-v8, qjs-bun). Seafox's own ?. nodes (ChainingExpression, MemberChain, CallChain) are handled, it now indexes the same names. The JSON of 150 files is 54 MB, parsing is 2.3 s of the 4.5 s, the rest is reading it
    - `lexer/ecmascript.js` throws on `test-json5.js` and `test-yaml.js` (No matching token, NOREGEX, not investigated),
      `BUGS` has the `true`/`false` prefix bug
    - housekeeping owed (tool-registry, separate repo): `tools.yaml` entries for `extract-c.js -u`/`-y`, and the gotcha that

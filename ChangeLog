@@ -81,6 +81,9 @@
 	* lib/lang/js/estree.js (scanExternal): runs it and indexes the JSON in
 	qjsm, so the JIT does the parsing.
 	* tests/unittests/test-lang-js.js: scanExternal test (ESTREE_PARSERS).
+	* lib/lang/js/estree.js (walk): seafox's MemberChain is a member, its
+	name is a use only when computed (39 member names were indexed).
+	* tests/unittests/test-lang-js.js: a ?. chain test for the three parsers.
 
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
