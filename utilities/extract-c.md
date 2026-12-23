@@ -120,7 +120,7 @@ itself defines it (`static inline`), or when a `#define` of that name exists.
 Forward declarations (`struct s;`) and `extern` data are not function
 prototypes and are never listed. Output is `file:line:column: name`; exit
 status 2 if anything is listed. Both modes are queries of `lang/c.js` (`unimplemented()`, `unusedFunctions()`),
-see `doc/js/lang-c.md`.
+see `doc/js/lang.md`.
 
 ### Preprocessing (`-E`, `-e`, `-I`)
 

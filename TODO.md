@@ -28,13 +28,18 @@ Goal: one concise public API in `lib/lang/c.js` for C/C++ introspection and modi
 and `~/Sources/plot-cv/ast-shell.js` become users of it. Internal helper library (no standard target): document
 under `doc/js/`, not as a new public API.
 
-1. **DONE 2026-12-23 (uncommitted): moved the lexer core and split/join/amalgamate into `lib/lang/c.js`, `lib/lang/c/split.js`** (`doc/js/lang-c.md`). Open: `lib/c-functions.js` overlaps, decide fold-in; `callTree` and the `-i`/`-t` output
+1. **DONE 2026-12-23 (60989b3d): moved the lexer core and split/join/amalgamate into `lib/lang/c.js`, `lib/lang/c/split.js`** (`doc/js/lang.md`). Open: `lib/c-functions.js` overlaps, decide fold-in; `callTree` and the `-i`/`-t` output
    shapers (`placed*`, `LOC_MODES`) still live in `extract-c.js`; ctest run; installed-copy check. Pure core: no `std`/`os`/`terminal`.
    Stays in `extract-c.js`: REPL, pager, call-graph browser, mouse, panes (all UI). Guard: `test-extract-c.js` 74/74.
-2. `lib/lang/c/clang.js`: the clang AST backend from `~/Sources/plot-cv/clang-ast.js` (+ `clang-list.js`), same record
-   shape as the lexer core, AST passed explicitly (no `globalThis.$`), camelCase names. Other importers of clang-ast.js:
-   `ast-shell.js`, `dump-structs.js`, `clang-list.js`: keep `clang-ast.js` as a re-export shim. Test on a tiny C file only,
-   under the memory limit (system-header AST dumps are huge).
+2. **IN PROGRESS: `lib/lang/c/clang.js`** (2026-12-23, uncommitted). Written fresh, not ported line by line:
+   `dump()` (clang JSON AST, via `spawnSync`), `index()`/`scan()` (the same index as `lang/c.js`), `types()` (names and
+   field type strings). Test `test-lang-c-clang.js`, doc `doc/js/lang.md`. NOT yet taken from
+   `~/Sources/plot-cv/clang-ast.js` (stays there, importers `ast-shell.js`, `dump-structs.js`, `clang-list.js`):
+   struct layout/size from the AST (`RecordDecl` size, `SIZEOF_*`), type resolution (`Type`, `TypeFactory`, `GetTypeStr`),
+   node navigation (`PathOf`, `Hier`, `GetNamespace`, `GetBases`), `NodePrinter`/`PrintAst` (AST back to C text),
+   the `.ast.json`/`.bjson` cache and `-MM` dependency step (`AstDump`, `SourceDependencies`), C++ classes.
+   Missing in `index()`: type-name references, struct field references, macros (clang expands them).
+   Decide per item: port into `clang.js`, or leave in plot-cv. `clang-ast.js` becomes a shim only once nothing needs it.
 3. Lift `utilities/extract-c.js` and `plot-cv/ast-shell.js` onto the API. `ast-shell.js` C queries without a lib
    equivalent (`FindReferences`, `FindUnusedStructs`, `GetRedeclChain`, `FindMemberReferences`, `ParseStructs`) are
    candidates, not part of the first move. `plot-cv/lib` is a separate copy, not a symlink: decide how it imports `lang/c`.

@@ -1,5 +1,17 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/lang/c/clang.js: new.  dump() runs clang and returns the JSON
+	AST, index() and scan() build the identifier index of lang/c.js from
+	it (functions, prototypes, data, tags, typedefs, enumerators, uses
+	with the enclosing function), types() lists struct, union, enum and
+	typedef records.  Locations are rebuilt from clang's delta encoding.
+	No macros, field uses or type-name uses (the AST has none).
+	* tests/unittests/test-lang-c-clang.js: new, skipped without clang.
+	* doc/js/lang.md: API of lib/lang/ (c.js, c/clang.js, c/split.js);
+	replaces the lang-c.md of the previous entry.
+
+2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/lang/c.js: new.  The scanners (lex, findFunctions, findTypes,
 	findDefines, findIdentifiers, classifyStatement), the call graph
 	(dependencies, callees, callers, reachable, unreachable, isDefined)

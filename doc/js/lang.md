@@ -1,0 +1,143 @@
+# lang
+
+Source: `lib/lang/c.js`, `lib/lang/c/clang.js`, `lib/lang/c/split.js`
+
+Source-code introspection and modification, one module per language and
+one file per backend. Only C and C++ exist today (`lang/js.js` is planned).
+`utilities/extract-c.js` is the command line and REPL on top of it.
+
+Rationale: scanning is useful without a terminal, so it lives in `lib/` and
+the tool keeps only output and UI. Nothing here is a standard API, it is an
+internal helper library.
+
+| Module | What | Needs |
+|---|---|---|
+| `lang/c.js` | lexer-based scanners, identifier index, call graph, queries | `lexer/c.js`, `lexer/cpp.js`, `fs` |
+| `lang/c/clang.js` | the same index from a clang AST, plus type records | the `clang` executable, `fs`, `path`, `child_process` |
+| `lang/c/split.js` | split a `.c`/`.h` pair into one function per file, join, amalgamate | `fs`, `path`, `std`, `lang/c.js` |
+
+All index-producing functions return the same record shape, so the graph
+and the queries work on the lexer's index and on clang's alike.
+
+## The index
+
+A `Map` from name to `{ name, declaration, prototype, references }`:
+
+| Field | Meaning |
+|---|---|
+| `declaration` | the first definition `{ kind, file, line, column, offset, end, endLine, endColumn, static? }`, `null` if only prototypes were seen |
+| `prototype` | positions of declarations without a body (function prototypes, `extern` data, forward declarations) |
+| `references` | every use `{ file, line, column, offset, end, in? }`, `in` is the enclosing function, missing at file scope |
+
+`kind` is one of `function`, `data`, `struct`, `union`, `class`, `enum`,
+`enumerator`, `typedef`, `macro`, `field`, `label`. Matching is by bare
+name: same-named statics in different files share one record.
+
+## lang/c.js
+
+Lexer based and tolerant: unbalanced brackets, macros and unknown
+constructs degrade to "all identifiers are references", they never throw.
+Macro-generated code is invisible unless the caller passes preprocessed
+text. No `std`, `os` or terminal.
+
+### Scanners (one source text in, records out)
+
+| Function | Returns |
+|---|---|
+| `lex(source, file)` | tokens without whitespace, directives folded |
+| `findFunctions(source, file)` | `[{ name, line, column, start, end }]` of function definitions, leading comments included |
+| `findTypes(source, file)` | struct, union, class, enum, typedef and `using` records, fields with LP64 `offset` and `size` |
+| `findDefines(source, file)` | `#define` constants and macros |
+| `findIdentifiers(source, file, ids?, pre?)` | adds one source to the index `ids` (a new `Map` by default) and returns it. `pre` is the preprocessed text: `#define`s are still read from `source`, everything else from `pre` |
+| `classifyStatement(s)` | `function`, `prototype`, `typedef`, `data`, `type` or `other` for one statement (text or tokens) |
+
+### Building an index
+
+```js
+import { scan } from 'lang/c.js';
+
+const ids = scan(['lib/buffer.h', 'lib/buffer/buffer_put.c']);
+ids.get('buffer_put').references.length;
+```
+
+`scan(files)` reads each file with `fs` and returns one index. Use
+`findIdentifiers()` directly to add preprocessed text or in-memory sources.
+
+### Queries and the call graph (over an index)
+
+| Function | Returns |
+|---|---|
+| `unusedFunctions(ids, entries = ['main'])` | `[{ name, file, line, column, static }]`: functions defined in a `.c` file that nothing references, a call to themselves excepted. Entry points are never listed |
+| `unimplemented(ids, header)` | `[{ name, file, line, column }]`: function prototypes of `header` that nothing in `ids` defines. A definition in any scanned file (a `static inline` in the header too) or a `#define` of the name counts as defined. Forward declarations and `extern` data are not prototypes. `ids` must hold the header and the sources |
+| `unreachable(ids)` | the index entries no walk from the entry points reaches. Entry points carry a reference whose `in` is `ENTRY`; references outside any function keep their targets alive |
+| `dependencies(ids, name)` | what the body of `name` refers to, in source order |
+| `callees(ids, name)` | call sites `[{ callee, file, line, column }]` out of `name`, functions with a body only |
+| `callers(ids, name)` | `[{ caller, file, line, column }]` into `name` |
+| `reachable(ids, name, up = false)` | `Set` of functions reachable through calls, `name` included; `up` follows callers |
+| `isDefined(ids, name)` | true if `name` has a function body in the index |
+
+```js
+import { scan, unusedFunctions, unimplemented } from 'lang/c.js';
+
+const ids = scan(['lib/str.h', 'lib/str/str_len.c', 'lib/str/str_copy.c']);
+unusedFunctions(ids);               // functions nothing calls
+unimplemented(ids, 'lib/str.h');    // prototypes to drop from the header
+```
+
+Limits: callers outside the scanned files (tests, other projects) and calls
+produced by macros are not seen. A function used only by another unused
+function is not listed, `unreachable()` finds those.
+
+## lang/c/clang.js
+
+The same index from a clang AST, so macros are expanded and types are
+resolved by the compiler. Slower, needs `clang` and the right `-I`/`-D`
+arguments, and fails on code clang cannot parse.
+
+| Function | Returns |
+|---|---|
+| `dump(file, { args = [], compiler = 'clang' })` | the AST object of one source (`clang -Xclang -ast-dump=json -fsyntax-only`). An AST printed by a failing compile is still returned; throws with the first stderr lines if clang printed none |
+| `index(ast, { ids, include })` | adds an AST to an index and returns it. `include(file)` limits which files' declarations and references count (default all). Same AST added twice or a header parsed in several sources does not duplicate records |
+| `scan(files, { args, compiler })` | dumps each `.c`/`.cc`/`.cpp`/`.cxx` file of `files` and builds one index. Only declarations in `files` (headers included) are indexed |
+| `types(ast, { include })` | `[{ kind, name, file, line, column, ... }]` for struct and union (`fields: [{ name, type }]`), enum (`values: [{ name }]`) and typedef (`type`) |
+
+```js
+import { scan } from 'lang/c/clang.js';
+import { unusedFunctions } from 'lang/c.js';
+
+const ids = scan(['lib/str.h', 'lib/str/str_len.c'], { args: ['-Ilib'] });
+unusedFunctions(ids);
+```
+
+Differences from the lexer index:
+
+- no `macro`, `field` or `label` records, and no references to type names or
+  struct members (clang expands macros and resolves types, the AST has no
+  token for either)
+- references are `DeclRefExpr`s of functions, file-scope data and enumerators
+- a source that includes system headers produces a very large AST: pass
+  `include` to `index()`, and run under a memory limit
+- `types()` gives no sizes or offsets, `findTypes()` of `lang/c.js` does
+
+## lang/c/split.js
+
+Mechanical conversion between one `N.c` plus `N.h` and a library of one
+function per file. Anything that needs a decision is reported, not guessed.
+
+| Function | What |
+|---|---|
+| `splitLib({ cSource, hSource, name, libDir })` | `{ files, warnings, notes, libc }`: `files` is a `Map` path to text for `libDir/N.h` and `libDir/N/<function>.c`, `libc` lists libc calls per file |
+| `followUps({ name, libDir, root, apply, cFile, hFile })` | the follow-up steps (CMakeLists entries, rewritten includes, `git rm`/`git add`) as text lines, carried out when `apply` is set |
+| `joinLib({ libDir, name })` | `{ header, c, warnings }`: the reverse, one `N.h` and one `N.c` |
+| `amalgamate({ libDir, name, guard })` | `{ text, warnings }`: the header, then `#ifdef N_IMPL` with the includes and all functions; `guard` replaces the include guard |
+
+## Command line
+
+`utilities/extract-c.js` is the user of all three modules. Options and
+examples: `utilities/extract-c.md`.
+
+## Tests
+
+`tests/unittests/test-extract-c.js` (scanners, index, graph, queries) and
+`tests/unittests/test-lang-c-clang.js` (clang backend, skipped without
+`clang`).
