@@ -41,15 +41,14 @@ under `doc/js/`, not as a new public API.
    Missing in `index()`: type-name references, struct field references, macros (clang expands them).
    Decide per item: port into `clang.js`, or leave in plot-cv. `clang-ast.js` becomes a shim only once nothing needs it.
 3. **IN PROGRESS: lift `utilities/extract-c.js` and `plot-cv/ast-shell.js`** (2026-12-23). Done: `extract-c.js` runs on
-   `lang/c.js`; `ast-shell.js` `GetFunctionSignatures` uses `clang.js functions()` and the REPL has `AstIndex`,
-   `UnusedFunctions`, `Unimplemented`, `Unreachable`, `Callers`, `Callees`, `Reachable`, `Dependencies` (plot-cv change
-   uncommitted). Not lifted, they work on AST nodes by clang id and have no name-based equivalent: `FindReferences`,
-   `FindUnusedStructs`, `FindMemberReferences`, `GetRedeclChain`, `GetStructTypedefs`, `GetTypedefMap` (needs `id` and
-   `node`, `types()` has neither), `ParseStructs` (parses probe output, not C). Decide: add id-based queries to `clang.js`
-   (references to an id, redeclaration chain, unused records) or leave them in `ast-shell.js`. `plot-cv/lib` is a
-   separate copy: `ast-shell.js` finds `lang/*` only through the module path, so a plot-cv user needs qjs-modules
-   installed (not yet: `/usr/local/lib/quickjs/lang` is missing until the next `make install`). In `extract-c.js` still
-   to lift: `callTree` and the `-i`/`-t` output shapers (`placed*`, `LOC_MODES`).
+   `lang/c.js`; `ast-shell.js` `GetFunctionSignatures`, `FindReferences`, `GetRedeclChain`, `FindUnusedStructs` and
+   `FindMemberReferences` are wrappers of `clang.js` (`functions`, `references`, `redeclarations`, `unusedTypes`,
+   `memberReferences`) and the REPL has `AstIndex`, `UnusedFunctions`, `Unimplemented`, `Unreachable`, `Callers`, `Callees`,
+   `Reachable`, `Dependencies` (plot-cv changes uncommitted). Not lifted: `GetStructTypedefs` (resolves a typedef name
+   through the AST ancestors) and `GetTypedefMap` (`types()` now has `id` and `node`, so a candidate), `ParseStructs`
+   (parses probe output, not C). `plot-cv/lib` is a separate copy: `ast-shell.js` finds `lang/*` only through the module
+   path, so a plot-cv user needs qjs-modules installed (not yet: `/usr/local/lib/quickjs/lang` is missing until the next
+   `make install`). In `extract-c.js` still to lift: `callTree` and the `-i`/`-t` output shapers (`placed*`, `LOC_MODES`).
 4. Install rules: `lib/lang/` and `lib/lang/c/` must reach the module path (CMakeLists.txt, as `lib/lexer/*.js` does).
 5. **DONE 2026-12-23 (uncommitted): `lib/lang/js.js`, `lib/lang/js/estree.js`, `lib/lang/graph.js`** (`doc/js/lang.md`,
    `test-lang-js.js`). The two JS backends agree on 331 of 338 compared files, the rest differ in a column (characters
@@ -61,6 +60,15 @@ under `doc/js/`, not as a new public API.
      `BUGS` has the `true`/`false` prefix bug
    - housekeeping owed (tool-registry, separate repo): `tools.yaml` entries for `extract-c.js -u`/`-y`, and the gotcha that
      names `extract-c-split.js` (now `lib/lang/c/split.js`)
+7. **IN PROGRESS (2026-12-23): `utilities/extract-c.js` as a TUI shell to explore a C project.** Decided: batch flags
+   stay, the shell is the default on a terminal with no mode flag (or `--shell`); discovery is the includes of the
+   start file, then a word index plus definition-shape test per name. Done, uncommitted: `lib/lang/c/project.js`
+   (`Project`: lazy parse, ids resolve on `get`, `callers`), `resetGraph`, browser keys `g` goto and `c` callers, raw
+   tty mode, tested on shish (20 of 987 files parsed at start). Open: views beyond the call browser (file tree, search
+   of names, struct layout, a `\`-less command line), back/forward history across goto, callers capped at 400 files and
+   resolve at 8 candidates (say so in the status), `#include <...>` and compile_commands include paths, a `--clang`
+   backend, the lexer-only definition test misses names defined by macros. Stage 6 (id-based clang queries,
+   `ast-shell.js` wrappers) is also uncommitted: `lib/lang/c/clang.js`, `test-lang-c-clang.js`, `doc/js/lang.md`, plot-cv.
 6. Done, uncommitted: `extract-c.js -u`/`-y` (+ tests, `utilities/extract-c.md`, ChangeLog). Open: `tool-registry`
    entries (`tools.yaml`, `PROPOSALS.md`) for the two flags.
 

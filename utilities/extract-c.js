@@ -4,13 +4,14 @@ import * as path from 'path';
 import { Pointer } from 'pointer';
 import * as std from 'std';
 import * as os from 'os';
-import { isatty, read, readdir, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
+import { isatty, read, readdir, SIGINT, signal, setTimeout, ttyGetWinSize, ttySetRaw } from 'os';
 import { getOpt, isMainModule } from 'util';
 import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions } from 'lang/c.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { Screen } from 'terminal/screen';
 import process from 'process';
 import { splitLib, joinLib, amalgamate, followUps } from 'lang/c/split.js';
+import { Project } from 'lang/c/project.js';
 
 const COMMENT = new Set(['singleLineComment', 'multiLineComment']);
 
@@ -774,7 +775,11 @@ function fileInfo(read, file) {
 const OPENABLE = new Set(['function', 'macro', 'struct', 'union', 'enum', 'class', 'typedef']);
 
 /** True if `name` is declared in `ids` as something the browser can open (function, macro, type). */
-const canOpen = (ids, name) => OPENABLE.has(ids.get(name)?.declaration?.kind) && !!ids.get(name).declaration.file;
+const canOpen = (ids, name) => {
+  const d = (ids.peek ? ids.peek(name) : ids.get(name))?.declaration;
+
+  return d ? OPENABLE.has(d.kind) && !!d.file : !!ids.likely?.(name);
+};
 
 /** The first and last source line of the body of declaration `d` named `name`, or null. */
 function bodyRange(info, name, d) {
@@ -810,11 +815,15 @@ function openFrame(b, name) {
 }
 
 /**
- * A call-graph browser state on `ids`, starting in `name`; null if `name` has no body in the scanned
- * files. Drive it with `browserEvent()`, draw it with `renderBrowser()`.
+ * makeBrowser: a call-graph browser state on ids, starting in name, null if name has no body in the
+ * scanned files. Drive it with browserEvent(), draw it with renderBrowser().
+ *
+ *   function  read           file name to lines, default the file system
+ *   function  extra.callersOf  name to the names of its callers, for the c key
+ *   function  extra.info     a short status text for the footer
  */
-export function makeBrowser(ids, name, read = readLines) {
-  const b = { ids, read, stack: [], status: '', layout: null, done: false };
+export function makeBrowser(ids, name, read = readLines, extra = {}) {
+  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
   const frame = openFrame(b, name);
   if(!frame) return null;
   b.stack.push(frame);
@@ -884,7 +893,27 @@ export function renderBrowser(b, cols, rows, color = true) {
       `referenced by: ${names.length ? names.slice(0, 6).join(', ') + (names.length > 6 ? ` (+${names.length - 6})` : '') : '-'}${elsewhere ? `  (+${elsewhere} outside functions)` : ''}`,
     ),
   );
-  out.push(b.status ? paint(COLOR.warn, b.status) : paint(COLOR.dim, 'click/Enter open · Tab/←→ next dependency · right-click/Backspace/Esc back · wheel/↑↓ scroll · q quit'));
+  out.push(b.status ? paint(COLOR.warn, b.status) : paint(COLOR.dim, 'click/Enter open · Tab/←→ next dependency · g goto · c callers · right-click/Backspace/Esc back · wheel/↑↓ scroll · q quit'));
+
+  const info = b.info();
+
+  if(info) out[2 + bodyH] += paint(COLOR.dim, '  ' + info);
+
+  if(b.list) {
+    const l = b.list;
+    const first = clamp(l.sel - (bodyH - 2), 0, Math.max(0, l.items.length - (bodyH - 1)));
+
+    sites.length = 0;
+    out[2] = paint(255, l.title);
+    for(let i = 0; i < bodyH - 1; i++) {
+      const item = l.items[first + i];
+      out[3 + i] = item === undefined ? '' : first + i == l.sel ? paint('mark', `▶ ${item}`) : `  ${item}`;
+    }
+  }
+
+  if(b.prompt) out[out.length - 1] = paint(255, 'goto: ') + b.prompt.text + paint(COLOR.dim, '▏');
+
+  for(const i of [out.length - 3, out.length - 1]) out[i] = clipAnsi(out[i], cols);
 
   return { lines: out, crumbs, sites, bodyH };
 }
@@ -912,6 +941,44 @@ function descend(b, index) {
   } else b.status = `${site.callee}: nothing to open (no body in the scanned files)`;
 }
 
+/* gotoName: opens name on top of the stack, resolving it through ids, or sets the status. */
+function gotoName(b, name) {
+  const next = name ? openFrame(b, name) : null;
+
+  if(next) {
+    b.stack.push(next);
+    b.status = '';
+  } else b.status = `${name || '?'}: no function, type or macro of that name`;
+}
+
+/* promptEvent: the keys of the goto prompt, text goes to b.prompt.text, enter opens it. */
+function promptEvent(b, ev) {
+  if(ev.type != 'key') return;
+
+  const p = b.prompt;
+
+  if(ev.key == 'esc' || ev.key == 'ctrl-c') b.prompt = null;
+  else if(ev.key == 'enter') {
+    b.prompt = null;
+    gotoName(b, p.text.trim());
+  } else if(ev.key == 'backspace') p.text = p.text.slice(0, -1);
+  else if([...ev.key].length == 1 && ev.key != ' ') p.text += ev.key;
+}
+
+/* listEvent: the keys of the callers list, up and down select, enter opens, esc closes. */
+function listEvent(b, ev) {
+  if(ev.type != 'key') return;
+
+  const l = b.list;
+
+  if(ev.key == 'down' || ev.key == 'j') l.sel = Math.min(l.items.length - 1, l.sel + 1);
+  else if(ev.key == 'up' || ev.key == 'k') l.sel = Math.max(0, l.sel - 1);
+  else if(ev.key == 'enter') {
+    b.list = null;
+    gotoName(b, l.items[l.sel]);
+  } else if(['esc', 'q', 'backspace', 'c', 'ctrl-c'].includes(ev.key)) b.list = null;
+}
+
 /**
  * Applies one input event (from `parseInput()`) to browser `b`, laid out as by `renderBrowser()` (`lay`).
  * Sets `b.done` when the user quits. Mouse: left click on a call site descends, on a breadcrumb jumps
@@ -920,8 +987,11 @@ function descend(b, index) {
 export function browserEvent(b, ev, lay) {
   const fr = b.stack.at(-1);
   const maxTop = Math.max(0, fr.lines.length - lay.bodyH);
-  const back = () => (b.stack.length > 1 ? b.stack.pop() : (b.done = true));
+  const back = () => b.stack.length > 1 && b.stack.pop();
   b.status = '';
+
+  if(b.prompt) return promptEvent(b, ev);
+  if(b.list) return listEvent(b, ev);
 
   if(ev.type == 'mouse') {
     if(!ev.press) return;
@@ -954,6 +1024,17 @@ export function browserEvent(b, ev, lay) {
     case 'l':
       descend(b, fr.sel);
       break;
+    case 'g':
+    case '/':
+      b.prompt = { text: '' };
+      break;
+    case 'c': {
+      const items = b.callersOf(fr.name);
+
+      if(items.length) b.list = { title: `callers of ${fr.name}`, items, sel: 0 };
+      else b.status = `${fr.name}: no callers in the scanned files`;
+      break;
+    }
     case 'tab':
     case 'right':
     case 'n':
@@ -1057,8 +1138,9 @@ export function parseInput(s) {
  *
  *   returns  true if the browser ran, false if `name` has no body in the scanned files
  */
-export function browse(ids, name) {
-  const b = makeBrowser(ids, name);
+export function browse(ids, name, extra = {}) {
+  const b = makeBrowser(ids, name, extra.read ?? readLines, extra);
+  const raw = extra.raw ?? false;
   if(!b) return false;
 
   const buf = new Uint8Array(256);
@@ -1069,6 +1151,7 @@ export function browse(ids, name) {
 
   /* alternate screen, hidden cursor, SGR mouse reports */
   out('\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1006h');
+  if(raw) ttySetRaw(0);
   try {
     while(!b.done) {
       let size = null;
@@ -1085,6 +1168,7 @@ export function browse(ids, name) {
       for(const ev of parseInput(String.fromCharCode(...buf.slice(0, n)))) browserEvent(b, ev, lay);
     }
   } finally {
+    if(raw) ttySetRaw(0, true);
     out('\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[?1049l');
   }
 
@@ -1811,8 +1895,44 @@ async function openRepl(vars) {
   signal(SIGINT, null);
 }
 
+/**
+ * shell: explores a C project in the call-graph browser, reading it as the user goes.
+ * arg is a directory or a source file (the one with main), symbol the first name to show,
+ * default main, else the first function of the start file.
+ */
+function shell(arg, symbol, include) {
+  const p = Project.from(arg, { include });
+  const rel = f => path.relative(p.root, f);
+  const firstIn = file => [...p.ids.values()].filter(e => e.declaration?.kind == 'function' && e.declaration.file == rel(file)).sort((a, b) => a.declaration.line - b.declaration.line)[0]?.name;
+  let name = symbol;
+
+  if(p.start) p.open(p.start);
+
+  if(!name) {
+    name = p.ids.get('main')?.declaration ? 'main' : p.start ? firstIn(p.start) : null;
+
+    if(!name) {
+      const c = p.files().find(f => f.endsWith('.c'));
+
+      if(c) {
+        p.scan(c);
+        name = firstIn(c);
+      }
+    }
+  }
+
+  const ok = name && browse(p.ids, name, { raw: true, read: f => readLines(path.join(p.root, f)), callersOf: n => [...new Set(p.callers(n).map(c => c.caller))], info: () => `${p.scanned.size} of ${p.list?.length ?? '?'} files parsed` });
+
+  if(!ok) {
+    console.log(`extract-c.js: ${arg}: ${name ? `${name}: no function, type or macro of that name` : 'no function found to start from, name one: extract-c.js DIR NAME'}`);
+    return 1;
+  }
+
+  return 0;
+}
+
 async function main(...args) {
-  let unusedFns, syncHeader, pattern, list, types, identifiers, fields, splitDir, libDir, joinDir, amalDir, guard, apply, libName, output, kinds, count, countExpr, deps, entries, prog, wantRepl;
+  let wantShell, unusedFns, syncHeader, pattern, list, types, identifiers, fields, splitDir, libDir, joinDir, amalDir, guard, apply, libName, output, kinds, count, countExpr, deps, entries, prog, wantRepl;
   const includes = [];
   const defaultPrep = () => (std.popen('command -v cpp >/dev/null 2>&1', 'r').close() == 0 ? 'cpp' : 'gcc -E');
   let locModes = ['line'];
@@ -1844,11 +1964,23 @@ async function main(...args) {
       name: [true, v => (libName = v)],
       apply: [false, () => (apply = true), 'A'],
       output: [true, v => (output = v), 'o'],
+      shell: [false, () => (wantShell = true)],
       help: [false, null, 'h'],
       '@': 'files',
     },
     args,
   );
+  const batch = [pattern, list, types, identifiers, fields, count, countExpr, deps, entries, prog, wantRepl, kinds, splitDir, libDir, joinDir, amalDir, apply, libName, guard, output, unusedFns, syncHeader].some(v => v !== undefined);
+
+  /* a project to explore: the shell, unless a mode option asks for a listing or an edit */
+  if(!params.help && params['@'].length && !batch && (wantShell || (isatty(0) && isatty(1)))) {
+    if(!isatty(0) || !isatty(1)) {
+      console.log('extract-c.js: --shell needs a terminal');
+      return 1;
+    }
+    return shell(params['@'][0], params['@'][1], includes);
+  }
+
   const files = expandPaths(params['@']);
 
   /* standard input: the file `-`, or no file at all when it is not a terminal */
@@ -1871,8 +2003,12 @@ async function main(...args) {
   }
 
   if(params.help || !files.length) {
-    console.log(`Usage: extract-c.js [-p REGEXP] [-l] [-t] [-i] [-f] [-c] [-C EXPR] [-d] [-m NAME[,NAME]] [-E] [-e PROG] [-I DIR] [-r] [-F KIND[,KIND]] [-L MODE] [-s DIR] [-o FILE] FILE|DIR...
+    console.log(`Usage: extract-c.js [--shell] DIR|FILE [NAME]      (on a terminal, with no mode option: explore the project)
+       extract-c.js [-p REGEXP] [-l] [-t] [-i] [-f] [-c] [-C EXPR] [-d] [-m NAME[,NAME]] [-E] [-e PROG] [-I DIR] [-r] [-F KIND[,KIND]] [-L MODE] [-s DIR] [-o FILE] FILE|DIR...
 
+  --shell               explore a project in the call-graph browser, parsing files as they are
+                        needed: DIR or FILE (the one with main), NAME to start in (default main).
+                        Keys: Enter open, Tab next dependency, g goto a name, c callers, q quit
   -p, --pattern REGEXP  only functions/types whose name matches (default: all)
   -l, --list            print "file:line:column: name" instead of the source / IR
   -t, --types           emit struct/union/class/enum/typedef/using as JSON IR

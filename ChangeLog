@@ -1,5 +1,36 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/lang/c/project.js: new, Project opens a directory or a source file
+	and parses files only as questions need them (the start file and its
+	includes, then the files that look like they define a name, then the
+	files that mention a name for callers).  ids resolves unknown names.
+	* lib/lang/graph.js (resetGraph): forget the cached call index after ids grew.
+	* utilities/extract-c.js: with a directory or file and no mode option
+	on a terminal, or with --shell, the call-graph browser is the shell,
+	over a Project.  New keys g (goto a name) and c (callers list), a
+	status of how many files are parsed, raw tty mode in browse(),
+	footer lines clipped to the width.
+	* tests/unittests/test-lang-c-project.js, test-extract-c.js: tests.
+
+2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/lang/c/clang.js (references, redeclarations, memberReferences,
+	unusedTypes): new, queries by clang id over one walk of the AST that
+	collects every use of an id (referencedDecl, previousDecl, decl,
+	referencedMemberDecl, typeAliasDeclId) and the words of every type
+	string.  types() records carry id and node.
+	* tests/unittests/test-lang-c-clang.js: tests for the four.
+	* doc/js/lang.md: the four, and the ast-shell users.
+	* plot-cv ast-shell.js (not in this repo): FindReferences,
+	GetRedeclChain, FindUnusedStructs and FindMemberReferences are
+	wrappers of them, 107 lines of AST id searching gone.  Results change:
+	FindReferences has no pointer or ownerPath and reports the node that
+	holds the id (DeclRefExpr, not its stub), FindUnusedStructs no longer
+	lists structs used as a type string, FindMemberReferences finds the
+	accesses and takes any struct, not only those in lib/*.h.
+
+2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/lang/c.js, lib/lang/c/clang.js, lib/lang/graph.js,
 	lib/lang/js.js, lib/lang/js/estree.js: comments rewritten to the
 	project rules (lowercase start, no backticks, fences or semicolons in

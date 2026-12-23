@@ -1,0 +1,119 @@
+import { assert, eq, tests } from '../../lib/tinytest.js';
+import { Project } from '../../lib/lang/c/project.js';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as std from 'std';
+
+const FILES = {
+  'CMakeLists.txt': '# root marker\n',
+  'src/main.c': '#include "util.h"\nint main(void) {\n  return helper(2) + other(1);\n}\n',
+  'src/util.h': 'int helper(int);\nint other(int);\n',
+  'src/util.c': '#include "util.h"\nint\nhelper(int x) {\n  return x + other(x);\n}\n',
+  'src/other.c': 'int other(int y) { return y; }\n',
+  'src/unrelated.c': 'int unrelated(void) { return 0; }\n',
+  'lib/deep/deep_fn.c': 'int deep_fn(void) { return 1; }\n',
+  'build/generated.c': 'int generated(void) { return 2; }\n',
+  'inc/types.h': '#define LIMIT 10\nstruct pt { int x; };\ntypedef struct pt pt_t;\n',
+  'src/uses_types.c': '#include "types.h"\nint f(pt_t* p) { return p->x + LIMIT; }\n',
+};
+
+function withProject(fn) {
+  const dir = fs.mkdtempSync((std.getenv('TMPDIR') ?? '/tmp') + '/lang-project-');
+
+  for(const [name, text] of Object.entries(FILES)) {
+    fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+    fs.writeFileSync(path.join(dir, name), text);
+  }
+
+  try {
+    return fn(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const names = (p, dir) => [...p.scanned].map(f => path.relative(dir, f)).sort();
+
+tests({
+  'from() finds the root above a source file and reads nothing'() {
+    withProject(dir => {
+      const p = Project.from(path.join(dir, 'src/main.c'));
+      eq(p.root, dir);
+      eq(p.start, path.join(dir, 'src/main.c'));
+      eq(p.scanned.size, 0);
+      eq(p.stats().files, null);
+    });
+  },
+  'open() parses the file and its local includes only'() {
+    withProject(dir => {
+      const p = Project.from(path.join(dir, 'src/main.c'));
+      p.open(p.start);
+      eq(names(p, dir).join(), 'src/main.c,src/util.h');
+      eq(p.ids.get('main').declaration.kind, 'function');
+    });
+  },
+  'a name is resolved by parsing the file that defines it'() {
+    withProject(dir => {
+      const p = Project.from(path.join(dir, 'src/main.c'));
+      p.open(p.start);
+      eq(p.ids.get('helper').declaration.file, 'src/util.c');
+      eq(p.ids.get('other').declaration.file, 'src/other.c');
+      eq(names(p, dir).join(), 'src/main.c,src/other.c,src/util.c,src/util.h');
+    });
+  },
+  'a file named after the function is tried first'() {
+    withProject(dir => {
+      const p = Project.from(dir);
+      eq(p.ids.get('deep_fn').declaration.file, 'lib/deep/deep_fn.c');
+      eq(p.scanned.size, 1);
+    });
+  },
+  'types and macros are found by their shape'() {
+    withProject(dir => {
+      const p = Project.from(dir);
+      eq(p.ids.get('LIMIT').declaration.kind, 'macro');
+      eq(p.ids.get('pt').declaration.kind, 'struct');
+      eq(p.ids.get('pt_t').declaration.kind, 'typedef');
+      assert(!names(p, dir).includes('src/unrelated.c'));
+    });
+  },
+  'an unknown name is asked once and ignored build directories stay unread'() {
+    withProject(dir => {
+      const p = Project.from(dir);
+      eq(p.ids.get('nothing_like_this'), undefined);
+      eq(p.ids.get('nothing_like_this'), undefined);
+      eq(p.ids.get('generated'), undefined);
+      assert(!p.files().some(f => f.includes('/build/')));
+    });
+  },
+  'callers() parses the files that mention the name'() {
+    withProject(dir => {
+      const p = Project.from(path.join(dir, 'src/main.c'));
+      p.open(p.start);
+      eq(
+        p
+          .callers('other')
+          .map(c => c.caller)
+          .sort()
+          .join(),
+        'helper,main',
+      );
+      assert(!names(p, dir).includes('src/unrelated.c'));
+    });
+  },
+  'the call graph sees files scanned later'() {
+    withProject(dir => {
+      const p = Project.from(path.join(dir, 'src/main.c'));
+      p.open(p.start);
+      eq(p.callers('main').length, 0);
+      p.ids.get('helper');
+      eq(
+        p
+          .callers('helper')
+          .map(c => c.caller)
+          .join(),
+        'main',
+      );
+    });
+  },
+});

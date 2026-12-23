@@ -363,6 +363,67 @@ tests({
     click(1, 1);
     eq(b.stack.map(f => f.name).join(), 'main');
   },
+  'g opens a prompt, a name and enter open it, esc cancels'() {
+    const b = makeBrowser(cgIds(), 'main', cgRead);
+    const key = k => browserEvent(b, { type: 'key', key: k }, renderBrowser(b, 70, 12, false));
+
+    key('g');
+    for(const c of 'mid') key(c);
+    assert(renderBrowser(b, 70, 12, false).lines.at(-1).includes('goto: mid'));
+    key('backspace');
+    key('d');
+    key('enter');
+    eq(b.stack.map(f => f.name).join(), 'main,mid');
+    eq(b.prompt, null);
+
+    key('/');
+    for(const c of 'nothing') key(c);
+    key('enter');
+    assert(b.status.includes('nothing'));
+    eq(b.stack.length, 2);
+
+    key('g');
+    key('x');
+    key('esc');
+    eq(b.prompt, null);
+    eq(b.done, false);
+  },
+  'back keys and right-click at the root frame do not quit, q does'() {
+    const b = makeBrowser(cgIds(), 'main', cgRead);
+    const lay = () => renderBrowser(b, 70, 12, false);
+
+    for(const k of ['backspace', 'esc', 'h', 'u']) browserEvent(b, { type: 'key', key: k }, lay());
+    browserEvent(b, { type: 'mouse', button: 'right', x: 5, y: 5, press: true }, lay());
+    eq(b.done, false);
+    eq(b.stack.length, 1);
+    browserEvent(b, { type: 'key', key: 'q' }, lay());
+    assert(b.done);
+  },
+  'c lists the callers, up and enter open one, a name without callers says so'() {
+    const b = makeBrowser(cgIds(), 'leaf', cgRead);
+    const key = k => browserEvent(b, { type: 'key', key: k }, renderBrowser(b, 70, 12, false));
+
+    key('c');
+    eq(b.list.items.join(), 'mid');
+    assert(renderBrowser(b, 70, 12, false).lines.some(l => l.includes('▶ mid')));
+    key('enter');
+    eq(b.stack.map(f => f.name).join(), 'leaf,mid');
+
+    const m = makeBrowser(cgIds(), 'main', cgRead);
+    browserEvent(m, { type: 'key', key: 'c' }, renderBrowser(m, 70, 12, false));
+    assert(m.status.includes('no callers'));
+    eq(m.list, null);
+  },
+  'a browser asks callersOf and shows info when it is given them'() {
+    const b = makeBrowser(cgIds(), 'mid', cgRead, { callersOf: n => ['x_' + n, 'y_' + n], info: () => '3 of 9 files parsed' });
+    const key = k => browserEvent(b, { type: 'key', key: k }, renderBrowser(b, 90, 12, false));
+
+    assert(renderBrowser(b, 90, 12, false).lines.some(l => l.includes('3 of 9 files parsed')));
+    key('c');
+    key('down');
+    eq(b.list.items.join(), 'x_mid,y_mid');
+    eq(b.list.sel, 1);
+  },
   'a click beside a call site does nothing; keys select, descend and quit'() {
     const b = makeBrowser(cgIds(), 'mid', cgRead);
     const lay = () => renderBrowser(b, 60, 12, false);
