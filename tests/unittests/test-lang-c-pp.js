@@ -144,6 +144,13 @@ tests({
     const m = parseDefines('# set\nHAVE_X\n\nLEVEL=2\n-D FEATURE=on\n-DOTHER\n  SPACED = 1 \n-U HAVE_X\nA=b=c\nbad line\n');
     eq([...m].map(([n, v]) => `${n}:${v}`).join(), 'LEVEL:2,FEATURE:on,OTHER:1,A:b=c');
   },
+  'parseDefines reads the output of cc -dM -E: #define lines, function-like macros, #undef'() {
+    const m = parseDefines('#define __GNUC__ 12\n#define __VERSION__ "12.2.0"\n#define __linux__ 1\n#define __has_x(a) 1\n#define EMPTY \n#define GONE 1\n#undef GONE\nF()\n');
+    eq([...m].map(([n, v]) => `${n}:${v}`).join('|'), '__GNUC__:12|__VERSION__:"12.2.0"|__linux__:1|__has_x:null|EMPTY:|F:null');
+    eq(evalCondition('defined(__linux__) && __GNUC__ >= 4', m), true);
+    eq(evalCondition('__has_x(1)', m), null);
+    eq(formatDefines(new Map([['F', null], ['A', '2']])), '# defines for extract-c.js --shell\nA=2\nF()\n');
+  },
   'formatDefines writes sorted lines and round-trips'() {
     const m = new Map([['ZED', '1'], ['LEVEL', '2'], ['A', 'x=y']]);
     const text = formatDefines(m);

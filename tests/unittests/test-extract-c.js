@@ -599,6 +599,60 @@ tests({
     key('esc');
     eq(b.defs.file, null);
   },
+  'p adds the macros a compiler predefines under the user set, and they stay out of saved files'() {
+    const src = '#ifdef __linux__\nstatic int os(void) {\n  return 1;\n}\n#endif\nint main(void) {\n  return os();\n}\n';
+    const disk = new Map();
+    const base = new Map();
+    const io = {
+      read: f => disk.get(f) ?? null,
+      write: (f, t) => disk.set(f, t),
+      compiler: cc => {
+        if(cc != 'gcc') return null;
+        const m = new Map([['__linux__', '1'], ['__GNUC__', '12']]);
+        for(const [n, v] of m) base.set(n, v);
+        return m;
+      },
+    };
+    const b = makeBrowser(findIdentifiers(src, 'cc.c'), 'os', () => src.split('\n'), { defines: new Map([['MINE', '5']]), io, base, configs: () => [] });
+    const lay = () => renderBrowser(b, 140, 14, false);
+    const key = k => browserEvent(b, { type: 'key', key: k }, lay());
+    const type = text => [...text].forEach(key);
+
+    eq(b.stack[0].inactive, true);
+    key('d');
+    key('w');
+    key('p');
+    assert(lay().lines.some(l => l.includes('compiler cc')));
+    key('backspace');
+    key('backspace');
+    type('clang');
+    key('enter');
+    assert(b.status.includes('no predefined macros'));
+    eq(b.stack[0].inactive, true);
+
+    key('p');
+    for(let i = 0; i < 'cc'.length; i++) key('backspace');
+    type('gcc');
+    key('enter');
+    assert(b.status.includes('added 2 predefined macros of gcc'));
+    eq(b.stack[0].inactive, false);
+    eq(b.defines.get('MINE'), '5');
+    eq(b.ccName, 'gcc');
+
+    key('s');
+    for(let i = 0; i < b.defsFile.length; i++) key('backspace');
+    type('s.txt');
+    key('enter');
+    eq(disk.get('s.txt'), '# defines for extract-c.js --shell\nMINE=5\n');
+
+    disk.set('l.txt', 'OTHER=1\n');
+    key('l');
+    for(let i = 0; i < 's.txt'.length; i++) key('backspace');
+    type('l.txt');
+    key('enter');
+    eq([...b.defines].map(([n]) => n).join(), '__linux__,__GNUC__,OTHER');
+    eq(b.stack[0].inactive, false);
+  },
   'editing a define re-dims the open frames and the outline'() {
     const src = '#ifdef WIN\nstatic int os(void) {\n  return 1;\n}\n#endif\nint main(void) {\n  return os();\n}\n';
     const b = makeBrowser(findIdentifiers(src, 'o3.c'), 'os', () => src.split('\n'), { defines: new Map([['WIN', '1']]), configs: () => [{ name: 'WIN', uses: 1, files: 1, defined: 0 }] });

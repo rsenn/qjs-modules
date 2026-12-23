@@ -25,6 +25,11 @@
 	* lib/lang/c/project.js (configs): the macros the project's conditions
 	test, with use count, file count and number of #define lines, by a
 	text pass over the project.
+	* lib/lang/c.js (parseDefines): reads #define and #undef lines, so the
+	output of cc -dM -E is a define set; function-like macros are null.
+	* utilities/extract-c.js: --compiler CC and p in the defines pane load
+	the macros a compiler predefines as a base layer, kept out of saved
+	files and of the -D line printed at the end.
 	* lib/lang/c.js (findFunctions, bodyEnd): a body ends at its matching
 	brace instead of the next } in column 1, counting only the first branch
 	of an #if, so one-line functions no longer run into the next one and

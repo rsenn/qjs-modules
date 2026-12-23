@@ -330,9 +330,15 @@ without a `-D`. The index is not filtered, both branches still count as used.
 switches that have to come from the build (`HAVE_CONFIG_H`, `ENABLE_TRACE`); `f` shows all of them. With the pane
 focused (`w`): arrows move, Space defines a macro as 1 or undefines it, Enter or `e` edits its value (Enter commits,
 Esc cancels), `f` filters, `/` searches (a live, case-insensitive substring filter of the names, Enter keeps it, Esc clears it, a second Esc
-returns), clicking a row toggles it. Every change re-dims the code at once. `s` saves the macros to a file and `l` loads one (a filename prompt, Enter commits, Esc cancels; loading replaces the
+returns), clicking a row toggles it. Every change re-dims the code at once. `--compiler CC` starts from the macros the compiler predefines (`echo | CC -dM -E -`, what `dump-compiler-defines.sh CC`
+prints), so `__linux__`, `__GNUC__`, `__SIZEOF_POINTER__` and the rest are known: `--compiler gcc`, `--compiler clang`,
+`--compiler "tcc"` (tcc has no `__GNUC__`, so its branches go dim). `p` in the defines pane adds them to a running
+session (a compiler prompt, your own macros win), and `-D`, a loaded file and your edits always sit on top. The compiler
+layer is left out of saved files and of the `-D` line printed at the end.
+
+`s` saves the macros to a file and `l` loads one (a filename prompt, Enter commits, Esc cancels; loading replaces the
 current set). A define-set file has one `NAME` or `NAME=VALUE` per line, `#` comments, and also reads compiler-style
-`-D NAME=VALUE` and `-U NAME` lines. `--defines FILE` loads one at startup, else `.extract-c.defines` in the project
+`-D NAME=VALUE` and `-U NAME` lines, and the `#define` lines of `cc -dM -E` output as they are. `--defines FILE` loads one at startup, else `.extract-c.defines` in the project
 root is loaded if it exists (the default of `s` and `l` too); `-D` and `-U` apply on top, in order. When the shell
 ends it prints the resulting `-D NAME[=VALUE]` arguments if they differ from the start.
 

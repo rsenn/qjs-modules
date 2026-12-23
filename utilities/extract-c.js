@@ -853,10 +853,11 @@ function openFrame(b, name) {
  *   Map       extra.defines  macros -D/-U give, switches off the inactive #if lines
  *   function  extra.configs  the macros the conditions test, for the d pane
  *   function  extra.include  name, system, from to { file, text }, so a header's #defines count
- *   object    extra.io       { read(file) -> text|null, write(file, text) } and extra.defsFile, for s and l
+ *   object    extra.io       { read(file) -> text|null, write(file, text), compiler(cc) -> Map|null }, for s l p
+ *   Map       extra.base     macros of the compiler layer, kept out of saved files
  */
 export function makeBrowser(ids, name, read = readLines, extra = {}) {
-  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, io: extra.io ?? null, defsFile: extra.defsFile ?? 'defines.txt', defs: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
+  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, io: extra.io ?? null, base: extra.base ?? new Map(), ccName: extra.compiler ?? 'cc', defsFile: extra.defsFile ?? 'defines.txt', defs: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
   const frame = openFrame(b, name);
   if(!frame) return null;
   b.stack.push(frame);
@@ -922,7 +923,7 @@ function defsLines(b, w, h, paint) {
   }
 
   if(d.edit) lines.push(paint(255, clipAnsi(`${d.items[d.sel]?.name ?? ''} = ${d.edit.text}`, w - 1)) + paint(COLOR.dim, '▏'));
-  else if(d.file) lines.push(paint(255, d.file.mode + ' ' + d.file.text.slice(-Math.max(1, w - 7))) + paint(COLOR.dim, '▏'));
+  else if(d.file) lines.push(paint(255, d.file.mode + ' ' + d.file.text.slice(-Math.max(1, w - 10))) + paint(COLOR.dim, '▏'));
   else if(d.search) lines.push(paint(255, clipAnsi(`/${d.query}`, w - 1)) + paint(COLOR.dim, '▏'));
 
   return lines;
@@ -1189,21 +1190,39 @@ function defsFileIO(b, mode, file) {
   if(!file) return;
 
   try {
-    if(mode == 'save') {
-      b.io.write(file, formatDefines(b.defines ?? new Map()));
-      b.status = `saved ${b.defines?.size ?? 0} defines to ${file}`;
-    } else {
-      const text = b.io.read(file);
-      if(text === null) throw new Error('cannot read');
+    if(mode == 'compiler') {
+      const m = b.io.compiler(file);
+      if(!m) throw new Error('no predefined macros');
 
-      b.defines = parseDefines(text);
+      b.defines ??= new Map();
+      for(const [n, v] of m) if(!b.defines.has(n)) b.defines.set(n, v);
+      b.ccName = file;
       b.defVer++;
       b.inactiveCache.clear();
       for(const f of b.stack) {
         f.off = inactiveRanges(b, f.file);
         f.inactive = inRanges(f.off, f.declLine);
       }
-      b.status = `loaded ${b.defines.size} defines from ${file}`;
+      b.status = `added ${m.size} predefined macros of ${file}`;
+      return;
+    }
+
+    if(mode == 'save') {
+      const own = new Map([...(b.defines ?? [])].filter(([n, v]) => b.base.get(n) !== v));
+      b.io.write(file, formatDefines(own));
+      b.status = `saved ${own.size} defines to ${file}`;
+    } else {
+      const text = b.io.read(file);
+      if(text === null) throw new Error('cannot read');
+
+      b.defines = new Map([...b.base, ...parseDefines(text)]);
+      b.defVer++;
+      b.inactiveCache.clear();
+      for(const f of b.stack) {
+        f.off = inactiveRanges(b, f.file);
+        f.inactive = inRanges(f.off, f.declLine);
+      }
+      b.status = `loaded ${b.defines.size - b.base.size} defines from ${file}`;
     }
     b.defsFile = file;
   } catch(e) {
@@ -1293,7 +1312,8 @@ function defsEvent(b, ev, lay) {
       break;
     case 's':
     case 'l':
-      if(b.io) d.file = { mode: ev.key == 's' ? 'save' : 'load', text: b.defsFile };
+    case 'p':
+      if(b.io) d.file = { mode: ev.key == 's' ? 'save' : ev.key == 'l' ? 'load' : 'compiler', text: ev.key == 'p' ? b.ccName : b.defsFile };
       else b.status = 'no file access in this browser';
       break;
     case 'esc':
@@ -2328,19 +2348,46 @@ async function openRepl(vars) {
 }
 
 /**
+ * compilerDefines: the macros a compiler predefines, as dump-compiler-defines.sh gets them: the
+ * output of echo | CC -dM -E - read as a define set. Null if CC fails or defines nothing.
+ */
+function compilerDefines(cc) {
+  const f = std.popen(`echo | ${cc} -dM -E - 2>/dev/null`, 'r');
+  const text = f.readAsString();
+  const code = f.close();
+  const defines = code == 0 ? parseDefines(text) : null;
+
+  return defines?.size ? defines : null;
+}
+
+/* ownDefines: the macros of defines the compiler layer base does not already give. */
+const ownDefines = (defines, base) => new Map([...defines].filter(([n, v]) => base.get(n) !== v));
+
+/**
  * shell: explores a C project in the call-graph browser, reading it as the user goes.
  * arg is a directory or a source file (the one with main), symbol the first name to show,
  * default main, else the first function of the start file.
  */
-function shell(arg, symbol, include, ops, defsFile) {
+function shell(arg, symbol, include, ops, defsFile, compiler) {
   const p = Project.from(arg, { include });
   const stdFile = path.join(p.root, '.extract-c.defines');
   const loadFile = defsFile ?? (fs.existsSync(stdFile) ? stdFile : null);
+  const base = new Map();
   let defines = null;
+
+  if(compiler) {
+    const cc = compilerDefines(compiler);
+    if(!cc) {
+      console.log(`extract-c.js: ${compiler}: no predefined macros (is it a compiler? tried: echo | ${compiler} -dM -E -)`);
+      return 1;
+    }
+    for(const [n, v] of cc) base.set(n, v);
+    defines = new Map(base);
+  }
 
   if(loadFile) {
     try {
-      defines = parseDefines(fs.readFileSync(loadFile, 'utf8'));
+      defines = new Map([...(defines ?? []), ...parseDefines(fs.readFileSync(loadFile, 'utf8'))]);
     } catch(e) {
       console.log(`extract-c.js: ${loadFile}: cannot read`);
       return 1;
@@ -2376,6 +2423,8 @@ function shell(arg, symbol, include, ops, defsFile) {
     raw: true,
     defines,
     defsFile: loadFile ?? stdFile,
+    base,
+    compiler: compiler ?? 'cc',
     io: {
       read: f => {
         try {
@@ -2385,6 +2434,11 @@ function shell(arg, symbol, include, ops, defsFile) {
         }
       },
       write: (f, text) => fs.writeFileSync(f, text),
+      compiler: cc => {
+        const m = compilerDefines(cc);
+        if(m) for(const [n, v] of m) base.set(n, v);
+        return m;
+      },
     },
     configs: () => p.configs(),
     include: (name, system, from) => {
@@ -2396,9 +2450,11 @@ function shell(arg, symbol, include, ops, defsFile) {
     callersOf: n => [...new Set(p.callers(n).map(c => c.caller))],
     info: () => `${p.scanned.size} of ${p.list?.length ?? '?'} files parsed`,
   };
+  const args = d => [...ownDefines(d, base)].map(([n, v]) => (v == '1' ? `-D ${n}` : `-D ${n}=${v}`)).join(' ');
+  const start = args(defines ?? new Map());
   const ok = name && browse(p.ids, name, extra);
 
-  if(ok && extra.result && (!defines || [...extra.result].join() != [...defines].join())) console.log(`extract-c.js: defines: ${[...extra.result].map(([n, v]) => (v == '1' ? `-D ${n}` : `-D ${n}=${v}`)).join(' ') || '(none)'}`);
+  if(ok && extra.result && args(extra.result) != start) console.log(`extract-c.js: defines: ${args(extra.result) || '(none)'}`);
 
   if(!ok) {
     console.log(`extract-c.js: ${arg}: ${name ? `${name}: no function, type or macro of that name` : 'no function found to start from, name one: extract-c.js DIR NAME'}`);
@@ -2412,7 +2468,7 @@ async function main(...args) {
   let wantShell, unusedFns, syncHeader, pattern, list, types, identifiers, fields, splitDir, libDir, joinDir, amalDir, guard, apply, libName, output, kinds, count, countExpr, deps, entries, prog, wantRepl;
   const includes = [];
   const defOps = [];
-  let defsFile;
+  let defsFile, compiler;
   const defaultPrep = () => (std.popen('command -v cpp >/dev/null 2>&1', 'r').close() == 0 ? 'cpp' : 'gcc -E');
   let locModes = ['line'];
 
@@ -2439,6 +2495,7 @@ async function main(...args) {
       ],
       undefine: [true, v => defOps.push(['U', v]), 'U'],
       defines: [true, v => (defsFile = v)],
+      compiler: [true, v => (compiler = v)],
       preprocessor: [true, v => (prog = v), 'e'],
       repl: [false, () => (wantRepl = true), 'r'],
       filter: [true, v => (kinds = v.split(',')), 'F'],
@@ -2467,7 +2524,7 @@ async function main(...args) {
       console.log('extract-c.js: --shell needs a terminal');
       return 1;
     }
-    return shell(params['@'][0], params['@'][1], includes, defOps, defsFile);
+    return shell(params['@'][0], params['@'][1], includes, defOps, defsFile, compiler);
   }
 
   const files = expandPaths(params['@']);
@@ -2530,6 +2587,7 @@ async function main(...args) {
   -e, --preprocessor PROG
                         like -E with this command, e.g. -e 'gcc -E -Iinclude'
                         (the file name is appended)
+  --compiler CC         with --shell: start from the macros CC predefines (echo | CC -dM -E -), e.g. gcc, clang
   --defines FILE        with --shell: load a define set (one NAME or NAME=VALUE per line, # comments); without
                         it .extract-c.defines in the project root is loaded if it exists
   -D, --define NAME[=VALUE]  with --shell: NAME is defined (default 1), #if branches it switches
