@@ -317,6 +317,12 @@ by a text scan and only the files that look like they define it are parsed. The 
 | Backspace, Esc, right-click | back one level (nothing at the first frame) |
 | `q` | quit |
 
+`-D NAME[=VALUE]` and `-U NAME` (repeatable) tell the shell which macros are defined: the lines of every `#if`
+branch they switch off are drawn dim, a declaration in one gets `inactive` in the header, and the outline dims it. The
+file's own `#define` and `#undef` lines are followed in order. A name that some project file defines but `-D` does not
+mention is unknown, not 0, so its branches stay active. With no `-D` or `-U` nothing is dimmed. The index is not
+filtered, both branches still count as used.
+
 The outline needs 70 columns. Clicking a row opens it, the wheel scrolls it.
 
 Preprocessor lines are indexed too: every `#define` of a name in every `#if` branch is kept (the header shows

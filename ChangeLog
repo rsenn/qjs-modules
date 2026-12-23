@@ -18,6 +18,12 @@
 	a macro is kept with its dependencies.  Both branches stay scanned, so
 	a use in one counts.
 	* tests/unittests/test-lang-c-pp.js: tests.
+	* lib/lang/c.js (evalCondition, inactiveLines): #if expressions are
+	evaluated against a set of defined macros, three-valued (unknown for a
+	macro call, __has_include or a name defined elsewhere), and the lines of
+	the inactive branches are listed.  The index itself is not filtered.
+	* utilities/extract-c.js: -D NAME[=VALUE] and -U NAME with --shell dim
+	the inactive lines, mark the declaration and dim it in the outline.
 	* utilities/extract-c.js: the browser header shows the condition and the
 	number of definitions, o toggles an outline pane (the declarations of
 	the file, w focuses it, click and wheel work), doc in extract-c.md.

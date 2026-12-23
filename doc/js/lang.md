@@ -53,6 +53,8 @@ text. No `std`, `os` or terminal.
 | `findTypes(source, file)` | struct, union, class, enum, typedef and `using` records, fields with LP64 `offset` and `size` |
 | `findDefines(source, file)` | `#define` constants and macros |
 | `findDirectives(source, file)` | every `#` line: `{ directive, text, line, ..., cond? }`, `cond` the `#if` conditions the line sits under |
+| `evalCondition(expr, defines, maybe)` | truth of a `#if` expression (`defined`, `! ~ - * / % + - << >> < <= > >= == != & ^ \| && \|\| ?:`, integers, macro values) as `true`, `false` or `null` when it cannot be known (macro call, `__has_include`, a name `maybe` says may be defined elsewhere) |
+| `inactiveLines(source, file, defines, maybe)` | `[{ from, to }]` the lines switched off by the conditionals, following the file's own `#define`/`#undef`; an unknown branch counts as active |
 | `macros(ids)` | Map name to `{ kind, definitions, undefs, dependencies }`, over every definition in every branch; a position in an index carries `cond` and a macro entry has `macro` (one record per `#define` and `#undef`) |
 | `findIdentifiers(source, file, ids?, pre?)` | adds one source to the index `ids` (a new `Map` by default) and returns it. `pre` is the preprocessed text: `#define`s are still read from `source`, everything else from `pre` |
 | `classifyStatement(s)` | `function`, `prototype`, `typedef`, `data`, `type` or `other` for one statement (text or tokens) |

@@ -6,7 +6,7 @@ import * as std from 'std';
 import * as os from 'os';
 import { isatty, read, readdir, SIGINT, signal, setTimeout, ttyGetWinSize, ttySetRaw } from 'os';
 import { getOpt, isMainModule } from 'util';
-import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions } from 'lang/c.js';
+import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines } from 'lang/c.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { Screen } from 'terminal/screen';
 import process from 'process';
@@ -796,6 +796,27 @@ function bodyRange(info, name, d) {
   return { from: t?.line ?? d.line, to: t?.endLine ?? t?.line ?? d.line };
 }
 
+/* inactiveRanges: the line ranges of file switched off by the -D/-U macros, [] without any. */
+function inactiveRanges(b, file) {
+  if(!b.defines) return [];
+
+  if(!b.inactiveCache.has(file)) {
+    const info = fileInfo(b.read, file);
+    const maybe = n => !!(b.ids.peek ? b.ids.peek(n) : b.ids.get(n))?.macro?.length;
+    let ranges = [];
+
+    try {
+      if(info) ranges = inactiveLines(info.lines.join('\n'), file, b.defines, maybe);
+    } catch(e) {}
+
+    b.inactiveCache.set(file, ranges);
+  }
+
+  return b.inactiveCache.get(file);
+}
+
+const inRanges = (ranges, line) => ranges.some(r => line >= r.from && line <= r.to);
+
 /**
  * The browser's view of one declaration (function, macro, struct/union/enum/typedef): its source
  * lines and every dependency used inside them; `open` marks those that can be descended into.
@@ -815,8 +836,9 @@ function openFrame(b, name) {
   const e = b.ids.peek ? b.ids.peek(name) : b.ids.get(name);
   const defs = (e?.macro ?? []).filter(m => !m.undef).length;
   const cond = d.cond?.join(' && ');
+  const off = inactiveRanges(b, d.file);
 
-  return { name, kind: d.kind, file: d.file, from, to, lines, sites, cond, defs, top: 0, sel: sites.findIndex(s => s.open) };
+  return { name, kind: d.kind, file: d.file, from, to, lines, sites, cond, defs, off, inactive: inRanges(off, d.line), top: 0, sel: sites.findIndex(s => s.open) };
 }
 
 /**
@@ -827,9 +849,10 @@ function openFrame(b, name) {
  *   function  extra.callersOf  name to the names of its callers, for the c key
  *   function  extra.info     a short status text for the footer
  *   function  extra.complete prefix to matching names, for the g prompt
+ *   Map       extra.defines  macros -D/-U give, switches off the inactive #if lines
  */
 export function makeBrowser(ids, name, read = readLines, extra = {}) {
-  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
+  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
   const frame = openFrame(b, name);
   if(!frame) return null;
   b.stack.push(frame);
@@ -862,6 +885,8 @@ function syncOutline(b, fr) {
   o.file = fr.file;
   o.n = b.ids.size;
   o.items = outlineItems(b.ids, fr.file);
+  const off = inactiveRanges(b, fr.file);
+  for(const x of o.items) x.off = inRanges(off, x.line);
   o.sel = Math.max(0, o.items.findIndex(x => x.name == fr.name));
   o.top = 0;
 }
@@ -889,7 +914,7 @@ function outlineLines(b, fr, w, h, paint) {
     const label = clipAnsi(`${KIND_GLYPH[x.kind]} ${x.name}`, Math.max(1, w - num.length - 1));
     const text = label + ' '.repeat(Math.max(1, w - label.length - num.length)) + num;
     const here = x.name == fr.name;
-    lines.push(o.top + i == o.sel ? paint('mark', text) : here ? paint(255, text) : paint(COLOR.kind[x.kind] ?? COLOR.dim, text));
+    lines.push(o.top + i == o.sel ? paint('mark', text) : x.off ? paint(COLOR.dim, text) : here ? paint(255, text) : paint(COLOR.kind[x.kind] ?? COLOR.dim, text));
   }
 
   return lines;
@@ -931,7 +956,7 @@ export function renderBrowser(b, cols, rows, color = true) {
 
   const nopen = fr.sites.filter(s => s.open).length;
   out.push(
-    `${paint(COLOR.kind[fr.kind] ?? COLOR.dim, '■ ' + fr.kind)} ${paint(255, fr.name)}  ${where({ file: fr.file, line: fr.from, column: 1 }, { paint })}${paint(COLOR.dim, `–${fr.to}  ${fr.sites.length} dependenc${fr.sites.length == 1 ? 'y' : 'ies'}, ${nopen} to open`)}${fr.defs > 1 ? paint(COLOR.warn, `  ${fr.defs} definitions`) : ''}${fr.cond ? paint(COLOR.dim, `  if ${fr.cond}`) : ''}`,
+    `${paint(COLOR.kind[fr.kind] ?? COLOR.dim, '■ ' + fr.kind)} ${paint(255, fr.name)}  ${where({ file: fr.file, line: fr.from, column: 1 }, { paint })}${paint(COLOR.dim, `–${fr.to}  ${fr.sites.length} dependenc${fr.sites.length == 1 ? 'y' : 'ies'}, ${nopen} to open`)}${fr.defs > 1 ? paint(COLOR.warn, `  ${fr.defs} definitions`) : ''}${fr.cond ? paint(COLOR.dim, `  if ${fr.cond}`) : ''}${fr.inactive ? paint(COLOR.warn, '  inactive') : ''}`,
   );
 
   /* body */
@@ -946,6 +971,7 @@ export function renderBrowser(b, cols, rows, color = true) {
     sites.push({ y: 3 + li, x0, x1: x0 + s.callee.length - 1, index: i, open: s.open });
   }
   const rendered = highlightC(win.join('\n'), marks, paint, Math.max(10, cols - gw - 4));
+  for(let i = 0; i < win.length; i++) if(inRanges(fr.off, fr.from + fr.top + i)) rendered[i] = paint(COLOR.dim, clipAnsi(win[i], Math.max(10, cols - gw - 4)));
   for(let i = 0; i < bodyH; i++)
     out.push(i < win.length ? `${paint(COLOR.dim, String(fr.from + fr.top + i).padStart(gw))} ${paint(COLOR.gutter, '│')} ${rendered[i] ?? ''}` : paint(COLOR.gutter, '~'));
 
@@ -2069,7 +2095,7 @@ async function openRepl(vars) {
  * arg is a directory or a source file (the one with main), symbol the first name to show,
  * default main, else the first function of the start file.
  */
-function shell(arg, symbol, include) {
+function shell(arg, symbol, include, defines) {
   const p = Project.from(arg, { include });
   const rel = f => path.relative(p.root, f);
   const firstIn = file => [...p.ids.values()].filter(e => e.declaration?.kind == 'function' && e.declaration.file == rel(file)).sort((a, b) => a.declaration.line - b.declaration.line)[0]?.name;
@@ -2090,7 +2116,7 @@ function shell(arg, symbol, include) {
     }
   }
 
-  const ok = name && browse(p.ids, name, { raw: true, read: f => readLines(path.join(p.root, f)), complete: n => p.complete(n), callersOf: n => [...new Set(p.callers(n).map(c => c.caller))], info: () => `${p.scanned.size} of ${p.list?.length ?? '?'} files parsed` });
+  const ok = name && browse(p.ids, name, { raw: true, defines, read: f => readLines(path.join(p.root, f)), complete: n => p.complete(n), callersOf: n => [...new Set(p.callers(n).map(c => c.caller))], info: () => `${p.scanned.size} of ${p.list?.length ?? '?'} files parsed` });
 
   if(!ok) {
     console.log(`extract-c.js: ${arg}: ${name ? `${name}: no function, type or macro of that name` : 'no function found to start from, name one: extract-c.js DIR NAME'}`);
@@ -2103,6 +2129,7 @@ function shell(arg, symbol, include) {
 async function main(...args) {
   let wantShell, unusedFns, syncHeader, pattern, list, types, identifiers, fields, splitDir, libDir, joinDir, amalDir, guard, apply, libName, output, kinds, count, countExpr, deps, entries, prog, wantRepl;
   const includes = [];
+  let defs = null;
   const defaultPrep = () => (std.popen('command -v cpp >/dev/null 2>&1', 'r').close() == 0 ? 'cpp' : 'gcc -E');
   let locModes = ['line'];
 
@@ -2119,6 +2146,15 @@ async function main(...args) {
       main: [true, v => (entries = v.split(',')), 'm'],
       preprocess: [false, () => (prog = defaultPrep()), 'E'],
       include: [true, v => includes.push(v), 'I'],
+      define: [
+        true,
+        v => {
+          const [n, ...rest] = v.split('=');
+          (defs ??= new Map()).set(n, rest.length ? rest.join('=') : '1');
+        },
+        'D',
+      ],
+      undefine: [true, v => (defs ??= new Map()).delete(v), 'U'],
       preprocessor: [true, v => (prog = v), 'e'],
       repl: [false, () => (wantRepl = true), 'r'],
       filter: [true, v => (kinds = v.split(',')), 'F'],
@@ -2147,7 +2183,7 @@ async function main(...args) {
       console.log('extract-c.js: --shell needs a terminal');
       return 1;
     }
-    return shell(params['@'][0], params['@'][1], includes);
+    return shell(params['@'][0], params['@'][1], includes, defs);
   }
 
   const files = expandPaths(params['@']);
@@ -2210,6 +2246,8 @@ async function main(...args) {
   -e, --preprocessor PROG
                         like -E with this command, e.g. -e 'gcc -E -Iinclude'
                         (the file name is appended)
+  -D, --define NAME[=VALUE]  with --shell: NAME is defined (default 1), #if branches it switches
+                        off are dimmed (repeatable); -U, --undefine NAME removes one
   -I, --include DIR     add DIR to the preprocessor's include path (repeatable);
                         only used with -E / -e
   -r, --repl            open a REPL before the output is written; globalThis gets

@@ -433,6 +433,25 @@ tests({
     browserEvent(b, { type: 'key', key: 'o' }, renderBrowser(b, 60, 12, false));
     eq(renderBrowser(b, 60, 12, false).outline, null);
   },
+  'defines switch off #if branches: their lines are dim and their declarations are marked inactive'() {
+    const src = '#ifdef WIN\nstatic int os(void) { return 1; }\n#else\nstatic int os(void) { return 2; }\n#endif\nint main(void) {\n  return os();\n}\n';
+    const read = () => src.split('\n');
+    const dim = frame => frame.off.map(r => r.from + '-' + r.to).join();
+    const on = makeBrowser(findIdentifiers(src, 'o.c'), 'main', read, { defines: new Map([['WIN', '1']]) });
+    const off = makeBrowser(findIdentifiers(src, 'o.c'), 'main', read, { defines: new Map() });
+    const none = makeBrowser(findIdentifiers(src, 'o.c'), 'main', read);
+
+    eq(dim(on.stack[0]), '4-4');
+    eq(dim(off.stack[0]), '2-2');
+    eq(none.stack[0].off.length, 0);
+    eq(on.stack[0].inactive, false);
+
+    browserEvent(on, { type: 'key', key: 'o' }, renderBrowser(on, 100, 14, false));
+    const l = renderBrowser(on, 100, 14, false);
+    assert(!l.lines.some(x => x.includes('inactive')));
+    eq(on.outline.items.map(x => x.name + (x.off ? '!' : '')).join(), 'os,main');
+    eq(on.outline.items.find(x => x.name == 'os').off, false);
+  },
   'back keys and right-click at the root frame do not quit, q does'() {
     const b = makeBrowser(cgIds(), 'main', cgRead);
     const lay = () => renderBrowser(b, 70, 12, false);

@@ -71,3 +71,39 @@ tests({
     assert(ids.get('y').declaration.cond === undefined);
   },
 });
+
+import { evalCondition, inactiveLines } from '../../lib/lang/c.js';
+
+const D = (o = {}) => new Map(Object.entries(o));
+
+tests({
+  'evalCondition evaluates defined, operators and macro values'() {
+    eq(evalCondition('defined(A) && B > 1', D({ A: '1', B: '2' })), true);
+    eq(evalCondition('defined A', D()), false);
+    eq(evalCondition('!defined(A) || B', D({ B: '0' })), true);
+    eq(evalCondition('A == 3 ? 1 : 0', D({ A: '3' })), true);
+    eq(evalCondition('(1 << 4) + 0x10 == 32', D()), true);
+    eq(evalCondition('X', D()), false);
+    eq(evalCondition('V >= 2', D({ V: 'W + 1', W: '2' })), true);
+    eq(evalCondition('10 / 0', D()), null);
+  },
+  'evalCondition is unknown for macro calls, __has_include and maybe names'() {
+    eq(evalCondition('FN(1)', D({ FN: null })), null);
+    eq(evalCondition('__has_include(<x.h>)', D()), null);
+    eq(evalCondition('CFG_X', D(), n => n == 'CFG_X'), null);
+    eq(evalCondition('defined(CFG_X)', D(), n => n == 'CFG_X'), null);
+    eq(evalCondition('0 && CFG_X', D(), n => n == 'CFG_X'), false);
+    eq(evalCondition('1 || CFG_X', D(), n => n == 'CFG_X'), true);
+    eq(evalCondition('1 +', D()), null);
+  },
+  'inactiveLines gives the ranges switched off, following #define and #undef'() {
+    const src = '#ifdef A\nint a;\n#else\nint b;\n#endif\n#define Z 1\n#if Z\nint z;\n#else\nint nz;\n#endif\n#undef Z\n#if Z\nint gone;\n#endif\n';
+    eq(JSON.stringify(inactiveLines(src, 'a.c', D({ A: '1' }))), '[{"from":4,"to":4},{"from":10,"to":10},{"from":14,"to":14}]');
+    eq(JSON.stringify(inactiveLines(src, 'a.c', D())), '[{"from":2,"to":2},{"from":10,"to":10},{"from":14,"to":14}]');
+  },
+  'inactiveLines keeps unknown branches active, nested and elif chains work'() {
+    const src = '#if CFG\na\n#elif 1\nb\n#else\nc\n#endif\n#if 0\n#if 1\nin\n#endif\n#endif\n';
+    eq(JSON.stringify(inactiveLines(src, 'a.c', D(), n => n == 'CFG')), '[{"from":9,"to":11}]');
+    eq(JSON.stringify(inactiveLines(src, 'a.c', D())), '[{"from":2,"to":2},{"from":6,"to":6},{"from":9,"to":11}]');
+  },
+});
