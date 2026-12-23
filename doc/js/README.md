@@ -99,6 +99,7 @@ How much of Node's, Bun's and Deno's surface this adds up to: [runtime-compat](.
 
 ### Tooling
 - [repl](repl.md) — REPL implementation
+- [lang/c](lang-c.md) — C/C++ introspection: scanners, identifier index, call graph, unused/unimplemented queries
 - [lexers](lexers.md) — Lexer for a file or language name
 
 ### Utilities

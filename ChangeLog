@@ -1,5 +1,22 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/lang/c.js: new.  The scanners (lex, findFunctions, findTypes,
+	findDefines, findIdentifiers, classifyStatement), the call graph
+	(dependencies, callees, callers, reachable, unreachable, isDefined)
+	and the queries unusedFunctions() and unimplemented() moved out of
+	utilities/extract-c.js, plus scan(files) to build one index.  The
+	-u/-y queries now take the index instead of reading files.  No std,
+	os or terminal in it.
+	* lib/lang/c/split.js: was utilities/extract-c-split.js; imports lex
+	and findFunctions from lang/c.js instead of taking them as arguments.
+	* utilities/extract-c.js: imports lang/c.js, keeps the REPL, pager,
+	call-graph browser and output formats.  CMakeLists.txt no longer
+	installs extract-c-split.js (lib/lang/ installs with lib/).
+	* tests/unittests/test-extract-c.js: scanners imported from
+	lang/c.js.  doc/js/lang-c.md: new.
+
+2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
+
 	* utilities/extract-c.js (findUnusedFunctions, findUnimplemented):
 	new, with the options -u (--unused-functions) and -y (--sync-header
 	HEADER).  -u lists functions defined in a .c file that nothing in the

@@ -1,4 +1,5 @@
-import { browserEvent, callTree, callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, findUnimplemented, findUnusedFunctions, format, formatRows, placedIdentifier, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, clipAnsi, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, reachable, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64 } from '../../utilities/extract-c.js';
+import { callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
+import { browserEvent, callTree, format, formatRows, placedIdentifier, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, clipAnsi, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64 } from '../../utilities/extract-c.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 import * as std from 'std';
 import * as fs from 'fs';
@@ -700,21 +701,21 @@ int add(int a, int b) {
     eq(classifyStatement('foo(a, b);'), 'other');
     eq(classifyStatement('return a * b;'), 'other');
   },
-  'findUnimplemented() flags header prototypes no .c file defines'() {
+  'unimplemented() flags header prototypes no .c file defines'() {
     const dir = fs.mkdtempSync((std.getenv('TMPDIR') ?? '/tmp') + '/extract-c-');
     fs.writeFileSync(dir + '/x.h', 'struct s;\nextern int data;\nint have(int);\nint gone(int);\n#define mac(a) a\nint mac(int);\nstatic inline int inl(void) { return 0; }\nint inl(void);\n');
     fs.writeFileSync(dir + '/x.c', 'int have(int a) { return a; }\n');
     try {
-      eq(findUnimplemented(dir + '/x.h', [dir + '/x.c']).map(m => m.name).join(), 'gone');
+      eq(unimplemented(scan([dir + '/x.h', dir + '/x.c']), dir + '/x.h').map(m => m.name).join(), 'gone');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   },
-  'findUnusedFunctions() lists functions nothing references, recursion excluded'() {
+  'unusedFunctions() lists functions nothing references, recursion excluded'() {
     const dir = fs.mkdtempSync((std.getenv('TMPDIR') ?? '/tmp') + '/extract-c-');
     fs.writeFileSync(dir + '/a.c', 'int used(void) { return 1; }\nint rec(int n) { return rec(n - 1); }\nint main(void) { return used(); }\n');
     try {
-      eq(findUnusedFunctions([dir + '/a.c']).map(m => m.name).join(), 'rec');
+      eq(unusedFunctions(scan([dir + '/a.c'])).map(m => m.name).join(), 'rec');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

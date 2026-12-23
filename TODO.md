@@ -22,6 +22,28 @@ they are; flow does not need them):
 command list to a fake tty and checks the ANSI. Optional later, per view: ollama-repl (qjs-lws) and `utilities/` tools
 use flow where it helps (streaming log, status, meters). Brief: `~/Sources/quickjs/qjs-flow/doc/QJS-MODULES-BRIEF.md`.
 
+## lib/lang: C (and JS) introspection library (2026-12-23)
+
+Goal: one concise public API in `lib/lang/c.js` for C/C++ introspection and modification; `utilities/extract-c.js`
+and `~/Sources/plot-cv/ast-shell.js` become users of it. Internal helper library (no standard target): document
+under `doc/js/`, not as a new public API.
+
+1. **DONE 2026-12-23 (uncommitted): moved the lexer core and split/join/amalgamate into `lib/lang/c.js`, `lib/lang/c/split.js`** (`doc/js/lang-c.md`). Open: `lib/c-functions.js` overlaps, decide fold-in; `callTree` and the `-i`/`-t` output
+   shapers (`placed*`, `LOC_MODES`) still live in `extract-c.js`; ctest run; installed-copy check. Pure core: no `std`/`os`/`terminal`.
+   Stays in `extract-c.js`: REPL, pager, call-graph browser, mouse, panes (all UI). Guard: `test-extract-c.js` 74/74.
+2. `lib/lang/c/clang.js`: the clang AST backend from `~/Sources/plot-cv/clang-ast.js` (+ `clang-list.js`), same record
+   shape as the lexer core, AST passed explicitly (no `globalThis.$`), camelCase names. Other importers of clang-ast.js:
+   `ast-shell.js`, `dump-structs.js`, `clang-list.js`: keep `clang-ast.js` as a re-export shim. Test on a tiny C file only,
+   under the memory limit (system-header AST dumps are huge).
+3. Lift `utilities/extract-c.js` and `plot-cv/ast-shell.js` onto the API. `ast-shell.js` C queries without a lib
+   equivalent (`FindReferences`, `FindUnusedStructs`, `GetRedeclChain`, `FindMemberReferences`, `ParseStructs`) are
+   candidates, not part of the first move. `plot-cv/lib` is a separate copy, not a symlink: decide how it imports `lang/c`.
+4. Install rules: `lib/lang/` and `lib/lang/c/` must reach the module path (CMakeLists.txt, as `lib/lexer/*.js` does).
+5. Planned: `lib/lang/js.js` (lexer/ecmascript.js) and `lib/lang/js/estree.js` (parse function injected: meriyah, acorn,
+   seafox), same record shape; `lib/lang/graph.js` for the language-neutral queries (reachable, callers, unused).
+6. Done, uncommitted: `extract-c.js -u`/`-y` (+ tests, `utilities/extract-c.md`, ChangeLog). Open: `tool-registry`
+   entries (`tools.yaml`, `PROPOSALS.md`) for the two flags.
+
 ## Open detours (2026-11-06)
 
 1. **DONE 2026-11-06 (uncommitted): `bun:sqlite` over `quickjs-sqlite.c`** (Tier 15 Phase 6 slice). C: `prepare`, `bind`,

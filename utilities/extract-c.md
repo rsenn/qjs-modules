@@ -119,8 +119,8 @@ A name counts as implemented when a `.c` file defines it, when the header
 itself defines it (`static inline`), or when a `#define` of that name exists.
 Forward declarations (`struct s;`) and `extern` data are not function
 prototypes and are never listed. Output is `file:line:column: name`; exit
-status 2 if anything is listed. Both modes are exported as
-`findUnimplemented(header, cFiles)` and `findUnusedFunctions(files, entries)`.
+status 2 if anything is listed. Both modes are queries of `lang/c.js` (`unimplemented()`, `unusedFunctions()`),
+see `doc/js/lang-c.md`.
 
 ### Preprocessing (`-E`, `-e`, `-I`)
 
@@ -304,7 +304,7 @@ Three layers, so everything but the loop is testable without a terminal:
 
 `tests/unittests/test-extract-c.js` covers the scanners, `format()`/`show()`
 and its filter, the call-graph functions, `parseInput()` and the browser's
-click/key handling, and `findUnimplemented()`/`findUnusedFunctions()`
+click/key handling, and `unimplemented()`/`unusedFunctions()` of `lang/c.js`
 (`qjsm tests/unittests/test-extract-c.js`).
 
 ## Splitting a .c/.h pair into a library (`-S`)
