@@ -130,6 +130,18 @@ tests({
     eq(JSON.stringify(inactiveLines(src, 'a.c', new Map(), () => false, { include })), '[{"from":7,"to":7},{"from":10,"to":10}]');
     eq(walked, 2);
   },
+  'include_next is passed to the resolver as next, and a system name as system'() {
+    const calls = [];
+    const files = { 'a.h': '#include_next <a.h>\n', 'b.h': '#define FROM_NEXT 1\n' };
+    const include = (name, system, from, next) => {
+      calls.push(`${name}:${system}:${from}:${next}`);
+      return next ? { file: 'b.h', text: files['b.h'] } : files[name] ? { file: name, text: files[name] } : null;
+    };
+    const src = '#include <a.h>\n#include "x.h"\n#if FROM_NEXT\nyes\n#endif\n';
+
+    eq(JSON.stringify(inactiveLines(src, 'm.c', new Map(), () => false, { include })), '[]');
+    eq(calls.join(' '), 'a.h:true:m.c:false a.h:true:a.h:true x.h:false:m.c:false');
+  },
   'an include cycle stops at depth 8'() {
     const files = { 'a.h': '#include "b.h"\n', 'b.h': '#include "a.h"\n#define LOOP 1\n' };
     const include = name => ({ file: name, text: files[name] });

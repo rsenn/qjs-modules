@@ -333,7 +333,12 @@ Esc cancels), `f` filters, `/` searches (a live, case-insensitive substring filt
 returns), clicking a row toggles it. Every change re-dims the code at once. `--compiler CC` starts from the macros the compiler predefines (`echo | CC -dM -E -`, what `dump-compiler-defines.sh CC`
 prints), so `__linux__`, `__GNUC__`, `__SIZEOF_POINTER__` and the rest are known: `--compiler gcc`, `--compiler clang`,
 `--compiler "tcc"` (tcc has no `__GNUC__`, so its branches go dim). `p` in the defines pane adds them to a running
-session (a compiler prompt, your own macros win), and `-D`, a loaded file and your edits always sit on top. The compiler
+session (a compiler prompt, your own macros win), and `-D`, a loaded file and your edits always sit on top. With a compiler the shell also follows system headers: the directories the compiler searches (`echo | CC -E -v -x c -`)
+are used for `#include <...>`, for quoted names the project does not have, and for `#include_next`, so `limits.h`,
+`stdio.h` and the compiler's own headers define `INT_MAX`, `BUFSIZ`, `__USE_MISC` and the rest for the conditions after
+the include. Only their directives are read (36 to 48 headers for a file including `<stdio.h>`, about 0.25 s the first
+time, a few ms after); nothing of them enters the index. Without `--compiler` or `p` there are no system directories and
+system includes are not followed. The compiler
 layer is left out of saved files and of the `-D` line printed at the end.
 
 `s` saves the macros to a file and `l` loads one (a filename prompt, Enter commits, Esc cancels; loading replaces the

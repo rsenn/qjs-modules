@@ -128,6 +128,27 @@ tests({
       eq(p.configs()[0].name, 'HAVE_X');
     });
   },
+  'find() looks in the system dirs, quoted and angle names in their own order, and include_next skips to the next dir'() {
+    withProject(dir => {
+      const sysA = path.join(dir, 'sysA'),
+        sysB = path.join(dir, 'sysB');
+      for(const [f, t] of [['sysA/lim.h', '#include_next <lim.h>\n'], ['sysB/lim.h', '#define LIM 7\n'], ['sysB/only.h', '#define O 1\n'], ['src/only.h', '#define MINE 1\n']]) {
+        fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+        fs.writeFileSync(path.join(dir, f), t);
+      }
+
+      const p = Project.from(dir);
+      p.sysDirs.push(sysA, sysB);
+
+      eq(p.find('lim.h', path.join(dir, 'src/main.c'), { system: true }), path.join(sysA, 'lim.h'));
+      eq(p.find('lim.h', path.join(sysA, 'lim.h'), { system: true, next: true }), path.join(sysB, 'lim.h'));
+      eq(p.find('lim.h', path.join(sysB, 'lim.h'), { system: true, next: true }), null);
+      eq(p.find('only.h', path.join(dir, 'src/main.c')), path.join(dir, 'src/only.h'));
+      eq(p.find('only.h', path.join(dir, 'src/main.c'), { system: true }), path.join(sysB, 'only.h'));
+      eq(p.find('util.h', path.join(dir, 'src/main.c'), { system: true }), path.join(dir, 'src/util.h'));
+      eq(p.find('nothing.h', path.join(dir, 'src/main.c')), null);
+    });
+  },
   'the call graph sees files scanned later'() {
     withProject(dir => {
       const p = Project.from(path.join(dir, 'src/main.c'));

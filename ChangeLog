@@ -25,6 +25,12 @@
 	* lib/lang/c/project.js (configs): the macros the project's conditions
 	test, with use count, file count and number of #define lines, by a
 	text pass over the project.
+	* lib/lang/c/project.js (find, sysDirs): #include lookup in a compiler's
+	system directories, angle names in the include and system dirs first,
+	#include_next continues after the directory of the including header.
+	* lib/lang/c.js (inactiveLines): the include callback gets next.
+	* utilities/extract-c.js (compilerIncludes): --compiler CC and p take the
+	search list of CC -E -v, so system headers feed the conditions.
 	* lib/lang/c.js (parseDefines): reads #define and #undef lines, so the
 	output of cc -dM -E is a define set; function-like macros are null.
 	* utilities/extract-c.js: --compiler CC and p in the defines pane load

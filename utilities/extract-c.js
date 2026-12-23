@@ -2360,6 +2360,23 @@ function compilerDefines(cc) {
   return defines?.size ? defines : null;
 }
 
+/**
+ * compilerIncludes: the directories a compiler searches for #include <...>, from the search list
+ * its -v prints (echo | CC -E -v -x c -). [] for a compiler that prints none.
+ */
+function compilerIncludes(cc) {
+  const f = std.popen(`echo | ${cc} -E -v -x c - 2>&1 >/dev/null`, 'r');
+  const text = f.readAsString();
+  f.close();
+
+  const list = /#include <\.\.\.> search starts here:\n([\s\S]*?)End of search list\./.exec(text)?.[1] ?? '';
+
+  return list
+    .split('\n')
+    .map(l => l.replace(/\s*\(framework directory\)$/, '').trim())
+    .filter(l => l.startsWith('/'));
+}
+
 /* ownDefines: the macros of defines the compiler layer base does not already give. */
 const ownDefines = (defines, base) => new Map([...defines].filter(([n, v]) => base.get(n) !== v));
 
@@ -2383,6 +2400,7 @@ function shell(arg, symbol, include, ops, defsFile, compiler) {
     }
     for(const [n, v] of cc) base.set(n, v);
     defines = new Map(base);
+    p.sysDirs.push(...compilerIncludes(compiler));
   }
 
   if(loadFile) {
@@ -2436,14 +2454,17 @@ function shell(arg, symbol, include, ops, defsFile, compiler) {
       write: (f, text) => fs.writeFileSync(f, text),
       compiler: cc => {
         const m = compilerDefines(cc);
-        if(m) for(const [n, v] of m) base.set(n, v);
+        if(m) {
+          for(const [n, v] of m) base.set(n, v);
+          for(const d of compilerIncludes(cc)) if(!p.sysDirs.includes(d)) p.sysDirs.push(d);
+        }
         return m;
       },
     },
     configs: () => p.configs(),
-    include: (name, system, from) => {
-      const f = p.find(name, path.join(p.root, from));
-      return f ? { file: rel(f), text: p.text(f) } : null;
+    include: (name, system, from, next) => {
+      const f = p.find(name, path.resolve(p.root, from), { system, next });
+      return f ? { file: f.startsWith(p.root + '/') ? rel(f) : f, text: p.text(f) } : null;
     },
     read: f => readLines(path.join(p.root, f)),
     complete: n => p.complete(n),
