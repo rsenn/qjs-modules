@@ -1,5 +1,13 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* quickjs-child-process.c: spawnSync/execSync with env {} no longer
+	crash (the empty enumeration ran the loop body once), and the result
+	reads stdout and stderr together with poll() instead of one after the
+	other, so output larger than the pipe buffer no longer hangs.
+	* tests/unittests/test-child-process.js: empty env, env replaces the
+	environment, 300000 bytes on stderr plus 200000 on stdout.
+	Left unfixed: see BUGS (spawnsync-result-strings-not-buffers,
+	child-process-env-atoms-leak).
 	* lib/lang/c/project.js: new, Project opens a directory or a source file
 	and parses files only as questions need them (the start file and its
 	includes, then the files that look like they define a name, then the

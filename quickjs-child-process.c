@@ -16,10 +16,12 @@
 #else
 #include <unistd.h>
 #include <sys/wait.h>
+#include <poll.h>
 #endif
 #include <signal.h>
 #include <fcntl.h>
 #include <stdlib.h>
+#include <errno.h>
 
 enum {
   CHILD_PROCESS_SPAWNFILE = 0,
@@ -281,30 +283,33 @@ js_child_process_environment(JSContext* ctx, JSValueConst object) {
   size_t n = 0;
 
   if(property_enumeration_init(&propenum, ctx, object, PROPENUM_DEFAULT_FLAGS))
-    return 0;
+    return calloc(1, sizeof(char*));
 
-  do {
-    size_t namelen, valuelen;
-    const char* name = property_enumeration_keystrlen(&propenum, &namelen, ctx);
-    const char* value = property_enumeration_valuestrlen(&propenum, &valuelen, ctx);
-    char *var = malloc(namelen + 1 + valuelen + 1), **tmp = realloc(ret, sizeof(char*) * (n + 2));
+  /* env {}: nothing to enumerate, the loop body would read past the list */
+  if(propenum.tab_atom_len > 0) {
+    do {
+      size_t namelen, valuelen;
+      const char* name = property_enumeration_keystrlen(&propenum, &namelen, ctx);
+      const char* value = property_enumeration_valuestrlen(&propenum, &valuelen, ctx);
+      char *var = malloc(namelen + 1 + valuelen + 1), **tmp = realloc(ret, sizeof(char*) * (n + 2));
 
-    if(var && tmp) {
-      memcpy(var, name, namelen);
-      var[namelen] = '=';
-      memcpy(&var[namelen + 1], value, valuelen);
-      var[namelen + 1 + valuelen] = '\0';
-      (ret = tmp)[n++] = var;
-      ret[n] = 0;
-    } else {
-      free(var);
-      if(tmp)
-        ret = tmp;
-    }
+      if(var && tmp) {
+        memcpy(var, name, namelen);
+        var[namelen] = '=';
+        memcpy(&var[namelen + 1], value, valuelen);
+        var[namelen + 1 + valuelen] = '\0';
+        (ret = tmp)[n++] = var;
+        ret[n] = 0;
+      } else {
+        free(var);
+        if(tmp)
+          ret = tmp;
+      }
 
-    JS_FreeCString(ctx, name);
-    JS_FreeCString(ctx, value);
-  } while(property_enumeration_next(&propenum));
+      JS_FreeCString(ctx, name);
+      JS_FreeCString(ctx, value);
+    } while(property_enumeration_next(&propenum));
+  }
 
   if(!ret)
     ret = calloc(1, sizeof(char*));
@@ -437,6 +442,7 @@ child_process_result(JSContext* ctx, ChildProcess* cp) {
       if(cp->pipe_fds[i])
         dbuf_init_ctx(ctx, &db[i]);
 
+#ifdef _WIN32
     for(int i = 1; i < num; i++)
       if(cp->pipe_fds[i]) {
         for(;;) {
@@ -452,6 +458,38 @@ child_process_result(JSContext* ctx, ChildProcess* cp) {
         }
       }
 
+#else
+    /* drain stdout and stderr together, a child filling one pipe would block on the other */
+    struct pollfd pfd[3];
+    int open_count = 0;
+
+    for(int i = 1; i < num; i++) {
+      pfd[i].fd = cp->pipe_fds[i] ? cp->parent_fds[i] : -1;
+      pfd[i].events = POLLIN;
+      open_count += pfd[i].fd >= 0;
+    }
+
+    while(open_count > 0) {
+      if(poll(&pfd[1], num - 1, -1) < 0 && errno != EINTR)
+        break;
+
+      for(int i = 1; i < num; i++) {
+        char tmp[4096];
+        ssize_t bytes;
+
+        if(pfd[i].fd < 0 || !(pfd[i].revents & (POLLIN | POLLHUP | POLLERR)))
+          continue;
+
+        if((bytes = read(pfd[i].fd, tmp, sizeof(tmp))) > 0)
+          dbuf_put(&db[i], (const void*)tmp, bytes);
+        else if(bytes == 0 || errno != EINTR) {
+          pfd[i].fd = -1;
+          open_count--;
+        }
+      }
+    }
+
+#endif
     for(int i = 1; i < num; i++)
       if(cp->pipe_fds[i]) {
         JSValue str = dbuf_tostring_free(&db[i], ctx);

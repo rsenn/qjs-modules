@@ -21,6 +21,22 @@ tests({
     eq(result.status, 0);
     eq(result.signal, null);
   },
+  'spawnSync() accepts an empty env object'() {
+    const result = spawnSync('/bin/echo', ['x'], { env: {}, stdio: 'ignore' });
+    eq(result.status, 0);
+  },
+  'spawnSync() passes only the given env to the child'() {
+    const result = spawnSync('/bin/sh', ['-c', 'echo "[$A][$HOME]"'], { env: { A: '1' } });
+    eq(String(result.stdout).trim(), '[1][]');
+  },
+  'spawnSync() drains stdout and stderr larger than the pipe buffer'() {
+    const result = spawnSync('/bin/sh', ['-c', 'head -c 300000 /dev/zero >&2; head -c 200000 /dev/zero; exit 3'], {
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    eq(result.status, 3);
+    eq(result.stderr.length, 300000);
+    eq(result.stdout.length, 200000);
+  },
   'spawnSync() and execSync() repeated many times neither crash nor leave a stray exception'() {
     for(let i = 0; i < 100; i++) {
       eq(spawnSync('sh', ['-c', 'exit 0']).status, 0);

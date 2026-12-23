@@ -395,3 +395,16 @@ ecmascript-lexer-splits-true-false-prefixed-identifiers
 
     const lx = new ECMAScriptLexer('truecolor: 1', undefined, 'x.js');
     // booleanLiteral:true identifier:color punctuator:: numericLiteral:1
+
+spawnsync-result-strings-not-buffers
+  child_process.spawnSync() returns stdout and stderr as strings, node
+  and bun return Buffers (without an encoding option).  Binary output
+  is mangled by the string conversion.
+
+    spawnSync('/bin/sh', ['-c', 'printf "\\377"'], { stdio: 'pipe' }).stdout
+    // -> a string of length 1 (typeof string), node: Buffer <ff>
+
+child-process-env-atoms-leak
+  js_child_process_environment() never frees the property atoms of the
+  env object it enumerates.  property_enumeration_reset() cannot be
+  used: it also frees it->obj, which init stores without a reference.
