@@ -51,8 +51,18 @@ under `doc/js/`, not as a new public API.
    installed (not yet: `/usr/local/lib/quickjs/lang` is missing until the next `make install`). In `extract-c.js` still
    to lift: `callTree` and the `-i`/`-t` output shapers (`placed*`, `LOC_MODES`).
 4. Install rules: `lib/lang/` and `lib/lang/c/` must reach the module path (CMakeLists.txt, as `lib/lexer/*.js` does).
-5. Planned: `lib/lang/js.js` (lexer/ecmascript.js) and `lib/lang/js/estree.js` (parse function injected: meriyah, acorn,
-   seafox), same record shape; `lib/lang/graph.js` for the language-neutral queries (reachable, callers, unused).
+5. **DONE 2026-12-23 (uncommitted): `lib/lang/js.js`, `lib/lang/js/estree.js`, `lib/lang/graph.js`** (`doc/js/lang.md`,
+   `test-lang-js.js`). The two JS backends agree on 331 of 338 compared files, the rest differ in a column (characters
+   outside the BMP: the lexer counts code points, meriyah UTF-16 units) or a line (U+2028). Open:
+   - the JS analogue of `unimplemented` (imported names the target module does not export) needs import resolution
+   - method calls (`obj.m()`) stay invisible to the name-based graph
+   - acorn and seafox are untested, only meriyah (7.4.0 and plot-cv's 4.3.6) was run
+   - `lexer/ecmascript.js` throws on `test-json5.js` and `test-yaml.js` (No matching token, NOREGEX, not investigated),
+     `BUGS` has the `true`/`false` prefix bug
+   - housekeeping owed: comments in `lang/c/clang.js`, `lang/c.js` (`scan`, `unusedFunctions`, `unimplemented`) and the
+     blocks moved into `lang/graph.js` use backticks and fences, the project rule forbids them (separate small commit)
+   - housekeeping owed (tool-registry, separate repo): `tools.yaml` entries for `extract-c.js -u`/`-y`, and the gotcha that
+     names `extract-c-split.js` (now `lib/lang/c/split.js`)
 6. Done, uncommitted: `extract-c.js -u`/`-y` (+ tests, `utilities/extract-c.md`, ChangeLog). Open: `tool-registry`
    entries (`tools.yaml`, `PROPOSALS.md`) for the two flags.
 

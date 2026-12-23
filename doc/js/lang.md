@@ -1,9 +1,9 @@
 # lang
 
-Source: `lib/lang/c.js`, `lib/lang/c/clang.js`, `lib/lang/c/split.js`
+Source: `lib/lang/c.js`, `lib/lang/c/clang.js`, `lib/lang/c/split.js`, `lib/lang/js.js`, `lib/lang/js/estree.js`, `lib/lang/graph.js`
 
 Source-code introspection and modification, one module per language and
-one file per backend. Only C and C++ exist today (`lang/js.js` is planned).
+one file per backend. C, C++ and JS exist today.
 `utilities/extract-c.js` is the command line and REPL on top of it.
 
 Rationale: scanning is useful without a terminal, so it lives in `lib/` and
@@ -15,6 +15,9 @@ internal helper library.
 | `lang/c.js` | lexer-based scanners, identifier index, call graph, queries | `lexer/c.js`, `lexer/cpp.js`, `fs` |
 | `lang/c/clang.js` | the same index from a clang AST, plus type records | the `clang` executable, `fs`, `path`, `child_process` |
 | `lang/c/split.js` | split a `.c`/`.h` pair into one function per file, join, amalgamate | `fs`, `path`, `std`, `lang/c.js` |
+| `lang/js.js` | lexer-based scanners, identifier index and unused-function query for JS | `lexer/ecmascript.js`, `fs` |
+| `lang/js/estree.js` | the same index from an ESTree AST, any parser | `fs`, `lang/js.js`, a parser you pass in |
+| `lang/graph.js` | call graph and reachability over any index | nothing |
 
 All index-producing functions return the same record shape, so the graph
 and the queries work on the lexer's index and on clang's alike.
@@ -25,13 +28,14 @@ A `Map` from name to `{ name, declaration, prototype, references }`:
 
 | Field | Meaning |
 |---|---|
-| `declaration` | the first definition `{ kind, file, line, column, offset, end, endLine, endColumn, static? }`, `null` if only prototypes were seen |
+| `declaration` | the first definition `{ kind, file, line, column, offset, end, endLine, endColumn, static?, exported?, module?, imported? }`, `null` if only prototypes were seen. `exported` is JS only, `module` and `imported` are set on a JS import |
 | `prototype` | positions of declarations without a body (function prototypes, `extern` data, forward declarations) |
 | `references` | every use `{ file, line, column, offset, end, in? }`, `in` is the enclosing function, missing at file scope |
 
 `kind` is one of `function`, `data`, `struct`, `union`, `class`, `enum`,
-`enumerator`, `typedef`, `macro`, `field`, `label`. Matching is by bare
-name: same-named statics in different files share one record.
+`enumerator`, `typedef`, `macro`, `field`, `label`, and for JS `import`.
+Matching is by bare name: same-named statics in different files share one
+record. Columns are 1-based.
 
 ## lang/c.js
 
@@ -63,18 +67,13 @@ ids.get('buffer_put').references.length;
 `scan(files)` reads each file with `fs` and returns one index. Use
 `findIdentifiers()` directly to add preprocessed text or in-memory sources.
 
-### Queries and the call graph (over an index)
+### Queries (over an index)
 
 | Function | Returns |
 |---|---|
 | `unusedFunctions(ids, entries = ['main'])` | `[{ name, file, line, column, static }]`: functions defined in a `.c` file that nothing references, a call to themselves excepted. Entry points are never listed |
 | `unimplemented(ids, header)` | `[{ name, file, line, column }]`: function prototypes of `header` that nothing in `ids` defines. A definition in any scanned file (a `static inline` in the header too) or a `#define` of the name counts as defined. Forward declarations and `extern` data are not prototypes. `ids` must hold the header and the sources |
-| `unreachable(ids)` | the index entries no walk from the entry points reaches. Entry points carry a reference whose `in` is `ENTRY`; references outside any function keep their targets alive |
-| `dependencies(ids, name)` | what the body of `name` refers to, in source order |
-| `callees(ids, name)` | call sites `[{ callee, file, line, column }]` out of `name`, functions with a body only |
-| `callers(ids, name)` | `[{ caller, file, line, column }]` into `name` |
-| `reachable(ids, name, up = false)` | `Set` of functions reachable through calls, `name` included; `up` follows callers |
-| `isDefined(ids, name)` | true if `name` has a function body in the index |
+The call graph functions below are re-exported by `lang/c.js` from `lang/graph.js`.
 
 ```js
 import { scan, unusedFunctions, unimplemented } from 'lang/c.js';
@@ -85,8 +84,25 @@ unimplemented(ids, 'lib/str.h');    // prototypes to drop from the header
 ```
 
 Limits: callers outside the scanned files (tests, other projects) and calls
-produced by macros are not seen. A function used only by another unused
-function is not listed, `unreachable()` finds those.
+produced by macros are not seen.
+
+## lang/graph.js
+
+The call graph over any index, from `lang/c.js`, `lang/c/clang.js`,
+`lang/js.js` or `lang/js/estree.js`. Edges run from the enclosing function
+or binding of each reference (`in`) to the referenced name.
+
+| Function | Returns |
+|---|---|
+| `unreachable(ids)` | the index entries no walk from the roots reaches. Roots are the entry points (a reference whose `in` is `ENTRY`), references outside any function, and every declaration with `exported` set |
+| `dependencies(ids, name)` | what the body of `name` refers to, in source order |
+| `callees(ids, name)` | call sites `[{ callee, file, line, column }]` out of `name`, functions with a body only |
+| `callers(ids, name)` | `[{ caller, file, line, column }]` into `name` |
+| `reachable(ids, name, up = false)` | `Set` of functions reachable through calls, `name` included; `up` follows callers |
+| `isDefined(ids, name)` | true if `name` has a function body in the index |
+
+A function used only by another unused function is not listed by
+`unusedFunctions()`, `unreachable()` finds those.
 
 ## lang/c/clang.js
 
@@ -132,6 +148,66 @@ function per file. Anything that needs a decision is reported, not guessed.
 | `joinLib({ libDir, name })` | `{ header, c, warnings }`: the reverse, one `N.h` and one `N.c` |
 | `amalgamate({ libDir, name, guard })` | `{ text, warnings }`: the header, then `#ifdef N_IMPL` with the includes and all functions; `guard` replaces the include guard |
 
+## lang/js.js
+
+Lexer based and tolerant, like `lang/c.js`. Same index, with these rules,
+the same in both JS backends:
+
+| Rule | Meaning |
+|---|---|
+| declared | module-scope names only: function (also a const bound to a function or arrow), class, data (other const, let, var and destructured names), import |
+| `in` | the module-scope binding whose body or initializer holds the use, so a use inside `const o = { m() { x() } }` has `in` o, and one in a class method has the class name. Closures get no `in` of their own. Missing for a statement that declares nothing |
+| `exported` | set for `export function`, `export const`, `export class`, `export default` of a name, and the names of `export { a, b as c }`. The list adds no use |
+| not a use | the property after `.` or `?.`, non-computed keys and method names, class member names, `a` in `import { a as b }`, labels. A shorthand `{ k }` is a use |
+| scope | parameters and any declaration inside a function hide a module name in the whole function, not per block. Static blocks and class bodies count as functions here |
+
+| Function | Returns |
+|---|---|
+| `lex(source, file)` | tokens without whitespace and comments. Where the lexer fails, the tokens so far and the exception as `error` |
+| `findFunctions(source, file)` | `[{ name, line, column, start, end }]` of module-scope functions |
+| `findIdentifiers(source, file, ids?)` | adds one source to the index |
+| `scan(files)` | one index over JS files |
+| `unusedFunctions(ids)` | `[{ name, file, line, column }]`: functions that are not exported and have no use but a call to themselves |
+
+```js
+import { scan, unusedFunctions } from 'lang/js.js';
+import { reachable } from 'lang/graph.js';
+
+const ids = scan(['lib/stream.js']);
+unusedFunctions(ids);
+reachable(ids, 'pipeline');
+```
+
+Limits: `obj.m()` is a property access, so the name-based graph never sees a
+method call. Imports are not resolved, `unimplemented()` has no JS form
+yet. Contextual words (`from`, `of`, `async`, `get`, `set`, `static`) are
+told from names by their neighbours, so an unusual layout can fool it.
+
+## lang/js/estree.js
+
+The same index from an ESTree Program, so scopes are exact (a block scope
+is still treated as function-wide, to give the same index as `lang/js.js`).
+The parser is yours: anything that returns ESTree nodes with `loc` and
+`start`/`end` (or `range`) works, for example meriyah, acorn or seafox.
+
+| Function | Returns |
+|---|---|
+| `index(ast, { ids, file })` | adds a Program to the index and returns it |
+| `scan(files, { parse })` | parses each file with `parse(source, file)` and indexes it. A file the parser throws on is indexed by `lang/js.js` instead |
+
+```js
+import { parseModule } from 'meriyah';
+import { scan } from 'lang/js/estree.js';
+
+const ids = scan(files, { parse: src => parseModule(src, { next: true, ranges: true, loc: true }) });
+```
+
+On 340 files of this repository (lib, utilities, tests, examples) the two
+backends give the same declarations and the same uses with the same `in`
+for 331 files. The rest differ in a position only: a column after a
+character outside the BMP (the lexer counts code points, meriyah UTF-16
+units), and the lines of one file with U+2028. The lexer fails on two files.
+
 ## Users
 
 - `utilities/extract-c.js`: command line and REPL over `lang/c.js` and
@@ -146,6 +222,9 @@ function per file. Anything that needs a decision is reported, not guessed.
 
 ## Tests
 
-`tests/unittests/test-extract-c.js` (scanners, index, graph, queries) and
+`tests/unittests/test-extract-c.js` (C scanners, index, graph, queries),
 `tests/unittests/test-lang-c-clang.js` (clang backend, skipped without
-`clang`).
+`clang`) and `tests/unittests/test-lang-js.js` (JS backends). The test that
+compares the lexer backend with the ESTree one runs when the environment
+variable MERIYAH names an ES module that exports `parseModule`, for example
+`MERIYAH=$HOME/Sources/meriyah/dist/meriyah.mjs`.

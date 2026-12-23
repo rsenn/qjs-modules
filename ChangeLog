@@ -1,5 +1,27 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/lang/graph.js: new.  ENTRY, dependencies, callees, callers,
+	reachable, unreachable and isDefined moved out of lang/c.js, which
+	re-exports them.  unreachable() also roots at every declaration with
+	exported set (JS only, C never sets it).
+	* lib/lang/js.js: new.  Lexer based index of a JS source (lex,
+	findFunctions, findIdentifiers, scan, unusedFunctions): module-scope
+	function, class, data and import declarations with exported, module
+	and imported, and every use with the module-scope binding that holds it
+	as in.  lex() joins truecolor, which the lexer splits into true and
+	color, and returns the tokens read so far where the lexer throws.
+	* lib/lang/js/estree.js: new.  The same index from an ESTree Program
+	(index) or from files and an injected parser (scan, lexer fallback for
+	a file the parser rejects).
+	* tests/unittests/test-lang-js.js: new, the comparison of both backends
+	runs with MERIYAH set to a module that exports parseModule.  On 338
+	files of lib, utilities, tests and examples the backends agree on 331,
+	the rest differ in a column or line only.
+	* doc/js/lang.md: lang/js.js, lang/js/estree.js and lang/graph.js.
+	* BUGS: ecmascript-lexer-splits-true-false-prefixed-identifiers.
+
+2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/lang/c/clang.js (functions): new, the signatures of an AST
 	(name, return type, parameters, position, body, static), looking
 	into namespaces and extern "C" blocks.  tests/unittests/
