@@ -399,6 +399,24 @@ tests({
     browserEvent(b, { type: 'key', key: 'q' }, lay());
     assert(b.done);
   },
+  'the g prompt completes names, tab picks, enter opens the pick'() {
+    const names = ['mid', 'middle', 'minus'];
+    const b = makeBrowser(cgIds(), 'main', cgRead, { complete: p => names.filter(n => p.length > 1 && n.startsWith(p)) });
+    const key = k => browserEvent(b, { type: 'key', key: k }, renderBrowser(b, 70, 12, false));
+
+    key('g');
+    key('m');
+    eq(b.prompt.matches.length, 0);
+    key('i');
+    eq(b.prompt.matches.join(), 'mid,middle,minus');
+    assert(renderBrowser(b, 70, 12, false).lines.some(l => l.includes('  middle')));
+    key('tab');
+    key('tab');
+    eq(b.prompt.pick, 1);
+    key('shifttab');
+    key('enter');
+    eq(b.stack.map(f => f.name).join(), 'main,mid');
+  },
   'c lists the callers, up and enter open one, a name without callers says so'() {
     const b = makeBrowser(cgIds(), 'leaf', cgRead);
     const key = k => browserEvent(b, { type: 'key', key: k }, renderBrowser(b, 70, 12, false));

@@ -101,6 +101,17 @@ tests({
       assert(!names(p, dir).includes('src/unrelated.c'));
     });
   },
+  'complete() lists parsed names and likely definitions of unparsed files'() {
+    withProject(dir => {
+      const p = Project.from(path.join(dir, 'src/main.c'));
+      p.open(p.start);
+      eq(p.complete('h').length, 0);
+      eq(p.complete('he').join(), 'helper');
+      eq(p.complete('de').join(), 'deep_fn');
+      eq(p.complete('ma').join(), 'main');
+      eq(p.complete('zz').length, 0);
+    });
+  },
   'the call graph sees files scanned later'() {
     withProject(dir => {
       const p = Project.from(path.join(dir, 'src/main.c'));

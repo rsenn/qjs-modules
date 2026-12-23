@@ -821,9 +821,10 @@ function openFrame(b, name) {
  *   function  read           file name to lines, default the file system
  *   function  extra.callersOf  name to the names of its callers, for the c key
  *   function  extra.info     a short status text for the footer
+ *   function  extra.complete prefix to matching names, for the g prompt
  */
 export function makeBrowser(ids, name, read = readLines, extra = {}) {
-  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
+  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
   const frame = openFrame(b, name);
   if(!frame) return null;
   b.stack.push(frame);
@@ -911,6 +912,13 @@ export function renderBrowser(b, cols, rows, color = true) {
     }
   }
 
+  if(b.prompt) {
+    const m = b.prompt.matches;
+
+    for(let i = 0; i < Math.min(m.length, bodyH - 1); i++) out[3 + i] = i == b.prompt.pick ? paint('mark', `▶ ${m[i]}`) : `  ${m[i]}`;
+    sites.length = 0;
+  }
+
   if(b.prompt) out[out.length - 1] = paint(255, 'goto: ') + b.prompt.text + paint(COLOR.dim, '▏');
 
   for(const i of [out.length - 3, out.length - 1]) out[i] = clipAnsi(out[i], cols);
@@ -960,9 +968,18 @@ function promptEvent(b, ev) {
   if(ev.key == 'esc' || ev.key == 'ctrl-c') b.prompt = null;
   else if(ev.key == 'enter') {
     b.prompt = null;
-    gotoName(b, p.text.trim());
-  } else if(ev.key == 'backspace') p.text = p.text.slice(0, -1);
-  else if([...ev.key].length == 1 && ev.key != ' ') p.text += ev.key;
+    gotoName(b, (p.matches[p.pick] && p.pick >= 0 ? p.matches[p.pick] : p.text).trim());
+  } else if(ev.key == 'tab' || ev.key == 'down') {
+    if(p.matches.length) p.pick = (p.pick + 1) % p.matches.length;
+  } else if(ev.key == 'shifttab' || ev.key == 'up') {
+    if(p.matches.length) p.pick = (p.pick - 1 + p.matches.length) % p.matches.length;
+  } else {
+    if(ev.key == 'backspace') p.text = p.text.slice(0, -1);
+    else if([...ev.key].length == 1 && ev.key != ' ') p.text += ev.key;
+    else return;
+    p.matches = b.complete(p.text);
+    p.pick = -1;
+  }
 }
 
 /* listEvent: the keys of the callers list, up and down select, enter opens, esc closes. */
@@ -1026,7 +1043,7 @@ export function browserEvent(b, ev, lay) {
       break;
     case 'g':
     case '/':
-      b.prompt = { text: '' };
+      b.prompt = { text: '', matches: [], pick: -1 };
       break;
     case 'c': {
       const items = b.callersOf(fr.name);
@@ -1921,7 +1938,7 @@ function shell(arg, symbol, include) {
     }
   }
 
-  const ok = name && browse(p.ids, name, { raw: true, read: f => readLines(path.join(p.root, f)), callersOf: n => [...new Set(p.callers(n).map(c => c.caller))], info: () => `${p.scanned.size} of ${p.list?.length ?? '?'} files parsed` });
+  const ok = name && browse(p.ids, name, { raw: true, read: f => readLines(path.join(p.root, f)), complete: n => p.complete(n), callersOf: n => [...new Set(p.callers(n).map(c => c.caller))], info: () => `${p.scanned.size} of ${p.list?.length ?? '?'} files parsed` });
 
   if(!ok) {
     console.log(`extract-c.js: ${arg}: ${name ? `${name}: no function, type or macro of that name` : 'no function found to start from, name one: extract-c.js DIR NAME'}`);

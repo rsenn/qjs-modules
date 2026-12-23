@@ -10,6 +10,10 @@
 	over a Project.  New keys g (goto a name) and c (callers list), a
 	status of how many files are parsed, raw tty mode in browse(),
 	footer lines clipped to the width.
+	* lib/lang/c/project.js (complete): names by prefix, parsed ones first,
+	then words of unparsed files shaped like a definition.
+	* utilities/extract-c.js: the g prompt lists completions, Tab/Shift-Tab
+	or down/up pick one.
 	* tests/unittests/test-lang-c-project.js, test-extract-c.js: tests.
 
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
