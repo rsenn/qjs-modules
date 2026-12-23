@@ -474,6 +474,33 @@ tests({
     key('t');
     eq(b.tree, null);
   },
+  's opens a layout pane of the struct in the frame, with padding rows, and enter opens a member type'() {
+    const src = 'struct in { char c; int i; };\ntypedef struct pt { char a; struct in n; double d; } pt_t;\nunion u { int i; char c[9]; };\nint f(pt_t* p) { return p->a; }\n';
+    const b = makeBrowser(findIdentifiers(src, 'ty.c'), 'pt_t', () => src.split('\n'));
+    const lay = () => renderBrowser(b, 100, 14, false);
+    const key = k => browserEvent(b, { type: 'key', key: k }, lay());
+    const rows = () => (lay(), b.struct.rows.map(r => (r.f ? `${r.f.offset}+${r.f.size} ${r.f.name}` : `pad ${r.pad}`)).join('|'));
+
+    eq(b.stack[0].kind, 'typedef');
+    key('s');
+    const l = lay();
+    assert(l.outline.kind == 'layout');
+    assert(l.lines[0].includes('struct pt  size 24'));
+    eq(rows(), '0+1 a|pad 3|4+8 n|pad 4|16+8 d');
+    assert(l.lines.slice(1, 8).some(x => x.includes('padding')));
+
+    key('w');
+    key('down');
+    key('down');
+    key('enter');
+    eq(b.stack.map(f => f.name).join(), 'pt_t,in');
+    eq(rows(), '0+1 c|pad 3|4+4 i');
+    key('s');
+    eq(b.struct, null);
+    key('o');
+    key('s');
+    eq(b.outline, null);
+  },
   'the outline pane is skipped on a narrow screen and w without it says so'() {
     const b = makeBrowser(cgIds(), 'main', cgRead);
     browserEvent(b, { type: 'key', key: 'w' }, renderBrowser(b, 60, 12, false));

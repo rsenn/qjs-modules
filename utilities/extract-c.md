@@ -324,6 +324,8 @@ mention is unknown, not 0, so its branches stay active. With no `-D` or `-U` not
 `#define`s count for the conditions after the include, so a `config.h` that sets `HAVE_X` decides the branch
 without a `-D`. The index is not filtered, both branches still count as used.
 
+`s` opens the struct layout of the type in the current frame (a struct, a union or a typedef of one): the title gives kind, name and size, then one row per member with offset, size, name and type, and a `· padding` row wherever the compiler leaves a gap or at the end. Bit fields show `offset.bit` and `:bits`. Sizes follow x86_64 Linux (LP64), types from the project's quoted `#include`s are read first, and a member whose type is not known (a macro as array size, a system type) shows `?`. With the pane focused (`w`) Enter on a member opens its type's frame. For anything that is not a struct or union the title says so.
+
 `t` opens the file tree in the same right-hand space: the project's source files as directories (folded, the path of the current file open) and files, a `●` marking the ones already parsed, and `files N of M parsed` in the title. With the pane focused (`w`) arrows move, Right or Enter unfolds a directory, Left folds it or steps to the parent, Enter on a file parses it and opens its first function (else its first declaration). Clicking a row does the same, the wheel scrolls. Listing the tree reads no file.
 
 `d` opens the defines pane in the same right-hand space (it replaces the outline): every macro the project's `#if`,

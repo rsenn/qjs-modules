@@ -87,6 +87,10 @@
 	* utilities/extract-c.js: t opens a file tree pane (folded directories, a
 	mark for parsed files, Enter opens a file's first declaration).
 	* tests/unittests/test-extract-c.js: tree pane test.
+	* utilities/extract-c.js: s opens a struct layout pane (offset, size,
+	name, type per member, padding rows, Enter opens a member's type), from
+	findTypes over the file and the project headers it includes.
+	* tests/unittests/test-extract-c.js: layout pane test.
 
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 

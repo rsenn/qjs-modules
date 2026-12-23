@@ -856,10 +856,11 @@ function openFrame(b, name) {
  *   object    extra.io       { read(file) -> text|null, write(file, text), compiler(cc) -> Map|null }, for s l p
  *   Map       extra.base     macros of the compiler layer, kept out of saved files
  *   function  extra.files    () to the source files of the project, root-relative, for the t pane
+ *   function  extra.source   file to the text findTypes reads for the s pane, default the file itself
  *   function  extra.parsed   file to true once it is parsed, extra.openFile file to the first name in it
  */
 export function makeBrowser(ids, name, read = readLines, extra = {}) {
-  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, io: extra.io ?? null, base: extra.base ?? new Map(), ccName: extra.compiler ?? 'cc', defsFile: extra.defsFile ?? 'defines.txt', defs: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => ''), tree: null, files: extra.files ?? (() => []), parsed: extra.parsed ?? (() => false), openFile: extra.openFile ?? (() => null) };
+  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, io: extra.io ?? null, base: extra.base ?? new Map(), ccName: extra.compiler ?? 'cc', defsFile: extra.defsFile ?? 'defines.txt', defs: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => ''), struct: null, source: extra.source ?? (f => (read(f) ?? []).join('\n')), layouts: new Map(), tree: null, files: extra.files ?? (() => []), parsed: extra.parsed ?? (() => false), openFile: extra.openFile ?? (() => null) };
   const frame = openFrame(b, name);
   if(!frame) return null;
   b.stack.push(frame);
@@ -1067,6 +1068,108 @@ function treeLines(b, fr, w, h, paint) {
   return lines;
 }
 
+/* layoutOf: the struct or union a type name stands for, with member offsets, null for anything else. */
+function layoutOf(b, name) {
+  const d = b.ids.get(name)?.declaration;
+
+  if(!d?.file || !['struct', 'union', 'class', 'typedef'].includes(d.kind)) return null;
+
+  const key = `${d.file}:${name}`;
+
+  if(!b.layouts.has(key)) {
+    let types = [];
+
+    try {
+      types = findTypes(b.source(d.file), d.file);
+    } catch(e) {}
+
+    let t = types.find(x => x.name == name && x.fields?.length && x.type != 'enum');
+
+    if(!t) {
+      const target = types.find(x => x.name == name && x.type == 'typedef')?.target;
+      const tag = target?.replace(/^(struct|union|class) /, '');
+
+      if(tag && tag != target) t = types.find(x => x.name == tag && x.fields?.length);
+    }
+
+    b.layouts.set(key, t ?? null);
+  }
+
+  return b.layouts.get(key);
+}
+
+/* structRows: the rows of a layout, the members with the padding between them, as { f } or { pad }. */
+function structRows(t) {
+  const rows = [];
+  let end = 0;
+
+  for(const f of t.fields) {
+    if(t.type != 'union' && f.offset != null && f.offset > end) rows.push({ pad: f.offset - end });
+    rows.push({ f });
+    if(f.offset != null && f.size != null) end = Math.max(end, f.offset + f.size);
+  }
+
+  if(t.size != null && t.size > end) rows.push({ pad: t.size - end });
+
+  return rows;
+}
+
+/* structType: the type name a member's type text names, as the g prompt would take it, or null. */
+function structType(b, type) {
+  const m = /(?:struct |union |enum |class )?([A-Za-z_]\w*)\s*[*\[]?[^A-Za-z_]*$/.exec(type);
+  return m && b.ids.get(m[1])?.declaration ? m[1] : null;
+}
+
+/* syncStruct: the layout of the frame's type, the pane's rows follow the frame. */
+function syncStruct(b, fr) {
+  const st = b.struct;
+  const t = layoutOf(b, fr.name);
+
+  if(st.name !== fr.name) {
+    st.name = fr.name;
+    st.sel = 0;
+    st.top = 0;
+  }
+  st.type = t;
+  st.rows = t ? structRows(t) : [];
+  st.sel = Math.min(st.sel, Math.max(0, st.rows.length - 1));
+}
+
+/* structLines: the right pane as a layout table, w columns and h rows: offset, size, name, type. */
+function structLines(b, fr, w, h, paint) {
+  const st = b.struct;
+  const t = st.type;
+  const head = t ? `${t.type} ${t.name ?? fr.name}  size ${t.size ?? '?'}  align ${t.align ?? '?'}` : `${fr.name}: not a struct or union`;
+  const lines = [paint(st.focus ? 255 : COLOR.dim, clipAnsi(head, w))];
+
+  keepOutlineSel(st, h - 1);
+  for(let i = 0; i < h - 1; i++) {
+    const r = st.rows[st.top + i];
+    if(!r) {
+      lines.push('');
+      continue;
+    }
+
+    let text, color;
+
+    if(r.pad !== undefined) {
+      text = `     ${String(r.pad).padStart(3)}  · padding`;
+      color = COLOR.warn;
+    } else {
+      const f = r.f;
+      const off = f.offset == null ? '?' : f.bits !== undefined ? `${f.offset}.${f.bitOffset ?? 0}` : String(f.offset);
+      const size = f.bits !== undefined ? `:${f.bits}` : f.size == null ? '?' : String(f.size);
+      text = `${off.padStart(4)} ${size.padStart(3)}  ${f.name ?? '(anonymous)'}  ${f.type}`;
+      color = f.offset == null ? COLOR.dim : structType(b, f.type) ? COLOR.kind.struct ?? 255 : 255;
+    }
+
+    text = clipAnsi(text, w);
+    lines.push(st.top + i == st.sel ? paint('mark', text + ' '.repeat(Math.max(0, w - plainLen(text)))) : paint(color, text));
+  }
+
+  return lines;
+}
+
 /**
  * Lays the browser out on a `cols` x `rows` screen: returns `{ lines, crumbs, sites, bodyH }` where
  * `lines` are the screen rows (with escapes), `crumbs` the clickable breadcrumb ranges
@@ -1079,7 +1182,7 @@ export function renderBrowser(b, cols, rows, color = true) {
     ? (code, t) => (code == null ? t : SITE_STYLE[code] ? `${SITE_STYLE[code]}${t}\x1b[0m` : code == 'mark' ? `${MARK}${t}\x1b[0m` : `\x1b[38;5;${code}m${t}\x1b[0m`)
     : (code, t) => t;
   const full = cols;
-  const pw = (b.outline || b.defs || b.tree) && cols >= 70 ? clamp(cols >> 2, 24, 40) : 0;
+  const pw = (b.outline || b.defs || b.tree || b.struct) && cols >= 70 ? clamp(cols >> 2, 24, 40) : 0;
   if(pw) cols -= pw + 1;
 
   const bodyH = Math.max(1, rows - 4);
@@ -1132,7 +1235,7 @@ export function renderBrowser(b, cols, rows, color = true) {
       `referenced by: ${names.length ? names.slice(0, 6).join(', ') + (names.length > 6 ? ` (+${names.length - 6})` : '') : '-'}${elsewhere ? `  (+${elsewhere} outside functions)` : ''}`,
     ),
   );
-  out.push(b.status ? paint(COLOR.warn, b.status) : paint(COLOR.dim, 'click/Enter open · Tab/←→ next dependency · g goto · c callers · o outline · d defines · t files · w focus · right-click/Backspace/Esc back · wheel/↑↓ scroll · q quit'));
+  out.push(b.status ? paint(COLOR.warn, b.status) : paint(COLOR.dim, 'click/Enter open · Tab/←→ next dependency · g goto · c callers · o outline · d defines · t files · s layout · w focus · right-click/Backspace/Esc back · wheel/↑↓ scroll · q quit'));
 
   const info = b.info();
 
@@ -1166,14 +1269,15 @@ export function renderBrowser(b, cols, rows, color = true) {
 
     if(b.outline) syncOutline(b, fr);
     if(b.tree) syncTree(b, fr);
-    const right = b.tree ? treeLines(b, fr, pw, h, paint) : b.defs ? defsLines(b, pw, h, paint) : outlineLines(b, fr, pw, h, paint);
+    if(b.struct) syncStruct(b, fr);
+    const right = b.struct ? structLines(b, fr, pw, h, paint) : b.tree ? treeLines(b, fr, pw, h, paint) : b.defs ? defsLines(b, pw, h, paint) : outlineLines(b, fr, pw, h, paint);
 
     for(let i = 0; i < h; i++) {
       const left = clipAnsi(out[i], cols);
       out[i] = left + ' '.repeat(Math.max(0, cols - plainLen(left))) + paint(COLOR.gutter, '│') + right[i];
     }
 
-    outline = { x0: cols + 2, y0: 2, h: h - 1, w: pw, kind: b.tree ? 'files' : b.defs ? 'defines' : 'outline' };
+    outline = { x0: cols + 2, y0: 2, h: h - 1, w: pw, kind: b.struct ? 'layout' : b.tree ? 'files' : b.defs ? 'defines' : 'outline' };
   }
 
   for(const i of [out.length - 2, out.length - 1]) out[i] = clipAnsi(out[i], full);
@@ -1540,6 +1644,64 @@ function treeOpen(b, row) {
   } else b.status = `${row.path}: no declarations found`;
 }
 
+/* structEvent: the keys while the layout pane has the focus. */
+function structEvent(b, ev, lay) {
+  const st = b.struct;
+  const h = lay.outline ? lay.outline.h : 10;
+  const last = Math.max(0, st.rows.length - 1);
+
+  switch (ev.key) {
+    case 'down':
+    case 'j':
+      st.sel = Math.min(last, st.sel + 1);
+      break;
+    case 'up':
+    case 'k':
+      st.sel = Math.max(0, st.sel - 1);
+      break;
+    case 'pgdn':
+      st.sel = Math.min(last, st.sel + h - 1);
+      break;
+    case 'pgup':
+      st.sel = Math.max(0, st.sel - h + 1);
+      break;
+    case 'home':
+      st.sel = 0;
+      break;
+    case 'end':
+      st.sel = last;
+      break;
+    case 'enter':
+      structOpen(b, st.rows[st.sel]);
+      break;
+    case 'esc':
+    case 'w':
+    case 'tab':
+      st.focus = false;
+      break;
+    case 's':
+      b.struct = null;
+      break;
+    case 'q':
+    case 'ctrl-c':
+    case 'ctrl-d':
+      b.done = true;
+      break;
+  }
+
+  if(b.struct) keepOutlineSel(st, h);
+}
+
+/* structOpen: a member of a struct or typedef type opens that type's frame. */
+function structOpen(b, row) {
+  const name = row?.f ? structType(b, row.f.type) : null;
+
+  if(name) {
+    b.struct.focus = false;
+    gotoName(b, name);
+  } else b.status = row?.f ? `${row.f.type}: not a type of the scanned files` : '';
+}
+
 /**
  * Applies one input event (from `parseInput()`) to browser `b`, laid out as by `renderBrowser()` (`lay`).
  * Sets `b.done` when the user quits. Mouse: left click on a call site descends, on a breadcrumb jumps
@@ -1553,12 +1715,27 @@ export function browserEvent(b, ev, lay) {
 
   if(b.prompt) return promptEvent(b, ev);
   if(b.list) return listEvent(b, ev);
+  if(b.struct?.focus && ev.type == 'key') return structEvent(b, ev, lay);
   if(b.tree?.focus && ev.type == 'key') return treeEvent(b, ev, lay);
   if(b.outline?.focus && ev.type == 'key') return outlineEvent(b, ev, lay);
   if(b.defs?.focus && ev.type == 'key') return defsEvent(b, ev, lay);
 
   if(ev.type == 'mouse') {
     if(!ev.press) return;
+
+    if(lay.outline && b.struct && ev.x >= lay.outline.x0) {
+      const st = b.struct;
+      const row = ev.y - lay.outline.y0;
+      const max = Math.max(0, st.rows.length - lay.outline.h);
+
+      if(ev.button == 'wheeldown') st.top = clamp(st.top + 3, 0, max);
+      else if(ev.button == 'wheelup') st.top = clamp(st.top - 3, 0, max);
+      else if(ev.button == 'left' && row >= 0 && row < lay.outline.h && st.rows[st.top + row]) {
+        st.sel = st.top + row;
+        structOpen(b, st.rows[st.sel]);
+      }
+      return;
+    }
 
     if(lay.outline && b.tree && ev.x >= lay.outline.x0) {
       const t = b.tree;
@@ -1630,20 +1807,25 @@ export function browserEvent(b, ev, lay) {
     case 'l':
       descend(b, fr.sel);
       break;
+    case 's':
+      b.outline = b.defs = b.tree = null;
+      b.struct = b.struct ? null : { focus: false, name: undefined, type: null, rows: [], sel: 0, top: 0 };
+      break;
     case 't':
-      b.outline = b.defs = null;
+      b.outline = b.defs = b.struct = null;
       b.tree = b.tree ? null : { focus: false, files: b.files(), open: new Set(), rows: [], counts: null, sel: 0, top: 0, file: undefined };
       break;
     case 'o':
-      b.defs = b.tree = null;
+      b.defs = b.tree = b.struct = null;
       b.outline = b.outline ? null : { focus: false, items: [], sel: 0, top: 0, file: null, n: -1, ver: -1 };
       break;
     case 'd':
-      b.outline = b.tree = null;
+      b.outline = b.tree = b.struct = null;
       b.defs = b.defs ? null : { focus: false, filter: 'never', query: '', search: false, items: defsItems(b, 'never'), sel: 0, top: 0, edit: null };
       break;
     case 'w':
-      if(b.tree) b.tree.focus = true;
+      if(b.struct) b.struct.focus = true;
+      else if(b.tree) b.tree.focus = true;
       else if(b.outline) b.outline.focus = true;
       else if(b.defs) b.defs.focus = true;
       else b.status = 'no side pane, o opens the outline, d the defines, t the files';
@@ -2651,6 +2833,16 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
     },
     configs: () => p.configs(),
     files: () => p.files().map(rel),
+    source: f => {
+      const seen = new Set();
+      const walk = (file, depth) => {
+        if(seen.has(file) || depth > 4) return '';
+        seen.add(file);
+        return p.includes(file).map(i => walk(i, depth + 1)).join('\n') + '\n' + p.text(file);
+      };
+
+      return walk(path.join(p.root, f), 0);
+    },
     parsed: f => p.scanned.has(path.join(p.root, f)),
     openFile: f => {
       p.scan(path.join(p.root, f));
