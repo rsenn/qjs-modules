@@ -329,7 +329,8 @@ without a `-D`. The index is not filtered, both branches still count as used.
 `-` undefined, nothing while no `-D`/`-U` was given. By default only the macros the code never defines are listed, the
 switches that have to come from the build (`HAVE_CONFIG_H`, `ENABLE_TRACE`); `f` shows all of them. With the pane
 focused (`w`): arrows move, Space defines a macro as 1 or undefines it, Enter or `e` edits its value (Enter commits,
-Esc cancels), `f` filters, Esc returns, clicking a row toggles it. Every change re-dims the code at once. When the shell
+Esc cancels), `f` filters, `/` searches (a live, case-insensitive substring filter of the names, Enter keeps it, Esc clears it, a second Esc
+returns), clicking a row toggles it. Every change re-dims the code at once. When the shell
 ends it prints the resulting `-D NAME[=VALUE]` arguments if they differ from the command line.
 
 The outline needs 70 columns. Clicking a row opens it, the wheel scrolls it.

@@ -501,6 +501,61 @@ tests({
     plain.inactiveCache.clear();
     eq(plain.stack[0].inactive, true);
   },
+  'the defines pane searches: / types a live filter, enter keeps it, esc clears it, f keeps it'() {
+    const configs = [
+      { name: 'HAVE_ZLIB', uses: 5, files: 2, defined: 0 },
+      { name: 'HAVE_SSL', uses: 4, files: 2, defined: 0 },
+      { name: 'ENABLE_TRACE', uses: 3, files: 1, defined: 0 },
+      { name: 'GUARD_H', uses: 2, files: 1, defined: 1 },
+    ];
+    const b = makeBrowser(cgIds(), 'main', cgRead, { configs: () => configs });
+    const lay = () => renderBrowser(b, 140, 14, false);
+    const key = k => browserEvent(b, { type: 'key', key: k }, lay());
+    const names = () => b.defs.items.map(x => x.name).join();
+
+    key('d');
+    key('w');
+    eq(names(), 'HAVE_ZLIB,HAVE_SSL,ENABLE_TRACE');
+
+    key('/');
+    key('h');
+    key('a');
+    eq(names(), 'HAVE_ZLIB,HAVE_SSL');
+    assert(lay().lines.some(l => l.includes('/ha')));
+    key('V');
+    key('e');
+    key('_');
+    key('s');
+    eq(names(), 'HAVE_SSL');
+    assert(lay().lines[0].includes('/haVe_s'));
+    key('backspace');
+    eq(names(), 'HAVE_ZLIB,HAVE_SSL');
+    key('enter');
+    eq(b.defs.search, false);
+    eq(b.defs.query, 'haVe_');
+    key('down');
+    key(' ');
+    eq(b.defines.has('HAVE_SSL'), true);
+
+    key('f');
+    eq(names(), 'HAVE_ZLIB,HAVE_SSL');
+    key('f');
+
+    key('esc');
+    eq(b.defs.query, '');
+    eq(b.defs.focus, true);
+    eq(names(), 'HAVE_ZLIB,HAVE_SSL,ENABLE_TRACE');
+    key('esc');
+    eq(b.defs.focus, false);
+
+    key('w');
+    key('/');
+    key('x');
+    key('x');
+    eq(names(), '');
+    key('esc');
+    eq(names(), 'HAVE_ZLIB,HAVE_SSL,ENABLE_TRACE');
+  },
   'editing a define re-dims the open frames and the outline'() {
     const src = '#ifdef WIN\nstatic int os(void) {\n  return 1;\n}\n#endif\nint main(void) {\n  return os();\n}\n';
     const b = makeBrowser(findIdentifiers(src, 'o3.c'), 'os', () => src.split('\n'), { defines: new Map([['WIN', '1']]), configs: () => [{ name: 'WIN', uses: 1, files: 1, defined: 0 }] });

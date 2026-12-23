@@ -25,6 +25,8 @@
 	* lib/lang/c/project.js (configs): the macros the project's conditions
 	test, with use count, file count and number of #define lines, by a
 	text pass over the project.
+	* utilities/extract-c.js: the defines pane has a search (/), a live
+	substring filter that combines with the all/never-defined switch.
 	* lib/lang/c.js (inactiveLines): opts.include follows an active
 	#include, the macros of the header decide the conditions after it.
 	* lib/lang/c/project.js (find): the file an #include name means.

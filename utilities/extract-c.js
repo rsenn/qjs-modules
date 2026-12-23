@@ -880,8 +880,16 @@ function setDefine(b, name, value) {
 }
 
 /* defsItems: the rows of the defines pane, the macros the conditions test. */
-function defsItems(b, filter) {
-  return b.configs().filter(e => filter == 'all' || !e.defined);
+function defsItems(b, filter, query = '') {
+  const q = query.toLowerCase();
+  return b.configs().filter(e => (filter == 'all' || !e.defined) && e.name.toLowerCase().includes(q));
+}
+
+/* defsRefresh: rebuilds the rows after the filter or the search text changed. */
+function defsRefresh(b) {
+  const d = b.defs;
+  d.items = defsItems(b, d.filter, d.query);
+  d.sel = d.top = 0;
 }
 
 /* defsValue: what the pane shows for a macro: =VALUE, - for undefined, empty while nothing is evaluated. */
@@ -892,8 +900,8 @@ function defsValue(b, name) {
 /* defsLines: the right pane as the defines editor, w columns and h rows. */
 function defsLines(b, w, h, paint) {
   const d = b.defs;
-  const lines = [paint(d.focus ? 255 : COLOR.dim, clipAnsi(`defines  ${d.filter == 'all' ? 'all' : 'never defined'}  ${d.items.length}`, w))];
-  const rows = d.edit ? h - 2 : h - 1;
+  const lines = [paint(d.focus ? 255 : COLOR.dim, clipAnsi(`defines  ${d.filter == 'all' ? 'all' : 'never defined'}  ${d.items.length}${d.query ? `  /${d.query}` : ''}`, w))];
+  const rows = d.edit || d.search ? h - 2 : h - 1;
 
   if(d.sel < d.top) d.top = d.sel;
   else if(d.sel >= d.top + rows) d.top = d.sel - rows + 1;
@@ -913,6 +921,7 @@ function defsLines(b, w, h, paint) {
   }
 
   if(d.edit) lines.push(paint(255, clipAnsi(`${d.items[d.sel]?.name ?? ''} = ${d.edit.text}`, w - 1)) + paint(COLOR.dim, '▏'));
+  else if(d.search) lines.push(paint(255, clipAnsi(`/${d.query}`, w - 1)) + paint(COLOR.dim, '▏'));
 
   return lines;
 }
@@ -1179,6 +1188,20 @@ function defsEvent(b, ev, lay) {
   const h = lay.outline ? lay.outline.h : 10;
   const last = Math.max(0, d.items.length - 1);
 
+  if(d.search) {
+    if(ev.key == 'enter') d.search = false;
+    else if(ev.key == 'esc' || ev.key == 'ctrl-c') {
+      d.search = false;
+      d.query = '';
+      defsRefresh(b);
+    } else if(ev.key == 'backspace' || ([...ev.key].length == 1 && ev.key != ' ')) {
+      d.query = ev.key == 'backspace' ? d.query.slice(0, -1) : d.query + ev.key;
+      defsRefresh(b);
+    } else if(ev.key == 'down') d.sel = Math.min(Math.max(0, d.items.length - 1), d.sel + 1);
+    else if(ev.key == 'up') d.sel = Math.max(0, d.sel - 1);
+    return;
+  }
+
   if(d.edit) {
     if(ev.key == 'esc' || ev.key == 'ctrl-c') d.edit = null;
     else if(ev.key == 'enter') {
@@ -1222,10 +1245,18 @@ function defsEvent(b, ev, lay) {
     }
     case 'f':
       d.filter = d.filter == 'all' ? 'never' : 'all';
-      d.items = defsItems(b, d.filter);
-      d.sel = d.top = 0;
+      defsRefresh(b);
+      break;
+    case '/':
+      d.search = true;
       break;
     case 'esc':
+      if(d.query) {
+        d.query = '';
+        defsRefresh(b);
+        break;
+      }
+    // fall through
     case 'w':
     case 'tab':
       d.focus = false;
@@ -1371,7 +1402,7 @@ export function browserEvent(b, ev, lay) {
       break;
     case 'd':
       b.outline = null;
-      b.defs = b.defs ? null : { focus: false, filter: 'never', items: defsItems(b, 'never'), sel: 0, top: 0, edit: null };
+      b.defs = b.defs ? null : { focus: false, filter: 'never', query: '', search: false, items: defsItems(b, 'never'), sel: 0, top: 0, edit: null };
       break;
     case 'w':
       if(b.outline) b.outline.focus = true;
