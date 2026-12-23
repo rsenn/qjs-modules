@@ -75,6 +75,12 @@
 	compile_commands.json in the root or a build* directory is read
 	by itself.
 	* tests/unittests/test-lang-c-project.js: tests.
+	* lib/lang/js/estree-dump.mjs: new, parses files with acorn, meriyah or
+	seafox under node, bun, deno or the qjs-sm, qjs-jsc, qjs-v8, qjs-bun
+	engines and prints one JSON ESTree per file.
+	* lib/lang/js/estree.js (scanExternal): runs it and indexes the JSON in
+	qjsm, so the JIT does the parsing.
+	* tests/unittests/test-lang-js.js: scanExternal test (ESTREE_PARSERS).
 
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 

@@ -203,6 +203,7 @@ The parser is yours: anything that returns ESTree nodes with `loc` and
 |---|---|
 | `index(ast, { ids, file })` | adds a Program to the index and returns it |
 | `scan(files, { parse })` | parses each file with `parse(source, file)` and indexes it. A file the parser throws on is indexed by `lang/js.js` instead |
+| `scanExternal(files, { parser, runtime = 'node', cwd = '.' })` | the same, with the parser run in another runtime: `estree-dump.mjs` parses there and prints one JSON AST per line, qjsm reads them. `parser` is `acorn`, `meriyah`, `seafox` (their ES module build from a `node_modules` at or above `cwd`) or a module path, `runtime` a command line such as `bun`, `deno run -A`, `qjs-sm`, `qjs-jsc`, `qjs-v8`, `qjs-bun`. Throws if the runtime fails. Needs `std`, so qjsm only |
 
 ```js
 import { parseModule } from 'meriyah';
@@ -238,4 +239,4 @@ units), and the lines of one file with U+2028. The lexer fails on two files.
 `clang`) and `tests/unittests/test-lang-js.js` (JS backends). The test that
 compares the lexer backend with the ESTree one runs when the environment
 variable MERIYAH names an ES module that exports `parseModule`, for example
-`MERIYAH=$HOME/Sources/meriyah/dist/meriyah.mjs`.
+`MERIYAH=$HOME/Sources/meriyah/dist/meriyah.mjs`. With `ESTREE_PARSERS` naming a directory that has `node_modules` with acorn, meriyah and seafox, the `scanExternal` test runs all three through `ESTREE_RUNTIME` (default `node`). Under a `ulimit -v` limit deno and qjs-v8 do not start (V8 reserves address space), use `systemd-run --scope -p MemoryMax=` there.

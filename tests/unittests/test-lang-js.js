@@ -1,6 +1,6 @@
 import { assert, eq, tests } from '../../lib/tinytest.js';
 import { findFunctions, findIdentifiers, lex, unusedFunctions } from '../../lib/lang/js.js';
-import { index, scan } from '../../lib/lang/js/estree.js';
+import { index, scan, scanExternal } from '../../lib/lang/js/estree.js';
 import * as fs from 'fs';
 import { unreachable } from '../../lib/lang/graph.js';
 import * as std from 'std';
@@ -87,5 +87,23 @@ tests({
 
     const flat = ids => [...ids.values()].flatMap(e => [...(e.declaration ? [`d ${e.name} ${e.declaration.kind} ${e.declaration.line}:${e.declaration.column}`] : []), ...e.references.map(r => `r ${e.name} ${r.line}:${r.column} ${r.in ?? '_'}`)]).sort();
     eq(flat(findIdentifiers(SRC, 'x.js')).join('\n'), flat(index(parse(SRC), { file: 'x.js' })).join('\n'));
+  },
+  'scanExternal() reads the JSON of acorn, meriyah and seafox run in another runtime'() {
+    const dir = std.getenv('ESTREE_PARSERS');
+    if(!dir) return;
+
+    const tmp = fs.mkdtempSync((std.getenv('TMPDIR') ?? '/tmp') + '/lang-js-');
+    const flat = ids => [...ids.values()].flatMap(e => [...(e.declaration ? [`d ${e.name} ${e.declaration.kind} ${e.declaration.line}:${e.declaration.column}`] : []), ...e.references.map(r => `r ${e.name} ${r.line}:${r.column} ${r.in ?? '_'}`)]).sort();
+
+    fs.writeFileSync(tmp + '/a.js', SRC);
+    try {
+      for(const parser of ['acorn', 'meriyah', 'seafox']) {
+        const ids = scanExternal([tmp + '/a.js'], { parser, runtime: std.getenv('ESTREE_RUNTIME') ?? 'node', cwd: dir });
+        check(ids);
+        eq(flat(ids).join('\n'), flat(findIdentifiers(SRC, tmp + '/a.js')).join('\n'));
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   },
 });
