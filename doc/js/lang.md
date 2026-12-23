@@ -116,7 +116,11 @@ arguments, and fails on code clang cannot parse.
 | `index(ast, { ids, include })` | adds an AST to an index and returns it. `include(file)` limits which files' declarations and references count (default all). Same AST added twice or a header parsed in several sources does not duplicate records |
 | `scan(files, { args, compiler })` | dumps each `.c`/`.cc`/`.cpp`/`.cxx` file of `files` and builds one index. Only declarations in `files` (headers included) are indexed |
 | `functions(ast, { include })` | `[{ name, id, returnType, params: [{ name, type }], file, line, column, body, static?, node }]`, one per function declaration in source order, also those inside a namespace or an `extern "C"` block. `body` is true for a definition, `id` and `node` let a caller navigate the AST further |
-| `types(ast, { include })` | `[{ kind, name, file, line, column, ... }]` for struct and union (`fields: [{ name, type }]`), enum (`values: [{ name }]`) and typedef (`type`) |
+| `types(ast, { include })` | `[{ kind, name, id, file, line, column, node, ... }]` for struct and union (`fields: [{ name, type }]`), enum (`values: [{ name }]`) and typedef (`type`) |
+| `references(ast, target)` | `[{ owner, property, file, line, column }]`: every place the AST uses a clang id (a string, or a node that has one), the declaration itself left out. `owner` is the node holding the id, `property` the key: `referencedDecl` on a call, `previousDecl` on a redeclaration, `decl` on a type node, `referencedMemberDecl` on a member access. A record used only as a type string, as in `struct pt p`, has no id and is not found, see `unusedTypes()` |
+| `redeclarations(ast, target)` | the node and the earlier declarations it redeclares, newest first, through `previousDecl` |
+| `memberReferences(ast, record, member)` | `[{ expr, file, line, column }]`: the accesses of one field, `record` a struct or union tag or a typedef name. Only accesses clang resolved to that field count. `[]` if the record or field is not found |
+| `unusedTypes(ast, { include })` | the records of `types()` that nothing else uses: no node refers to the id, and the name is not a word of a type string in another top-level declaration |
 
 ```js
 import { scan } from 'lang/c/clang.js';
@@ -213,7 +217,9 @@ units), and the lines of one file with U+2028. The lexer fails on two files.
 - `utilities/extract-c.js`: command line and REPL over `lang/c.js` and
   `lang/c/split.js`. Options and examples: `utilities/extract-c.md`.
 - `~/Sources/plot-cv/ast-shell.js`: its `GetFunctionSignatures()` is
-  `functions()`, and the REPL globals `AstIndex` (`index()`),
+  `functions()`, `FindReferences()`, `GetRedeclChain()`, `FindUnusedStructs()`
+  and `FindMemberReferences()` wrap `references()`, `redeclarations()`,
+  `unusedTypes()` and `memberReferences()`, and the REPL globals `AstIndex` (`index()`),
   `UnusedFunctions`, `Unimplemented`, `Unreachable`, `Callers`, `Callees`,
   `Reachable` and `Dependencies` run the queries above on a compiled AST
   (`AstIndex(Compile('a.c').data)`). It imports `lang/c.js` and
