@@ -22,6 +22,12 @@
 	evaluated against a set of defined macros, three-valued (unknown for a
 	macro call, __has_include or a name defined elsewhere), and the lines of
 	the inactive branches are listed.  The index itself is not filtered.
+	* lib/lang/c/project.js (configs): the macros the project's conditions
+	test, with use count, file count and number of #define lines, by a
+	text pass over the project.
+	* utilities/extract-c.js: d opens a defines pane to edit them (toggle,
+	set a value, all or only never-defined), the dimming follows, the
+	resulting -D arguments are printed when the shell ends.
 	* utilities/extract-c.js: -D NAME[=VALUE] and -U NAME with --shell dim
 	the inactive lines, mark the declaration and dim it in the outline.
 	* utilities/extract-c.js: the browser header shows the condition and the

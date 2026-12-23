@@ -838,7 +838,7 @@ function openFrame(b, name) {
   const cond = d.cond?.join(' && ');
   const off = inactiveRanges(b, d.file);
 
-  return { name, kind: d.kind, file: d.file, from, to, lines, sites, cond, defs, off, inactive: inRanges(off, d.line), top: 0, sel: sites.findIndex(s => s.open) };
+  return { name, kind: d.kind, file: d.file, from, to, lines, sites, cond, defs, off, declLine: d.line, inactive: inRanges(off, d.line), top: 0, sel: sites.findIndex(s => s.open) };
 }
 
 /**
@@ -850,9 +850,10 @@ function openFrame(b, name) {
  *   function  extra.info     a short status text for the footer
  *   function  extra.complete prefix to matching names, for the g prompt
  *   Map       extra.defines  macros -D/-U give, switches off the inactive #if lines
+ *   function  extra.configs  the macros the conditions test, for the d pane
  */
 export function makeBrowser(ids, name, read = readLines, extra = {}) {
-  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
+  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, defs: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
   const frame = openFrame(b, name);
   if(!frame) return null;
   b.stack.push(frame);
@@ -861,6 +862,58 @@ export function makeBrowser(ids, name, read = readLines, extra = {}) {
 
 const SITE_STYLE = { call: '\x1b[4;1;38;5;81m', sel: '\x1b[1;38;5;16;48;5;220m', dep: '\x1b[4;38;5;243m' };
 const expandedCol = (line, col) => col + (line.slice(0, col - 1).match(/\t/g)?.length ?? 0);
+
+/* setDefine: sets (value) or removes (undefined) a macro of b.defines and re-dims everything. */
+function setDefine(b, name, value) {
+  b.defines ??= new Map();
+  if(value === undefined) b.defines.delete(name);
+  else b.defines.set(name, value);
+
+  b.defVer++;
+  b.inactiveCache.clear();
+  for(const f of b.stack) {
+    f.off = inactiveRanges(b, f.file);
+    f.inactive = inRanges(f.off, f.declLine);
+  }
+}
+
+/* defsItems: the rows of the defines pane, the macros the conditions test. */
+function defsItems(b, filter) {
+  return b.configs().filter(e => filter == 'all' || !e.defined);
+}
+
+/* defsValue: what the pane shows for a macro: =VALUE, - for undefined, empty while nothing is evaluated. */
+function defsValue(b, name) {
+  return !b.defines ? '' : b.defines.has(name) ? '=' + b.defines.get(name) : '-';
+}
+
+/* defsLines: the right pane as the defines editor, w columns and h rows. */
+function defsLines(b, w, h, paint) {
+  const d = b.defs;
+  const lines = [paint(d.focus ? 255 : COLOR.dim, clipAnsi(`defines  ${d.filter == 'all' ? 'all' : 'never defined'}  ${d.items.length}`, w))];
+  const rows = d.edit ? h - 2 : h - 1;
+
+  if(d.sel < d.top) d.top = d.sel;
+  else if(d.sel >= d.top + rows) d.top = d.sel - rows + 1;
+
+  for(let i = 0; i < rows; i++) {
+    const x = d.items[d.top + i];
+    if(!x) {
+      lines.push('');
+      continue;
+    }
+
+    const val = defsValue(b, x.name);
+    const right = `${val} ${x.uses}`.trim();
+    const label = clipAnsi(x.name, Math.max(1, w - right.length - 1));
+    const text = label + ' '.repeat(Math.max(1, w - label.length - right.length)) + right;
+    lines.push(d.top + i == d.sel ? paint('mark', text) : val.startsWith('=') ? paint(255, text) : paint(COLOR.dim, text));
+  }
+
+  if(d.edit) lines.push(paint(255, clipAnsi(`${d.items[d.sel]?.name ?? ''} = ${d.edit.text}`, w - 1)) + paint(COLOR.dim, '▏'));
+
+  return lines;
+}
 
 const KIND_GLYPH = { function: 'f', macro: '#', define: '#', struct: 'S', union: 'U', enum: 'E', class: 'C', typedef: 't', data: 'v', enumerator: 'e' };
 const plainLen = t => t.replace(/\x1b\[[0-9;]*m/g, '').length;
@@ -880,7 +933,16 @@ function outlineItems(ids, file) {
 /* syncOutline: rebuilds the outline items when the frame's file changed or ids grew. */
 function syncOutline(b, fr) {
   const o = b.outline;
-  if(o.file == fr.file && o.n == b.ids.size) return;
+  if(o.file == fr.file && o.n == b.ids.size) {
+    if(o.ver != b.defVer) {
+      const off = inactiveRanges(b, fr.file);
+      for(const x of o.items) x.off = inRanges(off, x.line);
+      o.ver = b.defVer;
+    }
+    return;
+  }
+
+  o.ver = b.defVer;
 
   o.file = fr.file;
   o.n = b.ids.size;
@@ -932,7 +994,7 @@ export function renderBrowser(b, cols, rows, color = true) {
     ? (code, t) => (code == null ? t : SITE_STYLE[code] ? `${SITE_STYLE[code]}${t}\x1b[0m` : code == 'mark' ? `${MARK}${t}\x1b[0m` : `\x1b[38;5;${code}m${t}\x1b[0m`)
     : (code, t) => t;
   const full = cols;
-  const pw = b.outline && cols >= 70 ? clamp(cols >> 2, 24, 40) : 0;
+  const pw = (b.outline || b.defs) && cols >= 70 ? clamp(cols >> 2, 24, 40) : 0;
   if(pw) cols -= pw + 1;
 
   const bodyH = Math.max(1, rows - 4);
@@ -956,7 +1018,7 @@ export function renderBrowser(b, cols, rows, color = true) {
 
   const nopen = fr.sites.filter(s => s.open).length;
   out.push(
-    `${paint(COLOR.kind[fr.kind] ?? COLOR.dim, '■ ' + fr.kind)} ${paint(255, fr.name)}  ${where({ file: fr.file, line: fr.from, column: 1 }, { paint })}${paint(COLOR.dim, `–${fr.to}  ${fr.sites.length} dependenc${fr.sites.length == 1 ? 'y' : 'ies'}, ${nopen} to open`)}${fr.defs > 1 ? paint(COLOR.warn, `  ${fr.defs} definitions`) : ''}${fr.cond ? paint(COLOR.dim, `  if ${fr.cond}`) : ''}${fr.inactive ? paint(COLOR.warn, '  inactive') : ''}`,
+    `${paint(COLOR.kind[fr.kind] ?? COLOR.dim, '■ ' + fr.kind)} ${paint(255, fr.name)}  ${where({ file: fr.file, line: fr.from, column: 1 }, { paint })}${paint(COLOR.dim, `–${fr.to}  ${fr.sites.length} dependenc${fr.sites.length == 1 ? 'y' : 'ies'}, ${nopen} to open`)}${fr.defs > 1 ? paint(COLOR.warn, `  ${fr.defs} definitions`) : ''}${fr.inactive ? paint(COLOR.warn, '  inactive') : ''}${fr.cond ? paint(COLOR.dim, `  if ${fr.cond}`) : ''}`,
   );
 
   /* body */
@@ -985,7 +1047,7 @@ export function renderBrowser(b, cols, rows, color = true) {
       `referenced by: ${names.length ? names.slice(0, 6).join(', ') + (names.length > 6 ? ` (+${names.length - 6})` : '') : '-'}${elsewhere ? `  (+${elsewhere} outside functions)` : ''}`,
     ),
   );
-  out.push(b.status ? paint(COLOR.warn, b.status) : paint(COLOR.dim, 'click/Enter open · Tab/←→ next dependency · g goto · c callers · o outline · w focus · right-click/Backspace/Esc back · wheel/↑↓ scroll · q quit'));
+  out.push(b.status ? paint(COLOR.warn, b.status) : paint(COLOR.dim, 'click/Enter open · Tab/←→ next dependency · g goto · c callers · o outline · d defines · w focus · right-click/Backspace/Esc back · wheel/↑↓ scroll · q quit'));
 
   const info = b.info();
 
@@ -1017,15 +1079,15 @@ export function renderBrowser(b, cols, rows, color = true) {
   if(pw) {
     const h = bodyH + 2;
 
-    syncOutline(b, fr);
-    const right = outlineLines(b, fr, pw, h, paint);
+    if(b.outline) syncOutline(b, fr);
+    const right = b.defs ? defsLines(b, pw, h, paint) : outlineLines(b, fr, pw, h, paint);
 
     for(let i = 0; i < h; i++) {
       const left = clipAnsi(out[i], cols);
       out[i] = left + ' '.repeat(Math.max(0, cols - plainLen(left))) + paint(COLOR.gutter, '│') + right[i];
     }
 
-    outline = { x0: cols + 2, y0: 2, h: h - 1, w: pw };
+    outline = { x0: cols + 2, y0: 2, h: h - 1, w: pw, kind: b.defs ? 'defines' : 'outline' };
   }
 
   for(const i of [out.length - 2, out.length - 1]) out[i] = clipAnsi(out[i], full);
@@ -1103,6 +1165,80 @@ function listEvent(b, ev) {
   } else if(['esc', 'q', 'backspace', 'c', 'ctrl-c'].includes(ev.key)) b.list = null;
 }
 
+/* toggleDefine: defines the selected macro as 1, or undefines it if it is defined. */
+function toggleDefine(b) {
+  const x = b.defs.items[b.defs.sel];
+  if(x) setDefine(b, x.name, b.defines?.has(x.name) ? undefined : '1');
+}
+
+/* defsEvent: the keys while the defines pane has the focus. */
+function defsEvent(b, ev, lay) {
+  const d = b.defs;
+  const h = lay.outline ? lay.outline.h : 10;
+  const last = Math.max(0, d.items.length - 1);
+
+  if(d.edit) {
+    if(ev.key == 'esc' || ev.key == 'ctrl-c') d.edit = null;
+    else if(ev.key == 'enter') {
+      const x = d.items[d.sel];
+      if(x) setDefine(b, x.name, d.edit.text.trim() || '1');
+      d.edit = null;
+    } else if(ev.key == 'backspace') d.edit.text = d.edit.text.slice(0, -1);
+    else if([...ev.key].length == 1) d.edit.text += ev.key;
+    return;
+  }
+
+  switch (ev.key) {
+    case 'down':
+    case 'j':
+      d.sel = Math.min(last, d.sel + 1);
+      break;
+    case 'up':
+    case 'k':
+      d.sel = Math.max(0, d.sel - 1);
+      break;
+    case 'pgdn':
+      d.sel = Math.min(last, d.sel + h - 1);
+      break;
+    case 'pgup':
+      d.sel = Math.max(0, d.sel - h + 1);
+      break;
+    case 'home':
+      d.sel = 0;
+      break;
+    case 'end':
+      d.sel = last;
+      break;
+    case ' ':
+      toggleDefine(b);
+      break;
+    case 'enter':
+    case 'e': {
+      const x = d.items[d.sel];
+      if(x) d.edit = { text: b.defines?.get(x.name) ?? '' };
+      break;
+    }
+    case 'f':
+      d.filter = d.filter == 'all' ? 'never' : 'all';
+      d.items = defsItems(b, d.filter);
+      d.sel = d.top = 0;
+      break;
+    case 'esc':
+    case 'w':
+    case 'tab':
+      d.focus = false;
+      break;
+    case 'd':
+      b.defs = null;
+      break;
+    case 'q':
+    case 'ctrl-c':
+    case 'ctrl-d':
+      b.done = true;
+      break;
+  }
+}
+
 /* outlineEvent: the keys while the outline pane has the focus. */
 function outlineEvent(b, ev, lay) {
   const o = b.outline;
@@ -1166,9 +1302,24 @@ export function browserEvent(b, ev, lay) {
   if(b.prompt) return promptEvent(b, ev);
   if(b.list) return listEvent(b, ev);
   if(b.outline?.focus && ev.type == 'key') return outlineEvent(b, ev, lay);
+  if(b.defs?.focus && ev.type == 'key') return defsEvent(b, ev, lay);
 
   if(ev.type == 'mouse') {
     if(!ev.press) return;
+
+    if(lay.outline && b.defs && ev.x >= lay.outline.x0) {
+      const d = b.defs;
+      const row = ev.y - lay.outline.y0;
+      const max = Math.max(0, d.items.length - lay.outline.h);
+
+      if(ev.button == 'wheeldown') d.top = clamp(d.top + 3, 0, max);
+      else if(ev.button == 'wheelup') d.top = clamp(d.top - 3, 0, max);
+      else if(ev.button == 'left' && row >= 0 && row < lay.outline.h && d.items[d.top + row]) {
+        d.sel = d.top + row;
+        toggleDefine(b);
+      }
+      return;
+    }
 
     if(lay.outline && ev.x >= lay.outline.x0) {
       const o = b.outline;
@@ -1213,11 +1364,17 @@ export function browserEvent(b, ev, lay) {
       descend(b, fr.sel);
       break;
     case 'o':
-      b.outline = b.outline ? null : { focus: false, items: [], sel: 0, top: 0, file: null, n: -1 };
+      b.defs = null;
+      b.outline = b.outline ? null : { focus: false, items: [], sel: 0, top: 0, file: null, n: -1, ver: -1 };
+      break;
+    case 'd':
+      b.outline = null;
+      b.defs = b.defs ? null : { focus: false, filter: 'never', items: defsItems(b, 'never'), sel: 0, top: 0, edit: null };
       break;
     case 'w':
       if(b.outline) b.outline.focus = true;
-      else b.status = 'no outline pane, o opens it';
+      else if(b.defs) b.defs.focus = true;
+      else b.status = 'no side pane, o opens the outline, d the defines';
       break;
     case 'g':
     case '/':
@@ -1364,6 +1521,7 @@ export function browse(ids, name, extra = {}) {
     }
   } finally {
     if(raw) ttySetRaw(0, true);
+    extra.result = b.defines;
     out('\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[?1049l');
   }
 
@@ -2116,7 +2274,10 @@ function shell(arg, symbol, include, defines) {
     }
   }
 
-  const ok = name && browse(p.ids, name, { raw: true, defines, read: f => readLines(path.join(p.root, f)), complete: n => p.complete(n), callersOf: n => [...new Set(p.callers(n).map(c => c.caller))], info: () => `${p.scanned.size} of ${p.list?.length ?? '?'} files parsed` });
+  const extra = { raw: true, defines, configs: () => p.configs(), read: f => readLines(path.join(p.root, f)), complete: n => p.complete(n), callersOf: n => [...new Set(p.callers(n).map(c => c.caller))], info: () => `${p.scanned.size} of ${p.list?.length ?? '?'} files parsed` };
+  const ok = name && browse(p.ids, name, extra);
+
+  if(ok && extra.result && (!defines || [...extra.result].join() != [...defines].join())) console.log(`extract-c.js: defines: ${[...extra.result].map(([n, v]) => (v == '1' ? `-D ${n}` : `-D ${n}=${v}`)).join(' ') || '(none)'}`);
 
   if(!ok) {
     console.log(`extract-c.js: ${arg}: ${name ? `${name}: no function, type or macro of that name` : 'no function found to start from, name one: extract-c.js DIR NAME'}`);

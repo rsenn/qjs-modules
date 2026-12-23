@@ -452,6 +452,56 @@ tests({
     eq(on.outline.items.map(x => x.name + (x.off ? '!' : '')).join(), 'os,main');
     eq(on.outline.items.find(x => x.name == 'os').off, false);
   },
+  'd opens the defines pane: space toggles a macro, enter edits its value, f filters, the code re-dims'() {
+    const src = '#ifdef WIN\nstatic int os(void) {\n  return 1;\n}\n#endif\nint main(void) {\n  return 0;\n}\n';
+    const configs = [{ name: 'WIN', uses: 3, files: 1, defined: 0 }, { name: 'GUARD_H', uses: 1, files: 1, defined: 1 }];
+    const b = makeBrowser(findIdentifiers(src, 'o2.c'), 'main', () => src.split('\n'), { configs: () => configs });
+    const lay = () => renderBrowser(b, 100, 14, false);
+    const key = k => browserEvent(b, { type: 'key', key: k }, lay());
+
+    key('d');
+    eq(b.defs.items.map(x => x.name).join(), 'WIN');
+    assert(lay().lines[0].includes('defines  never defined'));
+    assert(lay().lines.some(l => l.includes('│WIN') && /3\s*$/.test(l)));
+    eq(b.defines, null);
+
+    key('w');
+    key(' ');
+    eq(b.defines.get('WIN'), '1');
+    assert(lay().lines.some(l => /│WIN\s+=1 3/.test(l)));
+    key(' ');
+    eq(b.defines.has('WIN'), false);
+    assert(lay().lines.some(l => /│WIN\s+- 3/.test(l)));
+
+    key('enter');
+    for(const c of '42') key(c);
+    assert(lay().lines.some(l => l.includes('WIN = 42')));
+    key('enter');
+    eq(b.defines.get('WIN'), '42');
+    eq(b.defs.edit, null);
+
+    key('f');
+    eq(b.defs.items.map(x => x.name).join(), 'WIN,GUARD_H');
+    key('esc');
+    eq(b.defs.focus, false);
+    key('o');
+    eq(b.defs, null);
+    assert(b.outline !== null);
+  },
+  'editing a define re-dims the open frames and the outline'() {
+    const src = '#ifdef WIN\nstatic int os(void) {\n  return 1;\n}\n#endif\nint main(void) {\n  return os();\n}\n';
+    const b = makeBrowser(findIdentifiers(src, 'o3.c'), 'os', () => src.split('\n'), { defines: new Map([['WIN', '1']]), configs: () => [{ name: 'WIN', uses: 1, files: 1, defined: 0 }] });
+    const lay = () => renderBrowser(b, 100, 14, false);
+    const key = k => browserEvent(b, { type: 'key', key: k }, lay());
+
+    eq(b.stack[0].inactive, false);
+    key('d');
+    key('w');
+    key(' ');
+    eq(b.stack[0].inactive, true);
+    assert(lay().lines.some(l => l.includes('inactive')));
+    eq(b.stack[0].off.map(r => r.from + '-' + r.to).join(), '2-4');
+  },
   'back keys and right-click at the root frame do not quit, q does'() {
     const b = makeBrowser(cgIds(), 'main', cgRead);
     const lay = () => renderBrowser(b, 70, 12, false);

@@ -323,6 +323,14 @@ file's own `#define` and `#undef` lines are followed in order. A name that some 
 mention is unknown, not 0, so its branches stay active. With no `-D` or `-U` nothing is dimmed. The index is not
 filtered, both branches still count as used.
 
+`d` opens the defines pane in the same right-hand space (it replaces the outline): every macro the project's `#if`,
+`#ifdef`, `#ifndef` and `#elif` lines test, most used first, with its use count and its state here: `=VALUE` defined,
+`-` undefined, nothing while no `-D`/`-U` was given. By default only the macros the code never defines are listed, the
+switches that have to come from the build (`HAVE_CONFIG_H`, `ENABLE_TRACE`); `f` shows all of them. With the pane
+focused (`w`): arrows move, Space defines a macro as 1 or undefines it, Enter or `e` edits its value (Enter commits,
+Esc cancels), `f` filters, Esc returns, clicking a row toggles it. Every change re-dims the code at once. When the shell
+ends it prints the resulting `-D NAME[=VALUE]` arguments if they differ from the command line.
+
 The outline needs 70 columns. Clicking a row opens it, the wheel scrolls it.
 
 Preprocessor lines are indexed too: every `#define` of a name in every `#if` branch is kept (the header shows

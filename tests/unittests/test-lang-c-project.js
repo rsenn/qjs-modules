@@ -112,6 +112,22 @@ tests({
       eq(p.complete('zz').length, 0);
     });
   },
+  'configs() lists the macros the conditions test, with how often they are defined'() {
+    withProject(dir => {
+      fs.writeFileSync(path.join(dir, 'src/cfg.h'), '#ifndef CFG_H\n#define CFG_H\n#if defined(HAVE_X) && LEVEL > 1 /* LEVEL */\n#define LEVEL 2\n#elif HAVE_Y\n#endif\n#ifdef HAVE_X\n#endif\n#endif\n');
+      const p = Project.from(dir);
+      const c = new Map(p.configs().map(e => [e.name, e]));
+      eq(c.get('HAVE_X').uses, 2);
+      eq(c.get('HAVE_X').defined, 0);
+      eq(c.get('HAVE_Y').defined, 0);
+      eq(c.get('CFG_H').defined, 1);
+      eq(c.get('LEVEL').defined, 1);
+      eq(c.get('LEVEL').uses, 1);
+      eq(c.get('HAVE_X').files, 1);
+      assert(!c.has('defined'));
+      eq(p.configs()[0].name, 'HAVE_X');
+    });
+  },
   'the call graph sees files scanned later'() {
     withProject(dir => {
       const p = Project.from(path.join(dir, 'src/main.c'));
