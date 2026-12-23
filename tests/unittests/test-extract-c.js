@@ -388,6 +388,17 @@ tests({
     eq(b.prompt, null);
     eq(b.done, false);
   },
+  'a file-scope variable opens as a frame, and a dependency on it is clickable'() {
+    const src = 'static int counter = 0;\nstatic int tick(void) {\n  return ++counter;\n}\n';
+    const b = makeBrowser(findIdentifiers(src, 'v.c'), 'tick', () => src.split('\n'));
+    const lay = () => renderBrowser(b, 70, 12, false);
+
+    eq(b.stack[0].sites.map(s => s.callee + (s.open ? '!' : '')).join(), 'counter!');
+    browserEvent(b, { type: 'key', key: 'enter' }, lay());
+    eq(b.stack.map(f => f.name).join(), 'tick,counter');
+    eq(b.stack[1].lines.join(), 'static int counter = 0;');
+    eq(b.stack[1].kind, 'data');
+  },
   'back keys and right-click at the root frame do not quit, q does'() {
     const b = makeBrowser(cgIds(), 'main', cgRead);
     const lay = () => renderBrowser(b, 70, 12, false);

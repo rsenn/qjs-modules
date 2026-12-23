@@ -12,6 +12,8 @@
 	footer lines clipped to the width.
 	* lib/lang/c/project.js (complete): names by prefix, parsed ones first,
 	then words of unparsed files shaped like a definition.
+	* utilities/extract-c.js: file-scope variables open in the browser too,
+	and a dependency on one is clickable.
 	* utilities/extract-c.js: the g prompt lists completions, Tab/Shift-Tab
 	or down/up pick one.
 	* tests/unittests/test-lang-c-project.js, test-extract-c.js: tests.

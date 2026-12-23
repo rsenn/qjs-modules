@@ -772,7 +772,7 @@ function fileInfo(read, file) {
   return fileInfoCache.get(key);
 }
 
-const OPENABLE = new Set(['function', 'macro', 'struct', 'union', 'enum', 'class', 'typedef']);
+const OPENABLE = new Set(['function', 'macro', 'struct', 'union', 'enum', 'class', 'typedef', 'data']);
 
 /** True if `name` is declared in `ids` as something the browser can open (function, macro, type). */
 const canOpen = (ids, name) => {
@@ -787,6 +787,7 @@ function bodyRange(info, name, d) {
     const f = info.funcs.find(f => f.name == name && f.line == d.line) ?? info.funcs.find(f => f.name == name);
     return { from: f ? info.lineOf(f.start) : d.line, to: f ? info.lineOf(f.end - 1) : Math.min(info.lines.length, d.line + 30) };
   }
+  if(d.kind == 'data') return { from: d.line, to: Math.max(d.line, d.endLine ?? d.line) };
   if(d.kind == 'macro') {
     const m = info.defines.find(m => m.name == name && m.line == d.line) ?? info.defines.find(m => m.name == name);
     return { from: m?.line ?? d.line, to: m?.endLine ?? d.line };
