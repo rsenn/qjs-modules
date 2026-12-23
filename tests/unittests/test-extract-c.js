@@ -426,6 +426,54 @@ tests({
     key('o');
     eq(b.outline, null);
   },
+  't opens a file tree, folded except the path of the current file, enter folds a directory or opens a file'() {
+    const files = ['a/x.c', 'cg.c', 'lib/deep/y.c', 'lib/z.c'];
+    const parsed = new Set(['cg.c']);
+    const opened = [];
+    const b = makeBrowser(cgIds(), 'main', cgRead, {
+      files: () => files,
+      parsed: f => parsed.has(f),
+      openFile: f => {
+        opened.push(f);
+        parsed.add(f);
+        return f == 'a/x.c' ? 'leaf' : null;
+      },
+    });
+    const lay = () => renderBrowser(b, 100, 14, false);
+    const key = k => browserEvent(b, { type: 'key', key: k }, lay());
+    const rows = () => (lay(), b.tree.rows.map(r => '  '.repeat(r.depth) + r.name + (r.dir ? '/' : '')).join('|'));
+
+    key('t');
+    const l = lay();
+    assert(l.outline !== null && l.outline.kind == 'files');
+    assert(l.lines[0].includes('files  1 of 4 parsed'));
+    eq(rows(), 'a/|cg.c|lib/');
+    assert(l.lines.slice(1, 8).some(x => x.includes('● cg.c')));
+
+    eq(b.tree.sel, 1);
+    key('w');
+    key('up');
+    key('enter');
+    eq(rows(), 'a/|  x.c|cg.c|lib/');
+    key('down');
+    key('enter');
+    eq(opened.join(), 'a/x.c');
+    eq(b.stack.map(f => f.name).join(), 'main,leaf');
+    eq(b.tree.focus, false);
+
+    key('w');
+    key('down');
+    key('down');
+    key('down');
+    key('right');
+    eq(rows(), 'a/|  x.c|cg.c|lib/|  deep/|  z.c');
+    key('left');
+    eq(rows(), 'a/|  x.c|cg.c|lib/');
+    key('down');
+    key('enter');
+    key('t');
+    eq(b.tree, null);
+  },
   'the outline pane is skipped on a narrow screen and w without it says so'() {
     const b = makeBrowser(cgIds(), 'main', cgRead);
     browserEvent(b, { type: 'key', key: 'w' }, renderBrowser(b, 60, 12, false));

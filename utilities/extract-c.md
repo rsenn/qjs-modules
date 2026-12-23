@@ -324,6 +324,8 @@ mention is unknown, not 0, so its branches stay active. With no `-D` or `-U` not
 `#define`s count for the conditions after the include, so a `config.h` that sets `HAVE_X` decides the branch
 without a `-D`. The index is not filtered, both branches still count as used.
 
+`t` opens the file tree in the same right-hand space: the project's source files as directories (folded, the path of the current file open) and files, a `●` marking the ones already parsed, and `files N of M parsed` in the title. With the pane focused (`w`) arrows move, Right or Enter unfolds a directory, Left folds it or steps to the parent, Enter on a file parses it and opens its first function (else its first declaration). Clicking a row does the same, the wheel scrolls. Listing the tree reads no file.
+
 `d` opens the defines pane in the same right-hand space (it replaces the outline): every macro the project's `#if`,
 `#ifdef`, `#ifndef` and `#elif` lines test, most used first, with its use count and its state here: `=VALUE` defined,
 `-` undefined, nothing while no `-D`/`-U` was given. By default only the macros the code never defines are listed, the

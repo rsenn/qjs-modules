@@ -84,6 +84,9 @@
 	* lib/lang/js/estree.js (walk): seafox's MemberChain is a member, its
 	name is a use only when computed (39 member names were indexed).
 	* tests/unittests/test-lang-js.js: a ?. chain test for the three parsers.
+	* utilities/extract-c.js: t opens a file tree pane (folded directories, a
+	mark for parsed files, Enter opens a file's first declaration).
+	* tests/unittests/test-extract-c.js: tree pane test.
 
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
