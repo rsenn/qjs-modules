@@ -1,5 +1,15 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/lang/c.js, lib/lang/c/clang.js, lib/lang/graph.js,
+	lib/lang/js.js, lib/lang/js/estree.js: comments rewritten to the
+	project rules (lowercase start, no backticks, fences or semicolons in
+	the text, 75 columns, 4 lines for prose, a list or columns beyond
+	that).  Comments only: every changed line of the diff is a comment
+	line, and test-extract-c, test-lang-c-clang and test-lang-js pass.
+	lib/lang/c/split.js is not touched.
+
+2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/lang/graph.js: new.  ENTRY, dependencies, callees, callers,
 	reachable, unreachable and isDefined moved out of lang/c.js, which
 	re-exports them.  unreachable() also roots at every declaration with

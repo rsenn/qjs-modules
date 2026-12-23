@@ -59,8 +59,6 @@ under `doc/js/`, not as a new public API.
    - acorn and seafox are untested, only meriyah (7.4.0 and plot-cv's 4.3.6) was run
    - `lexer/ecmascript.js` throws on `test-json5.js` and `test-yaml.js` (No matching token, NOREGEX, not investigated),
      `BUGS` has the `true`/`false` prefix bug
-   - housekeeping owed: comments in `lang/c/clang.js`, `lang/c.js` (`scan`, `unusedFunctions`, `unimplemented`) and the
-     blocks moved into `lang/graph.js` use backticks and fences, the project rule forbids them (separate small commit)
    - housekeeping owed (tool-registry, separate repo): `tools.yaml` entries for `extract-c.js -u`/`-y`, and the gotcha that
      names `extract-c-split.js` (now `lib/lang/c/split.js`)
 6. Done, uncommitted: `extract-c.js -u`/`-y` (+ tests, `utilities/extract-c.md`, ChangeLog). Open: `tool-registry`
