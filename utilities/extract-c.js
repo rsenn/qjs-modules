@@ -2861,8 +2861,63 @@ async function openRepl(vars) {
   signal(SIGINT, null);
 }
 
+/**
+ * Header/implementation sync: the function prototypes of `header` that no .c file of
+ * `cFiles` defines (a definition in the header itself, e.g. static inline, or a
+ * #define of the same name also counts as implemented). Returns
+ * `[{ name, file, line, column }]`, the candidates for removal from the header.
+ */
+export function findUnimplemented(header, cFiles) {
+  const ids = new Map();
+  const macros = new Set();
+  const hdrSource = fs.readFileSync(header, 'utf8');
+
+  for(const f of [header, ...cFiles]) {
+    const source = f == header ? hdrSource : fs.readFileSync(f, 'utf8');
+    findIdentifiers(source, f, ids);
+    for(const d of findDefines(source, f)) macros.add(d.name);
+  }
+
+  const out = [];
+
+  for(const e of ids.values()) {
+    if(macros.has(e.name) || e.declaration?.kind == 'function') continue;
+
+    // a function prototype has its name followed by '(' (not a forward declaration or extern data)
+    const p = e.prototype.find(p => p.file == header && /^\s*\(/.test(hdrSource.slice(p.end, p.end + 40)));
+
+    if(p) out.push({ name: e.name, file: p.file, line: p.line, column: p.column });
+  }
+
+  return out.sort((a, b) => a.line - b.line || a.column - b.column);
+}
+
+/**
+ * Functions defined in a .c file of `files` that nothing in `files` (.c and .h)
+ * references, apart from a call to itself. `entries` (default main) are never
+ * reported. Returns `[{ name, file, line, column, static }]`.
+ */
+export function findUnusedFunctions(files, entries = ['main']) {
+  const ids = new Map();
+
+  for(const f of files) findIdentifiers(fs.readFileSync(f, 'utf8'), f, ids);
+
+  const out = [];
+
+  for(const e of ids.values()) {
+    const d = e.declaration;
+
+    if(d?.kind != 'function' || !d.file.endsWith('.c') || entries.includes(e.name)) continue;
+    if(e.references.some(r => r.in != e.name)) continue;
+
+    out.push({ name: e.name, file: d.file, line: d.line, column: d.column, static: !!d.static });
+  }
+
+  return out.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
+}
+
 async function main(...args) {
-  let pattern, list, types, identifiers, fields, splitDir, libDir, joinDir, amalDir, guard, apply, libName, output, kinds, count, countExpr, deps, entries, prog, wantRepl;
+  let unusedFns, syncHeader, pattern, list, types, identifiers, fields, splitDir, libDir, joinDir, amalDir, guard, apply, libName, output, kinds, count, countExpr, deps, entries, prog, wantRepl;
   const includes = [];
   const defaultPrep = () => (std.popen('command -v cpp >/dev/null 2>&1', 'r').close() == 0 ? 'cpp' : 'gcc -E');
   let locModes = ['line'];
@@ -2888,6 +2943,8 @@ async function main(...args) {
       'split-lib': [true, v => (libDir = v), 'S'],
       'join-lib': [true, v => (joinDir = v), 'J'],
       amalgamate: [true, v => (amalDir = v), 'M'],
+      'unused-functions': [false, () => (unusedFns = true), 'u'],
+      'sync-header': [true, v => (syncHeader = v), 'y'],
       guard: [true, v => (guard = v)],
       name: [true, v => (libName = v)],
       apply: [false, () => (apply = true), 'A'],
@@ -2988,6 +3045,13 @@ async function main(...args) {
                         (to -o FILE or stdout)
       --guard NAME      with -M, replace the include guard of the header
       --name NAME       library name (default: the .c file's base name)
+  -u, --unused-functions
+                        list the functions defined in a .c file that nothing in the
+                        FILE|DIRs references (-m NAME: entry points, -p filters); exit 2
+                        if any
+  -y, --sync-header HEADER
+                        list the function prototypes of HEADER that no .c file of the
+                        FILE|DIRs defines (candidates for removal); exit 2 if any
   -A, --apply           with -S, carry out the follow-ups (cmake, includes, git)
   -o, --output FILE     write to FILE instead of stdout
 
@@ -3020,6 +3084,22 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
     else std.out.puts(res.text);
     for(const w of res.warnings) std.err.puts(`warning: ${w}\n`);
     return res.warnings.length ? 2 : 0;
+  }
+
+  if(unusedFns) {
+    const found = findUnusedFunctions(files, entries).filter(m => !pattern || pattern.test(m.name));
+    const text = found.map(m => `${m.file}:${m.line}:${m.column}: ${m.name}${m.static ? ' (static)' : ''}`).join('\n');
+    if(output) fs.writeFileSync(output, text ? text + '\n' : '');
+    else if(text) console.log(text);
+    return found.length ? 2 : 0;
+  }
+
+  if(syncHeader) {
+    const missing = findUnimplemented(syncHeader, files.filter(f => f.endsWith('.c')));
+    const text = missing.map(m => `${m.file}:${m.line}:${m.column}: ${m.name}`).join('\n');
+    if(output) fs.writeFileSync(output, text ? text + '\n' : '');
+    else if(text) console.log(text);
+    return missing.length ? 2 : 0;
   }
 
   if(libDir) {

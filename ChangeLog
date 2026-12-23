@@ -1,3 +1,16 @@
+2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
+
+	* utilities/extract-c.js (findUnusedFunctions, findUnimplemented):
+	new, with the options -u (--unused-functions) and -y (--sync-header
+	HEADER).  -u lists functions defined in a .c file that nothing in the
+	given files references, apart from a call to itself.  -y lists the
+	function prototypes of a header that no .c file defines (a static
+	inline in the header or a #define of the name counts as implemented);
+	forward declarations and extern data are ignored.  Both exit 2 when
+	they list something.
+	* tests/unittests/test-extract-c.js: tests for both.
+	* utilities/extract-c.md: documents -u and -y.
+
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
 	* src/qjsm.c (jsm_module_normalize_core): quickjs:<name> resolves to

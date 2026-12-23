@@ -42,6 +42,8 @@ With `-E`/`-e` everything else is read from the preprocessed text.
 | `-d`, `-m NAME[,NAME]` | dependency walk from the entry points (default `main`); names no walk reaches go to stdout |
 | `-E`, `-e PROG`, `-I DIR` | preprocess with `cpp`/`gcc -E`, or `PROG`; `-I` is passed on (only with `-E`/`-e`) |
 | `-L MODE[,MODE]` | position shape in JSON: `line offset loc range file start end` |
+| `-u`, `-m NAME[,NAME]`, `-p RE` | list functions defined in a `.c` file that nothing references, see below |
+| `-y HEADER` | list the function prototypes of `HEADER` that no `.c` file defines, see below |
 | `-s DIR` | write each function to `DIR/<name>.c` |
 | `-S DIR` | split `N.c` + `N.h` into `DIR/N.h` and `DIR/N/<function>.c` (diet layout), see below |
 | `-J DIR`, `-M DIR`, `--guard G` | the reverse of `-S`, see below |
@@ -84,6 +86,41 @@ name, so same-named statics in different files are one node.
 extract-c.js -i -c -F function -C 0 src/ | jq -r '.[].name'   # zero references
 extract-c.js -d -l -F function src/                           # unreached from main
 ```
+
+### Unused functions (`-u`)
+
+Lists every function defined in a `.c` file of the given files/DIRs that no
+`.c` or `.h` file of them references. A call to itself does not count. The
+entry points of `-m` (default `main`) are never listed; `-p` filters by name.
+Output is `file:line:column: name`, with `(static)` for static functions;
+exit status 2 if anything is listed.
+
+```sh
+extract-c.js -u lib src                      # nothing in lib/ or src/ calls these
+extract-c.js -u -m main,plugin_init -p '^buffer_' lib src
+```
+
+Unlike `-i -c -C 0` this lists functions only, and unlike `-d` it does not
+follow references transitively: a function used only by another unused
+function is not listed. Limits: callers outside the given paths (tests,
+other projects) and calls produced by macros (without `-E`) are not seen.
+
+### Header/implementation sync (`-y`)
+
+`-y HEADER` takes a header and the source files/DIRs that should implement
+it, and lists the function prototypes of `HEADER` that no `.c` file defines,
+the candidates for removal from the header.
+
+```sh
+extract-c.js -y lib/buffer.h lib       # lib/buffer.h:190:9: buffer_dummyread
+```
+
+A name counts as implemented when a `.c` file defines it, when the header
+itself defines it (`static inline`), or when a `#define` of that name exists.
+Forward declarations (`struct s;`) and `extern` data are not function
+prototypes and are never listed. Output is `file:line:column: name`; exit
+status 2 if anything is listed. Both modes are exported as
+`findUnimplemented(header, cFiles)` and `findUnusedFunctions(files, entries)`.
 
 ### Preprocessing (`-E`, `-e`, `-I`)
 
@@ -267,7 +304,8 @@ Three layers, so everything but the loop is testable without a terminal:
 
 `tests/unittests/test-extract-c.js` covers the scanners, `format()`/`show()`
 and its filter, the call-graph functions, `parseInput()` and the browser's
-click/key handling (`qjsm tests/unittests/test-extract-c.js`).
+click/key handling, and `findUnimplemented()`/`findUnusedFunctions()`
+(`qjsm tests/unittests/test-extract-c.js`).
 
 ## Splitting a .c/.h pair into a library (`-S`)
 
