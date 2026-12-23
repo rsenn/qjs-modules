@@ -341,6 +341,8 @@ time, a few ms after); nothing of them enters the index. Without `--compiler` or
 system includes are not followed. The compiler
 layer is left out of saved files and of the `-D` line printed at the end.
 
+`--compile-commands FILE` reads a compile_commands.json (else `compile_commands.json` in the project root or a `build*` directory, found by itself): its `-I` and `-iquote` directories join the `#include` lookup, `-isystem` and `-idirafter` directories the system directories, and its `-D`/`-U` flags are the starting defines. With a source file as argument the defines are that file's own entry, with a directory those every entry agrees on. They sit above the compiler's macros and below a defines file and `-D`/`-U`. The footer says how many compile commands were read.
+
 `s` saves the macros to a file and `l` loads one (a filename prompt, Enter commits, Esc cancels; loading replaces the
 current set). A define-set file has one `NAME` or `NAME=VALUE` per line, `#` comments, and also reads compiler-style
 `-D NAME=VALUE` and `-U NAME` lines, and the `#define` lines of `cc -dM -E` output as they are. `--defines FILE` loads one at startup, else `.extract-c.defines` in the project

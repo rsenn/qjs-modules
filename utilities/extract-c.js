@@ -2385,12 +2385,27 @@ const ownDefines = (defines, base) => new Map([...defines].filter(([n, v]) => ba
  * arg is a directory or a source file (the one with main), symbol the first name to show,
  * default main, else the first function of the start file.
  */
-function shell(arg, symbol, include, ops, defsFile, compiler) {
+function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
   const p = Project.from(arg, { include });
   const stdFile = path.join(p.root, '.extract-c.defines');
   const loadFile = defsFile ?? (fs.existsSync(stdFile) ? stdFile : null);
   const base = new Map();
-  let defines = null;
+  let defines = null,
+    commands = null;
+
+  try {
+    commands = p.commands(commandsFile);
+  } catch(e) {
+    console.log(`extract-c.js: ${commandsFile ?? 'compile_commands.json'}: ${e.message}`);
+    return 1;
+  }
+
+  if(commandsFile && !commands) {
+    console.log(`extract-c.js: ${commandsFile}: not found`);
+    return 1;
+  }
+
+  if(commands?.defines.size) defines = new Map(commands.defines);
 
   if(compiler) {
     const cc = compilerDefines(compiler);
@@ -2399,7 +2414,7 @@ function shell(arg, symbol, include, ops, defsFile, compiler) {
       return 1;
     }
     for(const [n, v] of cc) base.set(n, v);
-    defines = new Map(base);
+    defines = new Map([...base, ...(defines ?? [])]);
     p.sysDirs.push(...compilerIncludes(compiler));
   }
 
@@ -2469,7 +2484,7 @@ function shell(arg, symbol, include, ops, defsFile, compiler) {
     read: f => readLines(path.join(p.root, f)),
     complete: n => p.complete(n),
     callersOf: n => [...new Set(p.callers(n).map(c => c.caller))],
-    info: () => `${p.scanned.size} of ${p.list?.length ?? '?'} files parsed`,
+    info: () => `${p.scanned.size} of ${p.list?.length ?? '?'} files parsed${commands ? `, ${commands.entries} compile commands` : ''}`,
   };
   const args = d => [...ownDefines(d, base)].map(([n, v]) => (v == '1' ? `-D ${n}` : `-D ${n}=${v}`)).join(' ');
   const start = args(defines ?? new Map());
@@ -2489,7 +2504,7 @@ async function main(...args) {
   let wantShell, unusedFns, syncHeader, pattern, list, types, identifiers, fields, splitDir, libDir, joinDir, amalDir, guard, apply, libName, output, kinds, count, countExpr, deps, entries, prog, wantRepl;
   const includes = [];
   const defOps = [];
-  let defsFile, compiler;
+  let defsFile, compiler, commandsFile;
   const defaultPrep = () => (std.popen('command -v cpp >/dev/null 2>&1', 'r').close() == 0 ? 'cpp' : 'gcc -E');
   let locModes = ['line'];
 
@@ -2517,6 +2532,7 @@ async function main(...args) {
       undefine: [true, v => defOps.push(['U', v]), 'U'],
       defines: [true, v => (defsFile = v)],
       compiler: [true, v => (compiler = v)],
+      'compile-commands': [true, v => (commandsFile = v)],
       preprocessor: [true, v => (prog = v), 'e'],
       repl: [false, () => (wantRepl = true), 'r'],
       filter: [true, v => (kinds = v.split(',')), 'F'],
@@ -2545,7 +2561,7 @@ async function main(...args) {
       console.log('extract-c.js: --shell needs a terminal');
       return 1;
     }
-    return shell(params['@'][0], params['@'][1], includes, defOps, defsFile, compiler);
+    return shell(params['@'][0], params['@'][1], includes, defOps, defsFile, compiler, commandsFile);
   }
 
   const files = expandPaths(params['@']);
@@ -2609,6 +2625,8 @@ async function main(...args) {
                         like -E with this command, e.g. -e 'gcc -E -Iinclude'
                         (the file name is appended)
   --compiler CC         with --shell: start from the macros CC predefines (echo | CC -dM -E -), e.g. gcc, clang
+  --compile-commands F  with --shell: read include dirs and -D/-U flags from a compile_commands.json
+                        (default: compile_commands.json in the root or a build* directory)
   --defines FILE        with --shell: load a define set (one NAME or NAME=VALUE per line, # comments); without
                         it .extract-c.defines in the project root is loaded if it exists
   -D, --define NAME[=VALUE]  with --shell: NAME is defined (default 1), #if branches it switches

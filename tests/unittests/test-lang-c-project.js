@@ -1,5 +1,5 @@
 import { assert, eq, tests } from '../../lib/tinytest.js';
-import { Project } from '../../lib/lang/c/project.js';
+import { Project, compileFlags } from '../../lib/lang/c/project.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as std from 'std';
@@ -128,6 +128,38 @@ tests({
       eq(p.configs()[0].name, 'HAVE_X');
     });
   },
+  'compileFlags() reads -I -isystem -D -U in both argument forms, quotes and relative dirs'() {
+    const f = compileFlags({ directory: '/w/b', command: 'cc -I../inc -I /abs -isystem sys "-DNAME=a b" -DONE -U ONE -DQ=\\"x\\" -c x.c' });
+
+    eq(f.include.join(), '/w/inc,/abs');
+    eq(f.system.join(), '/w/b/sys');
+    eq(JSON.stringify(f.defines), '[["D","NAME","a b"],["D","ONE","1"],["U","ONE"],["D","Q","\\"x\\""]]');
+    eq(JSON.stringify(compileFlags({ directory: '/w', arguments: ['cc', '-DA=1', '-I', 'i'] })), '{"include":["/w/i"],"system":[],"defines":[["D","A","1"]]}');
+  },
+
+  'commands() adds include and system dirs and returns the start file defines, or the shared ones for a directory'() {
+    withProject(dir => {
+      const entry = (file, flags) => ({ directory: dir, file, command: `cc ${flags} -c ${file}` });
+
+      fs.mkdirSync(path.join(dir, 'build2'));
+      fs.writeFileSync(path.join(dir, 'build2/compile_commands.json'), JSON.stringify([entry('src/main.c', '-Iinc -isystem sysd -DA -DB=2'), entry('src/util.c', '-Iinc -DA -DB=3 -DC')]));
+
+      const d = new Project(dir);
+      const r = d.commands();
+
+      eq(r.file, path.join(dir, 'build2/compile_commands.json'));
+      eq(r.entries, 2);
+      eq(JSON.stringify([...r.defines]), '[["A","1"]]');
+      eq(d.include.join(), path.join(dir, 'inc'));
+      eq(d.sysDirs.join(), path.join(dir, 'sysd'));
+
+      const s = Project.from(path.join(dir, 'src/util.c'));
+
+      eq(JSON.stringify([...s.commands().defines]), '[["A","1"],["B","3"],["C","1"]]');
+      eq(new Project(path.join(dir, 'lib')).commands(), null);
+    });
+  },
+
   'find() looks in the system dirs, quoted and angle names in their own order, and include_next skips to the next dir'() {
     withProject(dir => {
       const sysA = path.join(dir, 'sysA'),

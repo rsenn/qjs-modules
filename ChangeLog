@@ -67,6 +67,14 @@
 	* utilities/extract-c.js: the g prompt lists completions, Tab/Shift-Tab
 	or down/up pick one.
 	* tests/unittests/test-lang-c-project.js, test-extract-c.js: tests.
+	* lib/lang/c/project.js (compileFlags, commands): reads a
+	compile_commands.json, -I and -iquote dirs join include, -isystem and
+	-idirafter dirs join sysDirs, -D and -U give the starting defines (the
+	start file's entry, for a directory what every entry agrees on).
+	* utilities/extract-c.js: --compile-commands FILE, and a
+	compile_commands.json in the root or a build* directory is read
+	by itself.
+	* tests/unittests/test-lang-c-project.js: tests.
 
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
