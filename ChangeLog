@@ -1,5 +1,17 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/lang/c/clang.js (functions): new, the signatures of an AST
+	(name, return type, parameters, position, body, static), looking
+	into namespaces and extern "C" blocks.  tests/unittests/
+	test-lang-c-clang.js: a test for it.
+	* doc/js/lang.md: functions(), and the users of lib/lang/.
+	* plot-cv ast-shell.js (not in this repo): GetFunctionSignatures
+	uses functions(), and the REPL gets AstIndex, UnusedFunctions,
+	Unimplemented, Unreachable, Callers, Callees, Reachable and
+	Dependencies from lang/c.js and lang/c/clang.js.
+
+2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/lang/c/clang.js: new.  dump() runs clang and returns the JSON
 	AST, index() and scan() build the identifier index of lang/c.js from
 	it (functions, prototypes, data, tags, typedefs, enumerators, uses

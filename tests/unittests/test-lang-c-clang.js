@@ -1,6 +1,6 @@
 import { assert, eq, tests } from '../../lib/tinytest.js';
 import { scan as lexScan } from '../../lib/lang/c.js';
-import { dump, scan, types } from '../../lib/lang/c/clang.js';
+import { dump, functions, scan, types } from '../../lib/lang/c/clang.js';
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as std from 'std';
@@ -55,6 +55,14 @@ tests({
       const t = types(dump(f), { include: file => file == f });
       eq(t.map(r => r.kind + ':' + r.name).join(), 'struct:pt,typedef:pt_t,enum:color');
       eq(t[0].fields.map(x => x.name + ':' + x.type).join(), 'x:int,y:int');
+    });
+  },
+  'functions() lists signatures with parameters and body flag'() {
+    if(!haveClang) return;
+    withSource(f => {
+      const fns = functions(dump(f), { include: file => file == f });
+      eq(fns.map(x => x.name + ':' + x.returnType + ':' + x.params.map(a => a.type + ' ' + a.name).join('|') + ':' + x.body + ':' + x.line).join(' '), 'add:int:int a|int b:false:5 twice:int:int v:true:6 main:int::true:7');
+      eq(fns[1].static, true);
     });
   },
   'dump() throws when clang prints no AST'() {

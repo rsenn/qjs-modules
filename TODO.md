@@ -40,9 +40,16 @@ under `doc/js/`, not as a new public API.
    the `.ast.json`/`.bjson` cache and `-MM` dependency step (`AstDump`, `SourceDependencies`), C++ classes.
    Missing in `index()`: type-name references, struct field references, macros (clang expands them).
    Decide per item: port into `clang.js`, or leave in plot-cv. `clang-ast.js` becomes a shim only once nothing needs it.
-3. Lift `utilities/extract-c.js` and `plot-cv/ast-shell.js` onto the API. `ast-shell.js` C queries without a lib
-   equivalent (`FindReferences`, `FindUnusedStructs`, `GetRedeclChain`, `FindMemberReferences`, `ParseStructs`) are
-   candidates, not part of the first move. `plot-cv/lib` is a separate copy, not a symlink: decide how it imports `lang/c`.
+3. **IN PROGRESS: lift `utilities/extract-c.js` and `plot-cv/ast-shell.js`** (2026-12-23). Done: `extract-c.js` runs on
+   `lang/c.js`; `ast-shell.js` `GetFunctionSignatures` uses `clang.js functions()` and the REPL has `AstIndex`,
+   `UnusedFunctions`, `Unimplemented`, `Unreachable`, `Callers`, `Callees`, `Reachable`, `Dependencies` (plot-cv change
+   uncommitted). Not lifted, they work on AST nodes by clang id and have no name-based equivalent: `FindReferences`,
+   `FindUnusedStructs`, `FindMemberReferences`, `GetRedeclChain`, `GetStructTypedefs`, `GetTypedefMap` (needs `id` and
+   `node`, `types()` has neither), `ParseStructs` (parses probe output, not C). Decide: add id-based queries to `clang.js`
+   (references to an id, redeclaration chain, unused records) or leave them in `ast-shell.js`. `plot-cv/lib` is a
+   separate copy: `ast-shell.js` finds `lang/*` only through the module path, so a plot-cv user needs qjs-modules
+   installed (not yet: `/usr/local/lib/quickjs/lang` is missing until the next `make install`). In `extract-c.js` still
+   to lift: `callTree` and the `-i`/`-t` output shapers (`placed*`, `LOC_MODES`).
 4. Install rules: `lib/lang/` and `lib/lang/c/` must reach the module path (CMakeLists.txt, as `lib/lexer/*.js` does).
 5. Planned: `lib/lang/js.js` (lexer/ecmascript.js) and `lib/lang/js/estree.js` (parse function injected: meriyah, acorn,
    seafox), same record shape; `lib/lang/graph.js` for the language-neutral queries (reachable, callers, unused).

@@ -99,6 +99,7 @@ arguments, and fails on code clang cannot parse.
 | `dump(file, { args = [], compiler = 'clang' })` | the AST object of one source (`clang -Xclang -ast-dump=json -fsyntax-only`). An AST printed by a failing compile is still returned; throws with the first stderr lines if clang printed none |
 | `index(ast, { ids, include })` | adds an AST to an index and returns it. `include(file)` limits which files' declarations and references count (default all). Same AST added twice or a header parsed in several sources does not duplicate records |
 | `scan(files, { args, compiler })` | dumps each `.c`/`.cc`/`.cpp`/`.cxx` file of `files` and builds one index. Only declarations in `files` (headers included) are indexed |
+| `functions(ast, { include })` | `[{ name, id, returnType, params: [{ name, type }], file, line, column, body, static?, node }]`, one per function declaration in source order, also those inside a namespace or an `extern "C"` block. `body` is true for a definition, `id` and `node` let a caller navigate the AST further |
 | `types(ast, { include })` | `[{ kind, name, file, line, column, ... }]` for struct and union (`fields: [{ name, type }]`), enum (`values: [{ name }]`) and typedef (`type`) |
 
 ```js
@@ -131,10 +132,17 @@ function per file. Anything that needs a decision is reported, not guessed.
 | `joinLib({ libDir, name })` | `{ header, c, warnings }`: the reverse, one `N.h` and one `N.c` |
 | `amalgamate({ libDir, name, guard })` | `{ text, warnings }`: the header, then `#ifdef N_IMPL` with the includes and all functions; `guard` replaces the include guard |
 
-## Command line
+## Users
 
-`utilities/extract-c.js` is the user of all three modules. Options and
-examples: `utilities/extract-c.md`.
+- `utilities/extract-c.js`: command line and REPL over `lang/c.js` and
+  `lang/c/split.js`. Options and examples: `utilities/extract-c.md`.
+- `~/Sources/plot-cv/ast-shell.js`: its `GetFunctionSignatures()` is
+  `functions()`, and the REPL globals `AstIndex` (`index()`),
+  `UnusedFunctions`, `Unimplemented`, `Unreachable`, `Callers`, `Callees`,
+  `Reachable` and `Dependencies` run the queries above on a compiled AST
+  (`AstIndex(Compile('a.c').data)`). It imports `lang/c.js` and
+  `lang/c/clang.js` by their module names, so qjs-modules must be installed
+  or its `lib/` be on `QUICKJS_MODULE_PATH`.
 
 ## Tests
 
