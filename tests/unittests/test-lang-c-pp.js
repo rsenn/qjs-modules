@@ -107,3 +107,32 @@ tests({
     eq(JSON.stringify(inactiveLines(src, 'a.c', D())), '[{"from":2,"to":2},{"from":6,"to":6},{"from":9,"to":11}]');
   },
 });
+
+tests({
+  'inactiveLines follows #include: a header #define decides a later #if'() {
+    const files = { 'config.h': '#ifndef CONFIG_H\n#define CONFIG_H\n#define HAVE_X 1\n#include "deep.h"\n#endif\n', 'deep.h': '#define DEEP 2\n' };
+    const include = name => (files[name] ? { file: name, text: files[name] } : null);
+    const src = '#include "config.h"\n#if HAVE_X\na\n#else\nb\n#endif\n#if DEEP == 2\nc\n#else\nd\n#endif\n';
+    const r = x => JSON.stringify(inactiveLines(src, 'a.c', new Map(), () => false, x));
+
+    eq(r({}), '[{"from":3,"to":3},{"from":8,"to":8}]');
+    eq(r({ include }), '[{"from":5,"to":5},{"from":10,"to":10}]');
+  },
+  'a header included twice is walked twice, its guard keeps the second one quiet, an inactive #include is skipped'() {
+    let walked = 0;
+    const files = { 'g.h': '#ifndef G_H\n#define G_H\n#define V 5\n#endif\n' };
+    const include = name => {
+      walked++;
+      return files[name] ? { file: name, text: files[name] } : null;
+    };
+    const src = '#include "g.h"\n#include "g.h"\n#if V == 5\nyes\n#endif\n#ifdef NOPE\n#include "g.h"\n#endif\n#if 0\n#include "g.h"\n#endif\n';
+
+    eq(JSON.stringify(inactiveLines(src, 'a.c', new Map(), () => false, { include })), '[{"from":7,"to":7},{"from":10,"to":10}]');
+    eq(walked, 2);
+  },
+  'an include cycle stops at depth 8'() {
+    const files = { 'a.h': '#include "b.h"\n', 'b.h': '#include "a.h"\n#define LOOP 1\n' };
+    const include = name => ({ file: name, text: files[name] });
+    eq(JSON.stringify(inactiveLines('#include "a.h"\n#if LOOP\nx\n#endif\n', 'm.c', new Map(), () => false, { include })), '[]');
+  },
+});

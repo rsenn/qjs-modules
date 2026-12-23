@@ -488,6 +488,19 @@ tests({
     eq(b.defs, null);
     assert(b.outline !== null);
   },
+  'a header the file includes decides its conditions, and the dim follows an edit of the header macro'() {
+    const src = '#include "cfg.h"\n#if HAVE_Z\nstatic int z(void) {\n  return 1;\n}\n#endif\nint main(void) {\n  return 0;\n}\n';
+    const files = { 'cfg.h': '#define HAVE_Z 1\n' };
+    const include = name => (files[name] ? { file: name, text: files[name] } : null);
+    const b = makeBrowser(findIdentifiers(src, 'inc.c'), 'z', () => src.split('\n'), { defines: new Map(), include });
+
+    eq(b.stack[0].inactive, false);
+    eq(b.stack[0].off.length, 0);
+
+    const plain = makeBrowser(findIdentifiers(src, 'inc.c'), 'z', () => src.split('\n'), { defines: new Map() });
+    plain.inactiveCache.clear();
+    eq(plain.stack[0].inactive, true);
+  },
   'editing a define re-dims the open frames and the outline'() {
     const src = '#ifdef WIN\nstatic int os(void) {\n  return 1;\n}\n#endif\nint main(void) {\n  return os();\n}\n';
     const b = makeBrowser(findIdentifiers(src, 'o3.c'), 'os', () => src.split('\n'), { defines: new Map([['WIN', '1']]), configs: () => [{ name: 'WIN', uses: 1, files: 1, defined: 0 }] });

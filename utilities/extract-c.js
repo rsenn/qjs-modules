@@ -803,10 +803,11 @@ function inactiveRanges(b, file) {
   if(!b.inactiveCache.has(file)) {
     const info = fileInfo(b.read, file);
     const maybe = n => !!(b.ids.peek ? b.ids.peek(n) : b.ids.get(n))?.macro?.length;
+    b.dirCache ??= new Map();
     let ranges = [];
 
     try {
-      if(info) ranges = inactiveLines(info.lines.join('\n'), file, b.defines, maybe);
+      if(info) ranges = inactiveLines(info.lines.join('\n'), file, b.defines, maybe, { include: b.include, cache: b.dirCache });
     } catch(e) {}
 
     b.inactiveCache.set(file, ranges);
@@ -851,9 +852,10 @@ function openFrame(b, name) {
  *   function  extra.complete prefix to matching names, for the g prompt
  *   Map       extra.defines  macros -D/-U give, switches off the inactive #if lines
  *   function  extra.configs  the macros the conditions test, for the d pane
+ *   function  extra.include  name, system, from to { file, text }, so a header's #defines count
  */
 export function makeBrowser(ids, name, read = readLines, extra = {}) {
-  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, defs: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
+  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, defs: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
   const frame = openFrame(b, name);
   if(!frame) return null;
   b.stack.push(frame);
@@ -2274,7 +2276,19 @@ function shell(arg, symbol, include, defines) {
     }
   }
 
-  const extra = { raw: true, defines, configs: () => p.configs(), read: f => readLines(path.join(p.root, f)), complete: n => p.complete(n), callersOf: n => [...new Set(p.callers(n).map(c => c.caller))], info: () => `${p.scanned.size} of ${p.list?.length ?? '?'} files parsed` };
+  const extra = {
+    raw: true,
+    defines,
+    configs: () => p.configs(),
+    include: (name, system, from) => {
+      const f = p.find(name, path.join(p.root, from));
+      return f ? { file: rel(f), text: p.text(f) } : null;
+    },
+    read: f => readLines(path.join(p.root, f)),
+    complete: n => p.complete(n),
+    callersOf: n => [...new Set(p.callers(n).map(c => c.caller))],
+    info: () => `${p.scanned.size} of ${p.list?.length ?? '?'} files parsed`,
+  };
   const ok = name && browse(p.ids, name, extra);
 
   if(ok && extra.result && (!defines || [...extra.result].join() != [...defines].join())) console.log(`extract-c.js: defines: ${[...extra.result].map(([n, v]) => (v == '1' ? `-D ${n}` : `-D ${n}=${v}`)).join(' ') || '(none)'}`);

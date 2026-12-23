@@ -320,8 +320,9 @@ by a text scan and only the files that look like they define it are parsed. The 
 `-D NAME[=VALUE]` and `-U NAME` (repeatable) tell the shell which macros are defined: the lines of every `#if`
 branch they switch off are drawn dim, a declaration in one gets `inactive` in the header, and the outline dims it. The
 file's own `#define` and `#undef` lines are followed in order. A name that some project file defines but `-D` does not
-mention is unknown, not 0, so its branches stay active. With no `-D` or `-U` nothing is dimmed. The index is not
-filtered, both branches still count as used.
+mention is unknown, not 0, so its branches stay active. With no `-D` or `-U` nothing is dimmed. A header the file includes with `#include` in an active branch is followed (to depth 8) and its
+`#define`s count for the conditions after the include, so a `config.h` that sets `HAVE_X` decides the branch
+without a `-D`. The index is not filtered, both branches still count as used.
 
 `d` opens the defines pane in the same right-hand space (it replaces the outline): every macro the project's `#if`,
 `#ifdef`, `#ifndef` and `#elif` lines test, most used first, with its use count and its state here: `=VALUE` defined,
