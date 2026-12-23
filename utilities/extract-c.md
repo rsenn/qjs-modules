@@ -300,6 +300,29 @@ Three layers, so everything but the loop is testable without a terminal:
   the raw file, so calls produced by macro expansion have no highlighted
   token.
 
+### Exploring a project (`--shell`)
+
+`extract-c.js DIR|FILE [NAME]` on a terminal, with no mode option, opens the browser on `main` (or NAME) over a
+`lang/c/project.js` Project: the start file and its `#include "..."` files are parsed first, any other name is looked up
+by a text scan and only the files that look like they define it are parsed. The footer counts the parsed files.
+
+| Key | Action |
+|---|---|
+| Enter, click | open the selected dependency |
+| Tab, Shift-Tab | next, previous dependency |
+| `g`, `/` | go to a name, Tab/Shift-Tab pick a completion, Enter opens |
+| `c` | list the callers, Enter opens one |
+| `o` | toggle the outline pane (right): the declarations of the current file, with line numbers |
+| `w` | focus the outline: arrows, PgUp/PgDn, Home/End move, Enter opens, Esc returns |
+| Backspace, Esc, right-click | back one level (nothing at the first frame) |
+| `q` | quit |
+
+The outline needs 70 columns. Clicking a row opens it, the wheel scrolls it.
+
+Preprocessor lines are indexed too: every `#define` of a name in every `#if` branch is kept (the header shows
+`N definitions`), a declaration shows the condition it sits under (`if defined(WIN32)`), and both branches count when
+a function is marked used. `lang/c.js` offers `findDirectives()` and `macros()` for the same data.
+
 ## Tests
 
 `tests/unittests/test-extract-c.js` covers the scanners, `format()`/`show()`

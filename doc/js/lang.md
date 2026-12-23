@@ -52,6 +52,8 @@ text. No `std`, `os` or terminal.
 | `findFunctions(source, file)` | `[{ name, line, column, start, end }]` of function definitions, leading comments included |
 | `findTypes(source, file)` | struct, union, class, enum, typedef and `using` records, fields with LP64 `offset` and `size` |
 | `findDefines(source, file)` | `#define` constants and macros |
+| `findDirectives(source, file)` | every `#` line: `{ directive, text, line, ..., cond? }`, `cond` the `#if` conditions the line sits under |
+| `macros(ids)` | Map name to `{ kind, definitions, undefs, dependencies }`, over every definition in every branch; a position in an index carries `cond` and a macro entry has `macro` (one record per `#define` and `#undef`) |
 | `findIdentifiers(source, file, ids?, pre?)` | adds one source to the index `ids` (a new `Map` by default) and returns it. `pre` is the preprocessed text: `#define`s are still read from `source`, everything else from `pre` |
 | `classifyStatement(s)` | `function`, `prototype`, `typedef`, `data`, `type` or `other` for one statement (text or tokens) |
 

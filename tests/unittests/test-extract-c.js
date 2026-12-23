@@ -399,6 +399,40 @@ tests({
     eq(b.stack[1].lines.join(), 'static int counter = 0;');
     eq(b.stack[1].kind, 'data');
   },
+  'o opens an outline pane of the file, w focuses it, enter opens a declaration'() {
+    const b = makeBrowser(cgIds(), 'main', cgRead);
+    const lay = () => renderBrowser(b, 100, 14, false);
+    const key = k => browserEvent(b, { type: 'key', key: k }, lay());
+
+    assert(lay().outline === null);
+    key('o');
+    const l = lay();
+    assert(l.outline !== null);
+    assert(l.lines[0].includes('│') && l.lines[0].includes('outline'));
+    for(const n of ['leaf', 'mid', 'helper', 'main']) assert(l.lines.slice(1, 12).some(x => x.includes(n) && /\d$/.test(x.trimEnd())), n);
+    eq(b.outline.items.map(x => x.name).join(), 'leaf,mid,helper,main');
+    eq(b.outline.sel, 3);
+
+    key('w');
+    key('up');
+    key('up');
+    key('enter');
+    eq(b.stack.map(f => f.name).join(), 'main,mid');
+    eq(b.outline.focus, false);
+
+    browserEvent(b, { type: 'mouse', button: 'left', x: lay().outline.x0 + 2, y: lay().outline.y0 + 2, press: true }, lay());
+    eq(b.stack.at(-1).name, 'helper');
+
+    key('o');
+    eq(b.outline, null);
+  },
+  'the outline pane is skipped on a narrow screen and w without it says so'() {
+    const b = makeBrowser(cgIds(), 'main', cgRead);
+    browserEvent(b, { type: 'key', key: 'w' }, renderBrowser(b, 60, 12, false));
+    assert(b.status.includes('outline'));
+    browserEvent(b, { type: 'key', key: 'o' }, renderBrowser(b, 60, 12, false));
+    eq(renderBrowser(b, 60, 12, false).outline, null);
+  },
   'back keys and right-click at the root frame do not quit, q does'() {
     const b = makeBrowser(cgIds(), 'main', cgRead);
     const lay = () => renderBrowser(b, 70, 12, false);

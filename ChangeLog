@@ -12,6 +12,15 @@
 	footer lines clipped to the width.
 	* lib/lang/c/project.js (complete): names by prefix, parsed ones first,
 	then words of unparsed files shaped like a definition.
+	* lib/lang/c.js (findDirectives, macros, conditionMap): every # line is
+	listed, positions in the index carry cond (the #if conditions, #else
+	and #elif negate the branches before them), every #define and #undef of
+	a macro is kept with its dependencies.  Both branches stay scanned, so
+	a use in one counts.
+	* tests/unittests/test-lang-c-pp.js: tests.
+	* utilities/extract-c.js: the browser header shows the condition and the
+	number of definitions, o toggles an outline pane (the declarations of
+	the file, w focuses it, click and wheel work), doc in extract-c.md.
 	* utilities/extract-c.js: file-scope variables open in the browser too,
 	and a dependency on one is clickable.
 	* utilities/extract-c.js: the g prompt lists completions, Tab/Shift-Tab

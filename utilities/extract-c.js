@@ -812,7 +812,11 @@ function openFrame(b, name) {
     .filter(s => s.file == d.file && s.line >= from && s.line <= to)
     .map(s => ({ ...s, callee: s.name, open: canOpen(b.ids, s.name) }));
 
-  return { name, kind: d.kind, file: d.file, from, to, lines, sites, top: 0, sel: sites.findIndex(s => s.open) };
+  const e = b.ids.peek ? b.ids.peek(name) : b.ids.get(name);
+  const defs = (e?.macro ?? []).filter(m => !m.undef).length;
+  const cond = d.cond?.join(' && ');
+
+  return { name, kind: d.kind, file: d.file, from, to, lines, sites, cond, defs, top: 0, sel: sites.findIndex(s => s.open) };
 }
 
 /**
@@ -835,6 +839,62 @@ export function makeBrowser(ids, name, read = readLines, extra = {}) {
 const SITE_STYLE = { call: '\x1b[4;1;38;5;81m', sel: '\x1b[1;38;5;16;48;5;220m', dep: '\x1b[4;38;5;243m' };
 const expandedCol = (line, col) => col + (line.slice(0, col - 1).match(/\t/g)?.length ?? 0);
 
+const KIND_GLYPH = { function: 'f', macro: '#', define: '#', struct: 'S', union: 'U', enum: 'E', class: 'C', typedef: 't', data: 'v', enumerator: 'e' };
+const plainLen = t => t.replace(/\x1b\[[0-9;]*m/g, '').length;
+
+/* outlineItems: the declarations of file in source order, as { name, kind, line }. */
+function outlineItems(ids, file) {
+  const out = [];
+
+  for(const e of ids.values()) {
+    const d = e.declaration;
+    if(d && d.file == file && KIND_GLYPH[d.kind]) out.push({ name: e.name, kind: d.kind, line: d.line });
+  }
+
+  return out.sort((a, b) => a.line - b.line || (a.name < b.name ? -1 : 1));
+}
+
+/* syncOutline: rebuilds the outline items when the frame's file changed or ids grew. */
+function syncOutline(b, fr) {
+  const o = b.outline;
+  if(o.file == fr.file && o.n == b.ids.size) return;
+
+  o.file = fr.file;
+  o.n = b.ids.size;
+  o.items = outlineItems(b.ids, fr.file);
+  o.sel = Math.max(0, o.items.findIndex(x => x.name == fr.name));
+  o.top = 0;
+}
+
+/* keepOutlineSel: scrolls the outline so that its selection is on screen. */
+function keepOutlineSel(o, h) {
+  if(o.sel < o.top) o.top = o.sel;
+  else if(o.sel >= o.top + h) o.top = o.sel - h + 1;
+}
+
+/* outlineLines: the right pane, w columns and h rows: a title, then one declaration per row. */
+function outlineLines(b, fr, w, h, paint) {
+  const o = b.outline;
+  const lines = [paint(o.focus ? 255 : COLOR.dim, clipAnsi(`outline  ${(fr.file ?? '').split('/').at(-1)}`, w))];
+
+  keepOutlineSel(o, h - 1);
+  for(let i = 0; i < h - 1; i++) {
+    const x = o.items[o.top + i];
+    if(!x) {
+      lines.push('');
+      continue;
+    }
+
+    const num = String(x.line);
+    const label = clipAnsi(`${KIND_GLYPH[x.kind]} ${x.name}`, Math.max(1, w - num.length - 1));
+    const text = label + ' '.repeat(Math.max(1, w - label.length - num.length)) + num;
+    const here = x.name == fr.name;
+    lines.push(o.top + i == o.sel ? paint('mark', text) : here ? paint(255, text) : paint(COLOR.kind[x.kind] ?? COLOR.dim, text));
+  }
+
+  return lines;
+}
+
 /**
  * Lays the browser out on a `cols` x `rows` screen: returns `{ lines, crumbs, sites, bodyH }` where
  * `lines` are the screen rows (with escapes), `crumbs` the clickable breadcrumb ranges
@@ -846,6 +906,10 @@ export function renderBrowser(b, cols, rows, color = true) {
   const paint = color
     ? (code, t) => (code == null ? t : SITE_STYLE[code] ? `${SITE_STYLE[code]}${t}\x1b[0m` : code == 'mark' ? `${MARK}${t}\x1b[0m` : `\x1b[38;5;${code}m${t}\x1b[0m`)
     : (code, t) => t;
+  const full = cols;
+  const pw = b.outline && cols >= 70 ? clamp(cols >> 2, 24, 40) : 0;
+  if(pw) cols -= pw + 1;
+
   const bodyH = Math.max(1, rows - 4);
   const gw = String(fr.to).length;
   const out = [];
@@ -867,7 +931,7 @@ export function renderBrowser(b, cols, rows, color = true) {
 
   const nopen = fr.sites.filter(s => s.open).length;
   out.push(
-    `${paint(COLOR.kind[fr.kind] ?? COLOR.dim, '■ ' + fr.kind)} ${paint(255, fr.name)}  ${where({ file: fr.file, line: fr.from, column: 1 }, { paint })}${paint(COLOR.dim, `–${fr.to}  ${fr.sites.length} dependenc${fr.sites.length == 1 ? 'y' : 'ies'}, ${nopen} to open`)}`,
+    `${paint(COLOR.kind[fr.kind] ?? COLOR.dim, '■ ' + fr.kind)} ${paint(255, fr.name)}  ${where({ file: fr.file, line: fr.from, column: 1 }, { paint })}${paint(COLOR.dim, `–${fr.to}  ${fr.sites.length} dependenc${fr.sites.length == 1 ? 'y' : 'ies'}, ${nopen} to open`)}${fr.defs > 1 ? paint(COLOR.warn, `  ${fr.defs} definitions`) : ''}${fr.cond ? paint(COLOR.dim, `  if ${fr.cond}`) : ''}`,
   );
 
   /* body */
@@ -895,7 +959,7 @@ export function renderBrowser(b, cols, rows, color = true) {
       `referenced by: ${names.length ? names.slice(0, 6).join(', ') + (names.length > 6 ? ` (+${names.length - 6})` : '') : '-'}${elsewhere ? `  (+${elsewhere} outside functions)` : ''}`,
     ),
   );
-  out.push(b.status ? paint(COLOR.warn, b.status) : paint(COLOR.dim, 'click/Enter open · Tab/←→ next dependency · g goto · c callers · right-click/Backspace/Esc back · wheel/↑↓ scroll · q quit'));
+  out.push(b.status ? paint(COLOR.warn, b.status) : paint(COLOR.dim, 'click/Enter open · Tab/←→ next dependency · g goto · c callers · o outline · w focus · right-click/Backspace/Esc back · wheel/↑↓ scroll · q quit'));
 
   const info = b.info();
 
@@ -922,9 +986,25 @@ export function renderBrowser(b, cols, rows, color = true) {
 
   if(b.prompt) out[out.length - 1] = paint(255, 'goto: ') + b.prompt.text + paint(COLOR.dim, '▏');
 
-  for(const i of [out.length - 3, out.length - 1]) out[i] = clipAnsi(out[i], cols);
+  let outline = null;
 
-  return { lines: out, crumbs, sites, bodyH };
+  if(pw) {
+    const h = bodyH + 2;
+
+    syncOutline(b, fr);
+    const right = outlineLines(b, fr, pw, h, paint);
+
+    for(let i = 0; i < h; i++) {
+      const left = clipAnsi(out[i], cols);
+      out[i] = left + ' '.repeat(Math.max(0, cols - plainLen(left))) + paint(COLOR.gutter, '│') + right[i];
+    }
+
+    outline = { x0: cols + 2, y0: 2, h: h - 1, w: pw };
+  }
+
+  for(const i of [out.length - 2, out.length - 1]) out[i] = clipAnsi(out[i], full);
+
+  return { lines: out, crumbs, sites, bodyH, outline };
 }
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -997,6 +1077,55 @@ function listEvent(b, ev) {
   } else if(['esc', 'q', 'backspace', 'c', 'ctrl-c'].includes(ev.key)) b.list = null;
 }
 
+/* outlineEvent: the keys while the outline pane has the focus. */
+function outlineEvent(b, ev, lay) {
+  const o = b.outline;
+  const h = lay.outline ? lay.outline.h : 10;
+  const last = Math.max(0, o.items.length - 1);
+
+  switch (ev.key) {
+    case 'down':
+    case 'j':
+      o.sel = Math.min(last, o.sel + 1);
+      break;
+    case 'up':
+    case 'k':
+      o.sel = Math.max(0, o.sel - 1);
+      break;
+    case 'pgdn':
+      o.sel = Math.min(last, o.sel + h - 1);
+      break;
+    case 'pgup':
+      o.sel = Math.max(0, o.sel - h + 1);
+      break;
+    case 'home':
+      o.sel = 0;
+      break;
+    case 'end':
+      o.sel = last;
+      break;
+    case 'enter':
+      o.focus = false;
+      if(o.items[o.sel]) gotoName(b, o.items[o.sel].name);
+      break;
+    case 'esc':
+    case 'w':
+    case 'tab':
+      o.focus = false;
+      break;
+    case 'o':
+      b.outline = null;
+      break;
+    case 'q':
+    case 'ctrl-c':
+    case 'ctrl-d':
+      b.done = true;
+      break;
+  }
+
+  if(b.outline) keepOutlineSel(o, h);
+}
+
 /**
  * Applies one input event (from `parseInput()`) to browser `b`, laid out as by `renderBrowser()` (`lay`).
  * Sets `b.done` when the user quits. Mouse: left click on a call site descends, on a breadcrumb jumps
@@ -1010,9 +1139,24 @@ export function browserEvent(b, ev, lay) {
 
   if(b.prompt) return promptEvent(b, ev);
   if(b.list) return listEvent(b, ev);
+  if(b.outline?.focus && ev.type == 'key') return outlineEvent(b, ev, lay);
 
   if(ev.type == 'mouse') {
     if(!ev.press) return;
+
+    if(lay.outline && ev.x >= lay.outline.x0) {
+      const o = b.outline;
+      const row = ev.y - lay.outline.y0;
+
+      if(ev.button == 'wheeldown') o.top = clamp(o.top + 3, 0, Math.max(0, o.items.length - lay.outline.h));
+      else if(ev.button == 'wheelup') o.top = clamp(o.top - 3, 0, Math.max(0, o.items.length - lay.outline.h));
+      else if(ev.button == 'left' && row >= 0 && row < lay.outline.h && o.items[o.top + row]) {
+        o.sel = o.top + row;
+        gotoName(b, o.items[o.sel].name);
+      }
+      return;
+    }
+
     if(ev.button == 'wheeldown') fr.top = clamp(fr.top + 3, 0, maxTop);
     else if(ev.button == 'wheelup') fr.top = clamp(fr.top - 3, 0, maxTop);
     else if(ev.button == 'right') back();
@@ -1041,6 +1185,13 @@ export function browserEvent(b, ev, lay) {
     case ' ':
     case 'l':
       descend(b, fr.sel);
+      break;
+    case 'o':
+      b.outline = b.outline ? null : { focus: false, items: [], sel: 0, top: 0, file: null, n: -1 };
+      break;
+    case 'w':
+      if(b.outline) b.outline.focus = true;
+      else b.status = 'no outline pane, o opens it';
       break;
     case 'g':
     case '/':
