@@ -395,13 +395,3 @@ ecmascript-lexer-splits-true-false-prefixed-identifiers
 
     const lx = new ECMAScriptLexer('truecolor: 1', undefined, 'x.js');
     // booleanLiteral:true identifier:color punctuator:: numericLiteral:1
-
-
-findfunctions-one-line-body-runs-on
-  lang/c.js findFunctions ends a body at the next } in column 1, so a
-  function written on one line runs on through the following ones: two
-  one-line definitions of os in an #if/#else come back as one function
-  spanning both, and extract-c.js shows the wrong line range for it.
-
-    const f = findFunctions('int a(void) { return 1; }\nint b(void) { return 2; }\n', 'x.c');
-    // one entry: a, start 0, end at the end of the file

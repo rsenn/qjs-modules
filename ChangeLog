@@ -25,6 +25,13 @@
 	* lib/lang/c/project.js (configs): the macros the project's conditions
 	test, with use count, file count and number of #define lines, by a
 	text pass over the project.
+	* lib/lang/c.js (findFunctions, bodyEnd): a body ends at its matching
+	brace instead of the next } in column 1, counting only the first branch
+	of an #if, so one-line functions no longer run into the next one and
+	functions with flush-left inner braces are no longer cut short (jr_read_
+	and xr_read_ in src/).  A flush-left } followed by a new top-level
+	token still ends a body that macros left unbalanced.
+	* tests/unittests/test-lang-c-functions.js: tests.
 	* lib/lang/c.js (parseDefines, formatDefines): define-set files.
 	* utilities/extract-c.js: s and l in the defines pane save and load a
 	set, --defines FILE loads one at startup, .extract-c.defines in the
