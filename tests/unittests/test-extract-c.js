@@ -556,6 +556,49 @@ tests({
     key('esc');
     eq(names(), 'HAVE_ZLIB,HAVE_SSL,ENABLE_TRACE');
   },
+  'the defines pane saves and loads a define set through the io it is given'() {
+    const src = '#ifdef WIN\nstatic int os(void) {\n  return 1;\n}\n#endif\nint main(void) {\n  return os();\n}\n';
+    const disk = new Map([['set.txt', '# x\nWIN\nLEVEL=3\n']]);
+    const io = { read: f => disk.get(f) ?? null, write: (f, t) => disk.set(f, t) };
+    const b = makeBrowser(findIdentifiers(src, 'sl.c'), 'os', () => src.split('\n'), { defines: new Map(), io, defsFile: 'mine.txt', configs: () => [{ name: 'WIN', uses: 1, files: 1, defined: 0 }] });
+    const lay = () => renderBrowser(b, 140, 14, false);
+    const key = k => browserEvent(b, { type: 'key', key: k }, lay());
+    const type = text => [...text].forEach(key);
+
+    eq(b.stack[0].inactive, true);
+    key('d');
+    key('w');
+
+    key('l');
+    assert(lay().lines.some(l => l.includes('load mine.txt')));
+    for(let i = 0; i < 'mine.txt'.length; i++) key('backspace');
+    type('set.txt');
+    key('enter');
+    eq([...b.defines].join('|'), 'WIN,1|LEVEL,3');
+    eq(b.stack[0].inactive, false);
+    assert(b.status.includes('loaded 2 defines from set.txt'));
+    eq(b.defsFile, 'set.txt');
+
+    key(' ');
+    key('s');
+    for(let i = 0; i < 'set.txt'.length; i++) key('backspace');
+    type('out.txt');
+    key('enter');
+    assert(b.status.includes('saved 1 defines to out.txt'));
+    eq(disk.get('out.txt'), '# defines for extract-c.js --shell\nLEVEL=3\n');
+    eq(b.stack[0].inactive, true);
+
+    key('l');
+    for(let i = 0; i < 'out.txt'.length; i++) key('backspace');
+    type('missing.txt');
+    key('enter');
+    assert(b.status.includes('cannot read'));
+    eq([...b.defines].join(), 'LEVEL,3');
+
+    key('s');
+    key('esc');
+    eq(b.defs.file, null);
+  },
   'editing a define re-dims the open frames and the outline'() {
     const src = '#ifdef WIN\nstatic int os(void) {\n  return 1;\n}\n#endif\nint main(void) {\n  return os();\n}\n';
     const b = makeBrowser(findIdentifiers(src, 'o3.c'), 'os', () => src.split('\n'), { defines: new Map([['WIN', '1']]), configs: () => [{ name: 'WIN', uses: 1, files: 1, defined: 0 }] });

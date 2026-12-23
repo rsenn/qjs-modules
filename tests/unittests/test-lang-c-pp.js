@@ -136,3 +136,18 @@ tests({
     eq(JSON.stringify(inactiveLines('#include "a.h"\n#if LOOP\nx\n#endif\n', 'm.c', new Map(), () => false, { include })), '[]');
   },
 });
+
+import { formatDefines, parseDefines } from '../../lib/lang/c.js';
+
+tests({
+  'parseDefines reads NAME, NAME=VALUE, compiler-style -D and -U lines, comments and blanks'() {
+    const m = parseDefines('# set\nHAVE_X\n\nLEVEL=2\n-D FEATURE=on\n-DOTHER\n  SPACED = 1 \n-U HAVE_X\nA=b=c\nbad line\n');
+    eq([...m].map(([n, v]) => `${n}:${v}`).join(), 'LEVEL:2,FEATURE:on,OTHER:1,A:b=c');
+  },
+  'formatDefines writes sorted lines and round-trips'() {
+    const m = new Map([['ZED', '1'], ['LEVEL', '2'], ['A', 'x=y']]);
+    const text = formatDefines(m);
+    eq(text, '# defines for extract-c.js --shell\nA=x=y\nLEVEL=2\nZED\n');
+    eq([...parseDefines(text)].join('|'), 'A,x=y|LEVEL,2|ZED,1');
+  },
+});

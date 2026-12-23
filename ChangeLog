@@ -25,6 +25,10 @@
 	* lib/lang/c/project.js (configs): the macros the project's conditions
 	test, with use count, file count and number of #define lines, by a
 	text pass over the project.
+	* lib/lang/c.js (parseDefines, formatDefines): define-set files.
+	* utilities/extract-c.js: s and l in the defines pane save and load a
+	set, --defines FILE loads one at startup, .extract-c.defines in the
+	project root is loaded by default, -D and -U apply on top.
 	* utilities/extract-c.js: the defines pane has a search (/), a live
 	substring filter that combines with the all/never-defined switch.
 	* lib/lang/c.js (inactiveLines): opts.include follows an active

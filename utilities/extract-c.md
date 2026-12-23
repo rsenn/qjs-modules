@@ -330,8 +330,11 @@ without a `-D`. The index is not filtered, both branches still count as used.
 switches that have to come from the build (`HAVE_CONFIG_H`, `ENABLE_TRACE`); `f` shows all of them. With the pane
 focused (`w`): arrows move, Space defines a macro as 1 or undefines it, Enter or `e` edits its value (Enter commits,
 Esc cancels), `f` filters, `/` searches (a live, case-insensitive substring filter of the names, Enter keeps it, Esc clears it, a second Esc
-returns), clicking a row toggles it. Every change re-dims the code at once. When the shell
-ends it prints the resulting `-D NAME[=VALUE]` arguments if they differ from the command line.
+returns), clicking a row toggles it. Every change re-dims the code at once. `s` saves the macros to a file and `l` loads one (a filename prompt, Enter commits, Esc cancels; loading replaces the
+current set). A define-set file has one `NAME` or `NAME=VALUE` per line, `#` comments, and also reads compiler-style
+`-D NAME=VALUE` and `-U NAME` lines. `--defines FILE` loads one at startup, else `.extract-c.defines` in the project
+root is loaded if it exists (the default of `s` and `l` too); `-D` and `-U` apply on top, in order. When the shell
+ends it prints the resulting `-D NAME[=VALUE]` arguments if they differ from the start.
 
 The outline needs 70 columns. Clicking a row opens it, the wheel scrolls it.
 

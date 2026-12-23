@@ -6,7 +6,7 @@ import * as std from 'std';
 import * as os from 'os';
 import { isatty, read, readdir, SIGINT, signal, setTimeout, ttyGetWinSize, ttySetRaw } from 'os';
 import { getOpt, isMainModule } from 'util';
-import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines } from 'lang/c.js';
+import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { Screen } from 'terminal/screen';
 import process from 'process';
@@ -853,9 +853,10 @@ function openFrame(b, name) {
  *   Map       extra.defines  macros -D/-U give, switches off the inactive #if lines
  *   function  extra.configs  the macros the conditions test, for the d pane
  *   function  extra.include  name, system, from to { file, text }, so a header's #defines count
+ *   object    extra.io       { read(file) -> text|null, write(file, text) } and extra.defsFile, for s and l
  */
 export function makeBrowser(ids, name, read = readLines, extra = {}) {
-  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, defs: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
+  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, io: extra.io ?? null, defsFile: extra.defsFile ?? 'defines.txt', defs: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => '') };
   const frame = openFrame(b, name);
   if(!frame) return null;
   b.stack.push(frame);
@@ -901,7 +902,7 @@ function defsValue(b, name) {
 function defsLines(b, w, h, paint) {
   const d = b.defs;
   const lines = [paint(d.focus ? 255 : COLOR.dim, clipAnsi(`defines  ${d.filter == 'all' ? 'all' : 'never defined'}  ${d.items.length}${d.query ? `  /${d.query}` : ''}`, w))];
-  const rows = d.edit || d.search ? h - 2 : h - 1;
+  const rows = d.edit || d.search || d.file ? h - 2 : h - 1;
 
   if(d.sel < d.top) d.top = d.sel;
   else if(d.sel >= d.top + rows) d.top = d.sel - rows + 1;
@@ -921,6 +922,7 @@ function defsLines(b, w, h, paint) {
   }
 
   if(d.edit) lines.push(paint(255, clipAnsi(`${d.items[d.sel]?.name ?? ''} = ${d.edit.text}`, w - 1)) + paint(COLOR.dim, '▏'));
+  else if(d.file) lines.push(paint(255, d.file.mode + ' ' + d.file.text.slice(-Math.max(1, w - 7))) + paint(COLOR.dim, '▏'));
   else if(d.search) lines.push(paint(255, clipAnsi(`/${d.query}`, w - 1)) + paint(COLOR.dim, '▏'));
 
   return lines;
@@ -1182,11 +1184,50 @@ function toggleDefine(b) {
   if(x) setDefine(b, x.name, b.defines?.has(x.name) ? undefined : '1');
 }
 
+/* defsFileIO: saves b.defines to a file or replaces them with the file's, and says which in the status. */
+function defsFileIO(b, mode, file) {
+  if(!file) return;
+
+  try {
+    if(mode == 'save') {
+      b.io.write(file, formatDefines(b.defines ?? new Map()));
+      b.status = `saved ${b.defines?.size ?? 0} defines to ${file}`;
+    } else {
+      const text = b.io.read(file);
+      if(text === null) throw new Error('cannot read');
+
+      b.defines = parseDefines(text);
+      b.defVer++;
+      b.inactiveCache.clear();
+      for(const f of b.stack) {
+        f.off = inactiveRanges(b, f.file);
+        f.inactive = inRanges(f.off, f.declLine);
+      }
+      b.status = `loaded ${b.defines.size} defines from ${file}`;
+    }
+    b.defsFile = file;
+  } catch(e) {
+    b.status = `${mode} ${file}: ${e.message}`;
+  }
+}
+
 /* defsEvent: the keys while the defines pane has the focus. */
 function defsEvent(b, ev, lay) {
   const d = b.defs;
   const h = lay.outline ? lay.outline.h : 10;
   const last = Math.max(0, d.items.length - 1);
+
+  if(d.file) {
+    const f = d.file;
+
+    if(ev.key == 'esc' || ev.key == 'ctrl-c') d.file = null;
+    else if(ev.key == 'enter') {
+      d.file = null;
+      defsFileIO(b, f.mode, f.text.trim());
+    } else if(ev.key == 'backspace') f.text = f.text.slice(0, -1);
+    else if([...ev.key].length == 1) f.text += ev.key;
+    return;
+  }
 
   if(d.search) {
     if(ev.key == 'enter') d.search = false;
@@ -1249,6 +1290,11 @@ function defsEvent(b, ev, lay) {
       break;
     case '/':
       d.search = true;
+      break;
+    case 's':
+    case 'l':
+      if(b.io) d.file = { mode: ev.key == 's' ? 'save' : 'load', text: b.defsFile };
+      else b.status = 'no file access in this browser';
       break;
     case 'esc':
       if(d.query) {
@@ -2286,8 +2332,27 @@ async function openRepl(vars) {
  * arg is a directory or a source file (the one with main), symbol the first name to show,
  * default main, else the first function of the start file.
  */
-function shell(arg, symbol, include, defines) {
+function shell(arg, symbol, include, ops, defsFile) {
   const p = Project.from(arg, { include });
+  const stdFile = path.join(p.root, '.extract-c.defines');
+  const loadFile = defsFile ?? (fs.existsSync(stdFile) ? stdFile : null);
+  let defines = null;
+
+  if(loadFile) {
+    try {
+      defines = parseDefines(fs.readFileSync(loadFile, 'utf8'));
+    } catch(e) {
+      console.log(`extract-c.js: ${loadFile}: cannot read`);
+      return 1;
+    }
+  }
+
+  for(const [op, n, v] of ops) {
+    defines ??= new Map();
+    if(op == 'D') defines.set(n, v);
+    else defines.delete(n);
+  }
+
   const rel = f => path.relative(p.root, f);
   const firstIn = file => [...p.ids.values()].filter(e => e.declaration?.kind == 'function' && e.declaration.file == rel(file)).sort((a, b) => a.declaration.line - b.declaration.line)[0]?.name;
   let name = symbol;
@@ -2310,6 +2375,17 @@ function shell(arg, symbol, include, defines) {
   const extra = {
     raw: true,
     defines,
+    defsFile: loadFile ?? stdFile,
+    io: {
+      read: f => {
+        try {
+          return fs.readFileSync(f, 'utf8');
+        } catch(e) {
+          return null;
+        }
+      },
+      write: (f, text) => fs.writeFileSync(f, text),
+    },
     configs: () => p.configs(),
     include: (name, system, from) => {
       const f = p.find(name, path.join(p.root, from));
@@ -2335,7 +2411,8 @@ function shell(arg, symbol, include, defines) {
 async function main(...args) {
   let wantShell, unusedFns, syncHeader, pattern, list, types, identifiers, fields, splitDir, libDir, joinDir, amalDir, guard, apply, libName, output, kinds, count, countExpr, deps, entries, prog, wantRepl;
   const includes = [];
-  let defs = null;
+  const defOps = [];
+  let defsFile;
   const defaultPrep = () => (std.popen('command -v cpp >/dev/null 2>&1', 'r').close() == 0 ? 'cpp' : 'gcc -E');
   let locModes = ['line'];
 
@@ -2356,11 +2433,12 @@ async function main(...args) {
         true,
         v => {
           const [n, ...rest] = v.split('=');
-          (defs ??= new Map()).set(n, rest.length ? rest.join('=') : '1');
+          defOps.push(['D', n, rest.length ? rest.join('=') : '1']);
         },
         'D',
       ],
-      undefine: [true, v => (defs ??= new Map()).delete(v), 'U'],
+      undefine: [true, v => defOps.push(['U', v]), 'U'],
+      defines: [true, v => (defsFile = v)],
       preprocessor: [true, v => (prog = v), 'e'],
       repl: [false, () => (wantRepl = true), 'r'],
       filter: [true, v => (kinds = v.split(',')), 'F'],
@@ -2389,7 +2467,7 @@ async function main(...args) {
       console.log('extract-c.js: --shell needs a terminal');
       return 1;
     }
-    return shell(params['@'][0], params['@'][1], includes, defs);
+    return shell(params['@'][0], params['@'][1], includes, defOps, defsFile);
   }
 
   const files = expandPaths(params['@']);
@@ -2452,6 +2530,8 @@ async function main(...args) {
   -e, --preprocessor PROG
                         like -E with this command, e.g. -e 'gcc -E -Iinclude'
                         (the file name is appended)
+  --defines FILE        with --shell: load a define set (one NAME or NAME=VALUE per line, # comments); without
+                        it .extract-c.defines in the project root is loaded if it exists
   -D, --define NAME[=VALUE]  with --shell: NAME is defined (default 1), #if branches it switches
                         off are dimmed (repeatable); -U, --undefine NAME removes one
   -I, --include DIR     add DIR to the preprocessor's include path (repeatable);
