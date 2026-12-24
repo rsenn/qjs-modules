@@ -16,12 +16,17 @@ function(check_cflag FLAG OUTPUT_VAR)
 
   message(CHECK_START "Checking compiler flag ${FLAG}")
   set(CMAKE_REQUIRED_QUIET TRUE)
-  check_c_compiler_flag("${FLAG}" RESULT)
+  string(MAKE_C_IDENTIFIER "CHECK_CFLAG${FLAG}" FLAG_ID)
+  check_c_compiler_flag("${FLAG}" ${FLAG_ID})
+  set(RESULT "${${FLAG_ID}}")
   set(CMAKE_REQUIRED_QUIET FALSE)
+
+  #message_func("check_cflag" '${FLAG}' OUTPUT_VAR=${OUTPUT_VAR} VAR_NAME=${VAR_NAME} RESULT=${RESULT})
 
   if(RESULT)
     message(CHECK_PASS "supported")
     add_cflags("${FLAG}" "${VAR_NAME}")
+    set("${VAR_NAME}" "${${VAR_NAME}}" PARENT_SCOPE)
   else()
     message(CHECK_FAIL "not supported")
   endif()

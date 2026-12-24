@@ -1,5 +1,8 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* cmake/Checks.cmake (check_cflag): cache the probe result per flag.
+	* cmake/Functions.cmake (add_cflags): join flags with spaces, not ";".
+
 	* src/qjsm.c: SIGUSR2 starts interactive mode instead of SIGUSR1, which
 	stays free for the engine debugger.  QUICKJS_DEBUG_SIGNAL=USR2 leaves
 	SIGUSR2 to the debugger.  --help prints the version and the signal line

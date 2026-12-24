@@ -308,21 +308,6 @@
     // a.js:    import { f } from './lib.js'; function f() { return 'a'; }
     // main.js: import './a.js'; import { f } from './lib.js'; f()  // 'a'
 
-- check-cflag-result-cached-under-fixed-name (cmake/Checks.cmake:19, check_cflag()): the function
-  probes with check_c_compiler_flag("${FLAG}" RESULT). The result variable of that macro is a
-  cache entry, so the name RESULT is shared by every call, and every probe after the first one
-  returns the first answer without running (checked with a scratch project: after
-  -fnonexistent-flag fails, -O0 and -g report "not supported"). On the Termux configure
-  (2026-11-15) the probes -w, -O0, -ggdb, -g3 and -g all print "not supported", which clang
-  accepts, so those flags were silently dropped. Why -w was the first to fail is not found. Same
-  function in the Checks.cmake of qjs-ffi, qjs-glfw, qjs-imgui, qjs-lws, qjs-modules, qjs-opencv
-  and qjs-sound (line 19 in each). Fix: a result name derived from the flag (the way check_flag()
-  does) and unset it afterwards.
-
-    # scratch CMakeLists.txt: project(t C); include(CheckCCompilerFlag)
-    # function(chk F) check_c_compiler_flag("${F}" RESULT) message(STATUS "${F}: ${RESULT}") endfunction()
-    # chk(-fnonexistent-flag) chk(-O0) chk(-g)   # all three print empty
-
 - externalproject-cmp0225-wasm3-libserialport (cmake/deps/BuildWasm3.cmake:15,
   cmake/deps/BuildLibSerialPort.cmake:20): ExternalProject_Add(wasm3_shared, libserialport_static)
   uses the default configure command without CMAKE_INSTALL_PREFIX; CMake 4.5 warns (policy CMP0225) on
