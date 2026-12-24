@@ -1,59 +1,16 @@
-- consolidate cmake build scripts
-   (2026-10-14: item 2 largely done, CMakeLists.txt split into 12 sections, the
-   ALL_DEFINITIONS/register_definitions machinery removed; see TODO.md Tier 14)
+- cmake cleanup, what is left (module layout and the ALL_DEFINITIONS removal are done, TODO.md Tier 14):
 
-   1. all the HAVE_* definitions should not be -D preprocessor arguments
-      anymore - put them into config.h.cmake
+   1. HAVE_* should go into config.h.cmake instead of -D arguments
+   2. factor the remaining CMakeLists.txt helpers (llseek() ...) into cmake/
+   3. remove feature checks no source #if uses, comment which module needs the rest
+   4. make the module/builtin configuration logic less hacky
+   5. maybe drop the set_*() functions of Functions.cmake
+   6. merge the misnamed Compat.cmake into Functions.cmake
+   7. remove dead cmake code
 
-   2. lots of ugly cruft in CMakeLists.txt should be factored out to
-      a function/macro in cmake/ directory
-
-         - llseek() function
-         - ...
-
-      tidy CMakeLists.txt, modularize.
-
-      move generic stuff which can be used in other projects into a
-      script in cmake/
-
-    3. many things are checked for, but no corresponding #if in the 
-       source code. remove unused cruft. add comments to CMakeLists.txt 
-       in which module/source it is needed and how.
-
-    4. module/builtin configuration logic is very hacky, make it cleaner
-
-    5. set_*() functions in Functions.cmake maybe not needed (was a bad idea)
-
-    6. Compat.cmake is somehow a misnomer, it has utility functions like
-       Functions.cmake
-
-    7. CMakeLists.txt & cmake/ got maintenance hell... eliminate dead code,
-    
-    8. it's unclear yet how the user will select the modules he wants
-       to have as builtin in qjsm - come up with a solid concept
-       
-
-- nameSync() in lib/fs.js
-
-  js_mmap_filename() in quickjs-mmap.c has no WINDOWS implementation
-
-  ../../c-utils/lib/stralloc/open_filename.c
-  ../../c-utils/lib/stralloc/mmap_filename.c
-
-   on a non-windows system we have these methods:
-     - fcntl(fd, F_GETPATH, buf)
-     - mmap() the file and read /proc/self/maps to find
-       the mapped range will give the filename
-
-   on windows we do:
-      1. mmap() the file (via src/win32/mmap.c compat layer)
-      2. use GetMappedFileNameW() from psapi.dll on the address;
-         this gives a path with a device name, not drive letter
-      3. use GetLogicalDriveStringsW() & QueryDosDevice() to 
-         get the drive letter
-
-
-- js_is_* functions using string compration etc. is SLOW
+- nameSync() in lib/fs.js; js_mmap_filename() in quickjs-mmap.c has no Windows implementation
+  (mmap, GetMappedFileNameW(), then map the device name to a drive letter with
+  GetLogicalDriveStringsW() and QueryDosDevice(); see c-utils lib/stralloc/mmap_filename.c)
 
 - fix XML enumeration
 - make XML writer outputting via a function call instead of DynBuf

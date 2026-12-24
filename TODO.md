@@ -10,6 +10,9 @@ This supersedes the sparse root-level `TODO` file; its four items are folded in 
 
 ## From qjs-flow (2026-11-27): terminal lib as the TUI backend of an immediate-mode UI
 
+- [ ] `terminal/screen`: take a whole frame as a cell array and flush the diff
+- [ ] non-blocking call returning the frame input (keys, mouse, resize)
+
 `~/Sources/quickjs/qjs-flow` (draw-command list; backends: terminal, Canvas2D, NanoVG) will use `lib/terminal/*` for the
 TUI. Two small additions are wanted, nothing else changes (`lineeditor`, `scrollview` and the retained widgets stay as
 they are; flow does not need them):
@@ -24,154 +27,38 @@ use flow where it helps (streaming log, status, meters). Brief: `~/Sources/quick
 
 ## lib/lang: C (and JS) introspection library (2026-12-23)
 
-Goal: one concise public API in `lib/lang/c.js` for C/C++ introspection and modification; `utilities/extract-c.js`
-and `~/Sources/plot-cv/ast-shell.js` become users of it. Internal helper library (no standard target): document
-under `doc/js/`, not as a new public API.
+One public API in `lib/lang/c.js` for C/C++ introspection; `utilities/extract-c.js` and `~/Sources/plot-cv/ast-shell.js`
+use it. Internal helper library, documented under `doc/js/`. Stays in `extract-c.js`: REPL, pager, browser, panes.
 
-1. **DONE 2026-12-23 (60989b3d): moved the lexer core and split/join/amalgamate into `lib/lang/c.js`, `lib/lang/c/split.js`** (`doc/js/lang.md`). Open: `lib/c-functions.js` overlaps, decide fold-in; `callTree` and the `-i`/`-t` output
-   shapers (`placed*`, `LOC_MODES`) still live in `extract-c.js`; ctest run; installed-copy check. Pure core: no `std`/`os`/`terminal`.
-   Stays in `extract-c.js`: REPL, pager, call-graph browser, mouse, panes (all UI). Guard: `test-extract-c.js` 74/74.
-2. **IN PROGRESS: `lib/lang/c/clang.js`** (2026-12-23, uncommitted). Written fresh, not ported line by line:
-   `dump()` (clang JSON AST, via `spawnSync`), `index()`/`scan()` (the same index as `lang/c.js`), `types()` (names and
-   field type strings). Test `test-lang-c-clang.js`, doc `doc/js/lang.md`. NOT yet taken from
-   `~/Sources/plot-cv/clang-ast.js` (stays there, importers `ast-shell.js`, `dump-structs.js`, `clang-list.js`):
-   struct layout/size from the AST (`RecordDecl` size, `SIZEOF_*`), type resolution (`Type`, `TypeFactory`, `GetTypeStr`),
-   node navigation (`PathOf`, `Hier`, `GetNamespace`, `GetBases`), `NodePrinter`/`PrintAst` (AST back to C text),
-   the `.ast.json`/`.bjson` cache and `-MM` dependency step (`AstDump`, `SourceDependencies`), C++ classes.
-   Missing in `index()`: type-name references, struct field references, macros (clang expands them).
-   Decide per item: port into `clang.js`, or leave in plot-cv. `clang-ast.js` becomes a shim only once nothing needs it.
-3. **IN PROGRESS: lift `utilities/extract-c.js` and `plot-cv/ast-shell.js`** (2026-12-23). Done: `extract-c.js` runs on
-   `lang/c.js`; `ast-shell.js` `GetFunctionSignatures`, `FindReferences`, `GetRedeclChain`, `FindUnusedStructs` and
-   `FindMemberReferences` are wrappers of `clang.js` (`functions`, `references`, `redeclarations`, `unusedTypes`,
-   `memberReferences`) and the REPL has `AstIndex`, `UnusedFunctions`, `Unimplemented`, `Unreachable`, `Callers`, `Callees`,
-   `Reachable`, `Dependencies` (plot-cv changes uncommitted). Not lifted: `GetStructTypedefs` (resolves a typedef name
-   through the AST ancestors) and `GetTypedefMap` (`types()` now has `id` and `node`, so a candidate), `ParseStructs`
-   (parses probe output, not C). `plot-cv/lib` is a separate copy: `ast-shell.js` finds `lang/*` only through the module
-   path, so a plot-cv user needs qjs-modules installed (not yet: `/usr/local/lib/quickjs/lang` is missing until the next
-   `make install`). In `extract-c.js` still to lift: `callTree` and the `-i`/`-t` output shapers (`placed*`, `LOC_MODES`).
-4. Install rules: `lib/lang/` and `lib/lang/c/` must reach the module path (CMakeLists.txt, as `lib/lexer/*.js` does).
-5. **DONE 2026-12-23 (uncommitted): `lib/lang/js.js`, `lib/lang/js/estree.js`, `lib/lang/graph.js`** (`doc/js/lang.md`,
-   `test-lang-js.js`). The two JS backends agree on 331 of 338 compared files, the rest differ in a column (characters
-   outside the BMP: the lexer counts code points, meriyah UTF-16 units) or a line (U+2028). Open:
-   - the JS analogue of `unimplemented` (imported names the target module does not export) needs import resolution
-   - method calls (`obj.m()`) stay invisible to the name-based graph
-   - acorn 8, meriyah 7 and seafox 1.7 all run through scanExternal (checked on node, bun, deno, qjs-sm, qjs-jsc, qjs-v8, qjs-bun). Seafox's own ?. nodes (ChainingExpression, MemberChain, CallChain) are handled, it now indexes the same names. The JSON of 150 files is 54 MB, parsing is 2.3 s of the 4.5 s, the rest is reading it
-   - `lexer/ecmascript.js` throws on `test-json5.js` and `test-yaml.js` (No matching token, NOREGEX, not investigated),
-     `BUGS` has the `true`/`false` prefix bug
-   - housekeeping owed (tool-registry, separate repo): `tools.yaml` entries for `extract-c.js -u`/`-y`, and the gotcha that
-     names `extract-c-split.js` (now `lib/lang/c/split.js`)
-7. **IN PROGRESS (2026-12-23): `utilities/extract-c.js` as a TUI shell to explore a C project.** Decided: batch flags
-   stay, the shell is the default on a terminal with no mode flag (or `--shell`); discovery is the includes of the
-   start file, then a word index plus definition-shape test per name. Done, uncommitted: `lib/lang/c/project.js`
-   (`Project`: lazy parse, ids resolve on `get`, `callers`), `resetGraph`, browser keys `g` goto and `c` callers, raw
-   tty mode, tested on shish (20 of 987 files parsed at start). Name completion in the g prompt is done. Preprocessor index (cond, macro definitions per branch, findDirectives) and the outline pane are done: open, include edges with cond in Project.includes, tcc's include dirs (compile_commands.json is read, but one flag set for the whole project, not per file), an outline pane filter/search. The file tree pane (t) and the struct layout pane (s) are done, the layout knows no system types and no macro array sizes. The name search (f) is done. Open: a `\`-less command line, back/forward history across goto, callers capped at 400 files and
-   resolve at 8 candidates (say so in the status), a `--clang`
-   backend, the lexer-only definition test misses names defined by macros. Stage 6 (id-based clang queries,
-   `ast-shell.js` wrappers) is also uncommitted: `lib/lang/c/clang.js`, `test-lang-c-clang.js`, `doc/js/lang.md`, plot-cv.
-6. Done, uncommitted: `extract-c.js -u`/`-y` (+ tests, `utilities/extract-c.md`, ChangeLog). Open: `tool-registry`
-   entries (`tools.yaml`, `PROPOSALS.md`) for the two flags.
+- [ ] decide whether `lib/c-functions.js` is folded in
+- [ ] `lang/c/clang.js`: decide per item whether struct layout/size, type resolution, node navigation, `PrintAst`, the
+      AST cache and C++ classes move from `plot-cv/clang-ast.js`; `index()` misses type-name and field references
+- [ ] lift `callTree` and the `-i`/`-t` shapers (`placed*`, `LOC_MODES`) out of `extract-c.js`;
+      `GetStructTypedefs`/`GetTypedefMap` out of `plot-cv/ast-shell.js`
+- [ ] JS analogue of `unimplemented` (needs import resolution); method calls are invisible to the name graph
+- [ ] `lexer/ecmascript.js` throws on `test-json5.js` and `test-yaml.js` (NOREGEX, not investigated)
+- [ ] `extract-c.js` shell: ambiguous ids at 8 candidates, a `--clang` backend, names defined by macros
+- [ ] `tool-registry` entries for `extract-c.js -u`/`-y` and the renamed `extract-c-split.js`
 
 ## Open detours (2026-11-06)
 
-1. **DONE 2026-11-06 (uncommitted): `bun:sqlite` over `quickjs-sqlite.c`** (Tier 15 Phase 6 slice). C: `prepare`, `bind`,
-   `finalize`, `paramCount`, `inTransaction`, `extendedErrorCode`, result flags `RESULT_BIGINT/BYTES/PLAIN`; JS:
-   `lib/bun/sqlite.js`, the `bun:<name>` hook in `lib/bun.js`; tests `test-bun-sqlite.js` (19, same results under bun 1.4.2)
-   and four more in `test-sqlite.js`; docs `doc/js/bun-sqlite.md`, `doc/native/sqlite.md`. Open: ctest run, an install check
-   (`lib/bun/sqlite.js` must reach the module path), the generated export lists (`utilities/doc-api.js`), postponed:
-   `serialize`/`deserialize`, `loadExtension`, `fileControl`, `setCustomSQLite`, `columnTypes`, expanded `toString()`
-2. **Pending check: Termux debug build** (`~/plot-cv/quickjs/qjs-modules/build/aarch64-android-debug` on the phone, ssh
-   port 22221/22222 tunnel). Done: `misc` added to `bun_MODULES` in `cmake/qjsm.cmake` (also applied on the phone), stale
-   `HAVE_PREADV*` cache entries cleared, `make -j6` started (log `~/build-debug.log`, ends with `done <rc>`). Open: read the
-   log, then the user runs `make install`; re-run `qjsm` there (the `Failed loading module 'globals'` error must be gone).
-   The installed `$PREFIX/lib/quickjs` directory was missing after the last install: check it.
+What is left of the finished 2026-11 detours:
 
-3. **DONE 2026-11-06 (uncommitted): `node:crypto` `createHash()`** over a new native `digest` module (`quickjs-digest.c`) and
-   the `third_party/Hash-Algorithms` submodule (staged, not committed): md5, sha1, sha224/256/384/512, sha512-224/256,
-   `lib/node/crypto.js` (`createHash`, `Hash`, `hash`, `getHashes`), test `test-node-crypto.js` (qjsm, node, bun, deno).
-   Existing build dirs need `cmake -UBUILTIN_MODULES` to see the new `node/crypto` builtin (the list is a cached string,
-   so the Termux build dir too). Open: `createHmac` (blocks sizes are in `algorithms`), `randomBytes`/`randomUUID`/`randomInt`/
-   `timingSafeEqual` in `node:crypto`, `Bun.CryptoHasher`/`Bun.SHA*` on the same engine (Tier 15 Phase 5), ripemd160/sha3/blake2
-   (the library has none), incremental hashing in C if a huge input matters, big-endian hosts (the library reads LE words)
-
-4. **DONE 2026-11-06 (uncommitted): `createHmac()` in `lib/node/crypto.js` and `Bun.CryptoHasher`** (`lib/bun/crypto.js`, over
-   `node/crypto`; md5, sha1, sha2 only; Bun's blake2/sha3/md4/ripemd160/shake are absent). Tests `test-bun-crypto.js` (qjsm and bun),
-   two more in `test-node-crypto.js`. Open: `Bun.SHA1/SHA256/...` classes, `update()` of a Blob.
-5. **DONE 2026-11-06 (uncommitted), was: `crypto.subtle` (wild-beauty `server/push.js`: ECDSA P-256 generateKey/exportKey raw+jwk/importKey jwk/sign).**
-   Plan: `lib/webcrypto.js` = SubtleCrypto/CryptoKey in JS (digest, HMAC, ECDSA; shapes and errors from bun 1.4.2, probe in the
-   session scratchpad `sub.mjs`: DOMException names, `key_ops`, jwk member order, `algorithm.hash` objects, P1363 signatures),
-   imports `lws` dynamically for the engines. Hooked in as `crypto.subtle` through `lazyGlobal(crypto, 'subtle', ...)` in
-   `lib/globals.js`, plus `CryptoKey`/`SubtleCrypto` globals. Done as `lib/webcrypto.js` on the `crypto` export of qjs-lws's `lws` (uncommitted there too), test `test-webcrypto.js`
-   (12, qjsm with lws, and bun; skipped without lws), `doc/js/webcrypto.md`. Open: `DOMException.code`, pkcs8/spki, RSA, ECDH, AES,
-   PBKDF2/HKDF (ask qjs-lws), install check: `lws.so` with `crypto` must be installed for ctest to run it.
-6. **DONE 2026-11-06 (uncommitted), was: `Bun.password.hash(pw, 'argon2id')` returned bcrypt (`$2a$12$...`)**: existing argon2id
-   hashes written by real Bun do not verify. Done on qjs-lws's `crypto.argon2id(password, salt, { memoryCost, timeCost, parallelism, hashLength })` -> ArrayBuffer
-   (OpenSSL 3.2+ EVP_KDF ARGON2ID; defaults 65536 KiB, 2, 1, 32), optionally `pbkdf2`, `hkdf`, `scrypt`. The PHC string
-   (`$argon2id$v=19$m=65536,t=2,p=1$salt$hash`), salt and constant-time compare go in JS in `lib/password.js`.
-   Test vector: RFC 9106. `lib/password.js`, test `test-bun-password.js`, `doc/js/password.md`. Open: argon2i/argon2d, SHA-512 pre-hash
-   of bcrypt passwords over 72 bytes.
-   Unchecked: `server.requestIP()`, `Bun.serve` `maxRequestBodySize`/`idleTimeout`, `process.stdin.setRawMode`.
-
-   **DONE 2026-12-08: `Bun.connect`** (TCP and UNIX client sockets) forwarded lazily from qjs-lws `connect` (`lib/bun.js`), test
-   `test-bun-connect.js`, `doc/js/bun.md`. Open: `end`/`timeout` handlers, `ref`/`unref`, `tls` (qjs-lws side), listen sockets (`Bun.listen`).
-
-7. **DONE 2026-11-06 (uncommitted): `process.stdin` events in qjsm** (wild-beauty `server/cli.js` restart keys): `on`/`once`/`off`
-   (`data`, `end`, `close`), `setEncoding`, `pause`/`resume`, `for await`, `setRawMode` on a tty (`lib/process.js`); `ttySetRaw(fd,
-   restore, nosig)` clears ISIG so ^C reads as byte 3 (`quickjs-misc.c`). Test `test-process-stdin.js`. `ref`/`unref` done 2026-11-25 (engine `os.unrefHandler`).
-   Open: `readable` event and `read()`, `process.stdout` as a stream, the readline-based paths still use the raw file.
-
-8. **IN PROGRESS (2026-11-14): 3rd-party libs built instead of found, and a build policy for them** (detour chain from a static
-   musl build of `~/Sources/quickjs`, `-DBUILD_SHARED=OFF -DBUILD_STATIC=ON -DLINK_STATIC=ON`, no GL/X11/C++ subprojects).
-   - **DONE 2026-11-14 (uncommitted): gating in `cmake/Deps.cmake`** ("build policy"): `dep_gate()`, `dep_builder_usable()`,
-     `dep_mode()`; `MODULE_<name>` AUTO|ON|OFF for archive/magic/mysql/pgsql/sqlite (AUTO builds nothing); `BUILD_<lib>`
-     AUTO|ON|OFF; `DEPS_BUILD` REQUESTED|NONE|CMAKE|ALL and `DEPS_MISSING` DISABLE|FAIL; zlib/openssl follow the same rules in
-     `dep_resolve()`; doc `doc/third-party.md` section 4. Tested by configuring msys64 and mingw64 scratch trees through
-     the policy matrix; not tested on MSVC. Open: the same in qjs-lws/qjs-ffi, `wasm3` and `libserialport` are vendored and
-     always built, a build with `DEPS_BUILD=NONE` and a built library that needs a dependency (libmariadb needs a TLS
-     library) fails later in the ExternalProject, not at configure.
-   - **Done, uncommitted:** `toolchain_divert()` keeps the toolchain file's roots and uses `<triplet>-pkg-config` / `pkgcfg`
-     with a path map (`TOOLCHAIN_PKGCONFIG_PATH_MAP`); `FindLibMagic.cmake` `find_path`. `cmake/Deps.cmake` itself is still
-     untracked, and the committed `BuildLibMariaDB.cmake`/`CMakeLists.txt` already call into it.
-   - **Done, committed locally, not pushed:** the static musl fixes (`QUICKJS_LIBRARY` kept in static-only builds, six
-     `FindQuickJS.cmake` copies, `BuildLibMariaDB.cmake`, `qjs-lws/cmake/BuildLibwebsockets.cmake`, bzip2/libb2 helper
-     CMakeLists) in quickjs, qjs-modules, qjs-lws, qjs-ffi, qjs-glfw, qjs-nanovg, qjs-sound. Two earlier pushed qjs-modules
-     commits (`5366736e`, `341c100a`) carry a `Co-Authored-By` trailer against CLAUDE.md.
-   - **Open, qjs-ffi (uncommitted, partly the user's):** `CMakeLists.txt` (libffi include dir from pkg-config, `libffi.a` for
-     `LINK_STATIC`), `cmake/BuildLibFFI.cmake`, and the `ffi.c` `_GNU_SOURCE` guard.
-   - **Open, static musl result:** `qjs`/`qjsm` are dynamic against musl (`LINK_STATIC` links the module libs in, it adds no
-     `-static`), `ffi` and `mysql` do not load in static `qjsm`, `pgsql` untested; libwebsockets needs `BUILD_LIBRESSL=ON`
-     and `BUILD_OPENSSL=ON` there (system OpenSSL 3 breaks its configure checks).
-   - **Open, c-utils `pkgcfg`:** the `<triplet>-pkg-config` wrapper does not fix the `sysroot` -> `sys-root` typo in
-     `libmagic.pc`/`libmariadb.pc`; `Deps.cmake` works around it with `PKGCFG_PATH_MAP`.
-   - **Open, qjs-lws on MSYS (found 2026-11-14):** `/opt/cmake-toolchains/msys{32,64}.cmake` set `CMAKE_SYSTEM_NAME Windows`,
-     but the MSYS gcc is Cygwin-like (`__MSYS__`, `__CYGWIN__`, no `_WIN32`), so CMake's `WIN32` is true and libwebsockets
-     compiles `plat/windows` against headers that select `plat/unix` (`private-lib-plat-unix.h: No such file`). With
-     `CMAKE_SYSTEM_NAME MSYS` it picks the Unix sources; then two gaps remain in libwebsockets: `net/route.h` (unix-sockets.c)
-     and `ETHER_ADDR_LEN` (libwebsockets.h) do not exist in the MSYS headers (a patch in `qjs-lws/patches`, applied at
-     configure). qjs-lws's own CMake also links `iphlpapi`/`mincore` under `WIN32`. Not done: the toolchain edit needs the
-     user's approval, and an MSYS sysroot has no OpenSSL (`msys2-get.sh -s <triplet> openssl`).
-   - **Postponed:** the same gating in qjs-lws/qjs-ffi (they have their own `BUILD_*` logic and a libc-tree default); libpq
-     with LibreSSL on mingw untested; `wasm3`/`libserialport` always built from source (not in any sysroot).
-
-## Reassessment (2026-10-04)
-
-Done/stale items are removed rather than struck through (history is in `git log`), and the
-Tier 5/6 line numbers were refreshed against the current tree. Open work keeps its prior
-relative order: Tier 9 DOM gaps, Tier 11 `qjsm.c` refactors, Tier 10 C API consolidation,
-Tier 12/13 yaml/cyaml. Line numbers elsewhere may still have drifted.
-
-## ctest state (2026-10-21)
-
-184 of 186 pass. Fixed since the 2026-10-18 list below: `test-extract-c` (`lex()` folds the `pp_*` run of a directive into one `preprocessor` token), `test-directory` (`new Directory()` is an empty
-iteration), `test-mmap` (`filename()` reads `/proc/self/maps` until EOF), `test-lexer-cpp` (a backslash-newline
-is skipped, no token), `test-typescript` (strip-only syntax), `test-globals`. Still failing:
-
-| Test | Cause | Fix |
-| --- | --- | --- |
-| `test-sql` | needs a reachable MySQL/PostgreSQL | environment |
-
-Verified, small, open (`BUGS`): `new Directory(path, { recursive })` zeroes the default `flags`/`mask`
-(directory-options-object-zeroes-defaults); `test-typescript.js` is gated on `swc` although the loader
-runs node (typescript-test-gated-on-swc-cli).
+- [ ] `bun:sqlite` postponed: `serialize`/`deserialize`, `loadExtension`, `fileControl`, `setCustomSQLite`, `columnTypes`
+- [ ] Termux debug build check (`build/aarch64-android-debug` on the phone, ssh 22221): read `~/build-debug.log`
+- [ ] `node:crypto`: `randomBytes`/`randomUUID`/`randomInt`/`timingSafeEqual`; `Bun.SHA*` classes; ripemd160/sha3/blake2
+- [ ] `crypto.subtle`: `DOMException.code`, pkcs8/spki, RSA, ECDH, AES, PBKDF2/HKDF
+- [ ] `Bun.password`: argon2i/argon2d, SHA-512 pre-hash of bcrypt passwords over 72 bytes
+- [ ] `Bun.connect`: `end`/`timeout` handlers, `ref`/`unref`, `tls` (qjs-lws side), `Bun.listen`
+- [ ] `process.stdin`: `readable` and `read()`; `process.stdout` as a stream; unchecked `server.requestIP()`,
+      `maxRequestBodySize`/`idleTimeout`
+- [ ] build policy (`cmake/Deps.cmake`, `doc/third-party.md` 4): the same gating in qjs-lws/qjs-ffi; `DEPS_BUILD=NONE`
+      with a built library that needs a dependency fails late; MSVC untested
+- [ ] static musl: `qjs`/`qjsm` stay dynamic, `ffi` and `mysql` do not load in static `qjsm`, `pgsql` untested;
+      libwebsockets needs `BUILD_LIBRESSL=ON` and `BUILD_OPENSSL=ON`
+- [ ] c-utils `pkgcfg`: the `<triplet>-pkg-config` wrapper keeps the `sysroot` -> `sys-root` typo of two `.pc` files
+- [ ] qjs-lws on MSYS: toolchain files set `CMAKE_SYSTEM_NAME Windows` (needs MSYS; the edit needs the user's approval),
+      then `net/route.h`, `ETHER_ADDR_LEN` and OpenSSL are missing
 
 ## Roadmap
 
@@ -198,6 +85,9 @@ against these — they're the "why" behind what gets picked up next.
   `TYPE_MODULE`, `TYPE_UNINITIALIZED`, `MAXDEPTH_MASK`. The doc is the source of truth; the module
   must be rewritten to match it exactly. *(2026-11-19)*
 ## Tier 3 — known perf/architecture debt (already flagged) and spec-compliance gaps
+
+- [ ] replace the slow `js_is_*` type checks of `src/utils.c`
+- [ ] NDJSON leftovers: a line writer, `.root`/depth behaviour of `JsonPushParser`
 
 - **`js_is_*` type-check helpers (`js_is_arraybuffer`, `js_is_date`, `js_is_map`, etc. in
   `src/utils.c`) are slow** *(pre-existing TODO item)* — each does
@@ -262,6 +152,8 @@ against these — they're the "why" behind what gets picked up next.
 
 ## Tier 5 — lower-value cleanup (dead alternate code, disabled diagnostics, unfinished scaffolding)
 
+- [ ] delete the disabled code listed below (one commit per file)
+
 Not urgent individually, but worth a pass since dead/disabled code in the same functions as
 live logic has been the source of earlier bugs — cleaning it up now prevents the next one.
 
@@ -296,6 +188,8 @@ live logic has been the source of earlier bugs — cleaning it up now prevents t
 
 ## Tier 6 — quickjs-2026 forward-compatibility (found during 2026-07-23 assessment)
 
+- [ ] decide for each disabled registration below: enable or delete
+
 - Additional disabled-code items found by the same pass, same shape as Tier 5 (commented-out
   case/branch, feature silently missing rather than erroring):
   - `quickjs-lexer.c:js_lexer_proto_funcs` — iterator `next` and the `values` alias are
@@ -311,6 +205,11 @@ live logic has been the source of earlier bugs — cleaning it up now prevents t
     (minor, probably harmless but worth a look).
 
 ## Tier 7 — roadmap gaps: JS standard-library surface (goal 1) vs. what exists
+
+- [ ] WebAssembly: `Tag`/`Exception`/`JSTag`, shared memory, externref
+- [ ] `quickjs.wasm` guest bridge: spawn request, `child_process` bridge engine, `bridge-backend.c`, page demo (steps 2-5)
+- [ ] missing `node:` exports, module by module (list below)
+- [ ] `lib/` wrappers for the native modules that have none
 
 Native bindings that currently have **no `lib/*.js` wrapper at all**, so they're usable only as
 raw native modules rather than as part of a documented "standard library" surface: `blob`,
@@ -565,6 +464,9 @@ Deno also errors `No such built-in module: node:yaml`, matching Bun):
 
 ## Tier 8 — architecture cleanup (goal 3 dogfooding, code duplication)
 
+- [ ] rebuild `lib/css3-selectors.js` on the lexer toolkit
+- [ ] one non-enumerable-property idiom across `lib/extend*.js`
+
 - **`lib/css3-selectors.js` hand-rolls its own tokenizer**; rebuild it on the shared
   `lib/lexer`/`lib/parser/grammar.js` toolkit (goal 3). (`lib/css-selectors.js` and
   `lib/parsel.js` were removed 2026-10-21, no users.)
@@ -606,13 +508,9 @@ Test suites: `tests/unittests/test-dom.js`, `test-dom-event-subclasses.js`,
 
 Remaining items ordered by leverage:
 
-### 9.1 Fetch API (OUT OF SCOPE for this repo)
-**Status:** Implemented in the separate `../qjs-lws/` project (`lib/fetch.js`), which wraps libwebsockets for HTTP transport. Not to be duplicated here.
-
-### 9.2 FormData (OUT OF SCOPE for this repo)
-**Status:** Implemented in the separate `../qjs-lws/` project (`lib/lws/formdata.js`). Not to be duplicated here.
-
 ### 9.3 CSSOM - CSS Object Model (LOWER - computed styles and media queries)
+
+- [ ] `getComputedStyle()`, `matchMedia()`/`MediaQueryList`
 **Why:** Reading computed styles and responsive design.
 
 **Implementation:**
@@ -626,6 +524,8 @@ Remaining items ordered by leverage:
 **Status:** `CSSStyleDeclaration` class exists. `getComputedStyle()` and `matchMedia()` are stubs returning empty values.
 
 ### 9.4 IntersectionObserver (LOWER - viewport visibility detection)
+
+- [ ] `IntersectionObserver`
 **Why:** Lazy loading, infinite scroll, analytics.
 
 **Implementation:**
@@ -638,6 +538,8 @@ Remaining items ordered by leverage:
 **Status:** Not implemented.
 
 ### 9.5 ResizeObserver (LOWER - element size change detection)
+
+- [ ] `ResizeObserver`
 **Why:** Responsive components, layout adjustments.
 
 **Implementation:**
@@ -650,6 +552,8 @@ Remaining items ordered by leverage:
 **Status:** Not implemented.
 
 ### 9.6 File + Blob remaining APIs (LOWER - see also Tier 7)
+
+- [ ] `FileList`, `FileReader`
 **Why:** File uploads, downloads, binary data.
 
 **Implementation:**
@@ -661,13 +565,10 @@ Remaining items ordered by leverage:
 
 **Status:** `File` class (in `lib/file.js`), `Blob` (native binding) and `Blob.prototype.stream()` exist. `FileList` and `FileReader` are missing; `URL.createObjectURL`/`revokeObjectURL` and `resolveObjectURL` are in `lib/url.js`.
 
-### 9.7 WebSocket (OUT OF SCOPE for this repo)
-**Status:** Implemented in the separate `../qjs-lws/` project (`lib/websocket.js`, `lib/websocketstream.js`), which wraps libwebsockets. Not to be duplicated here.
-
-### 9.8 Canvas API (OUT OF SCOPE for this repo)
-**Status:** Implemented in the separate `../qjs-nanovg/` project (`lib/canvas2d.js`), on top of nanovg + `../qjs-glfw/` for window/GL context. Not to be duplicated here. `HTMLCanvasElement` in `lib/dom.js` keeps its minimal `width`/`height` stub only for structural DOM compatibility (e.g. `<canvas>` element presence); a real `getContext()`/`CanvasRenderingContext2D` belongs in qjs-nanovg.
-
 ### 9.9 Web Workers (LOWER - background threads, see also Tier 7)
+
+- [ ] `Worker` `ref`/`unref`, `close`, `terminate()`, error channel (engine change)
+- [ ] `.tsx`/`.jsx` workers, `blob:` in `preload`, `worker_threads.Worker`
 **Why:** Heavy computation without blocking main thread.
 
 **Implementation:**
@@ -692,6 +593,8 @@ Low-usage or redundant C APIs in `include/` and `src/` that should be consolidat
 inlined, or removed to reduce maintenance burden and code duplication.
 
 ### 10.1 BitSet only used by one module (LOW - inline)
+
+- [ ] inline BitSet or keep
 **Problem:** `bitset.h/bitset.c` has only 2 uses:
 - Used only by `src/bitset.c` itself
 - Used only by `include/json/json.h` (which is used by `quickjs-json.c`)
@@ -706,6 +609,8 @@ dependency since it's small and well-isolated.
 **Impact:** Small; inline it or keep as-is (minor cleanup opportunity).
 
 ### 10.2 async-closure.h only used by MySQL (LOW - inline)
+
+- [ ] inline async-closure into the MySQL binding or rename
 **Problem:** `async-closure.h/async-closure.c` has only 2 uses:
 - Used only by `quickjs-mysql.c`
 - Used only by itself (`src/async-closure.c`)
@@ -727,6 +632,8 @@ a general-purpose API.
 2. **LOW:** Inline async-closure (10.2) - clarifies MySQL-specific code
 
 ## Tier 11 — `src/qjsm.c` refactoring opportunities (found during 2026-08-16 read-through)
+
+- [ ] split `main()` and `jsm_module_func()`/`jsm_module_loader()`; group the global state (notes below)
 
 A full read-through of `src/qjsm.c` (the `qjsm` entry point / module loader) turned up no
 correctness bugs, but several structural spots worth revisiting. Dead/commented-out code and
@@ -777,6 +684,8 @@ done inline since each is either large or a judgment call on API shape.
 
 ## Tier 12 — `yaml` module: what is left after `parse()` landed
 
+- [ ] multi-document write, merge keys in `yaml.parse`, `require()` of `.yaml`, circular and duplicate-key behaviour
+
 `parse(text)` and `stringify(value, replacer, space)` (Bun's `YAML` shape) are in `quickjs-yaml.c`;
 `parse` needs CYAML (`HAVE_LIBCYAML`, from an installed copy or `-DBUILD_LIBCYAML=ON`), writing is
 always `src/yaml/ywrite.c`. Open:
@@ -795,100 +704,9 @@ always `src/yaml/ywrite.c`. Open:
 
 Node.js API compatibility gaps (process, timers, assert, buffer, console, globals, perf_hooks, tty, url) are tracked in `doc/api-compatibility-nodejs.md`.
 
-## Tier 13 — make `child-process.[ch]` free of JSValue/JSContext
-
-Keep
-`include/child-process.h` + `src/child-process.c` as a **pure-C** process
-layer (no `quickjs.h`, no `JS_*`, no `js_malloc`), and move everything that
-needs the engine into `quickjs-child-process.c`.
-
-### Where the engine leaks in today (verified, `src/child-process.c`)
-
-| Symbol | Engine dependency | Goes to |
-| --- | --- | --- |
-| `ChildProcess.onexit` | `JSValue` member | binding wrapper struct |
-| `child_process_signal()` | `js_module_namespace_sync("os")`, `JS_Call` of `os.signal` | binding |
-| `child_process_sigchld()` | `JSCFunction`, `JSContext` | binding (calls core reaper) |
-| `child_process_exitcode/signalcode()` | return `JSValue` | binding (read plain fields) |
-| `child_process_notify()` | `JS_Call(onexit)` | binding |
-| `child_process_new()` | `js_mallocz`, installs SIGCHLD handler | core `calloc`; handler install in binding |
-| `child_process_remove()` | takes `JSContext*` to uninstall handler | core `list_del` only; binding uninstalls |
-| `child_process_environment()` | `PropertyEnumeration`, `Vector`, `js_malloc`, `JS_FreeCString` | binding (`js_child_process_options`) |
-| `child_process_free_rt()` | `js_free_rt`, `js_strv_free_rt`, `JS_FreeValueRT` | core `free`/`strv_free`; binding frees `onexit` |
-| header | `#include <quickjs.h>` | removed |
-
-Already pure: `child_process_get/spawn/status/wait/kill`, the `W*` macros,
-the Windows `SIG*` block, `child_process_signals[]`.
-
-### Target shape
-
-```c
-/* include/child-process.h: no quickjs.h */
-typedef struct ChildProcess { /* same fields minus onexit */ } ChildProcess;
-
-ChildProcess* child_process_new(void);          /* NULL with errno set */
-void          child_process_free(ChildProcess*);/* closes pipes, frees strings */
-int           child_process_reap(void (*cb)(ChildProcess*, void*), void*);
-                                                /* waitpid(-1, WNOHANG) + status + list_del; calls cb on exit */
-int           child_process_count(void);        /* list length, drives handler install/uninstall */
-```
-
-Binding side (`quickjs-child-process.c`):
-
-```c
-typedef struct { ChildProcess cp; JSValue onexit; } JSChildProcess; /* cp first: cast is valid */
-```
-
-- opaque pointer stays `ChildProcess*`-compatible via first-member embedding, so
-  `js_child_process_data2()` and all existing `cp->field` reads keep working.
-- `onexit` get/set (`quickjs-child-process.c:394,411`) switch to `((JSChildProcess*)cp)->onexit`.
-- finalizer: `JS_FreeValueRT(rt, jcp->onexit); child_process_free(&jcp->cp); js_free_rt(rt, jcp);`
-- SIGCHLD handler (`os.signal(SIGCHLD, fn)`) installed when `child_process_count()` goes 0→1
-  after `spawn`, removed on 1→0 after `remove`; the callback calls `child_process_reap()`
-  with a `cb` that does `JS_Call(onexit, exitcode, signalcode)`.
-- `child_process_environment()` becomes a static in the binding, building `char**` with
-  `malloc`; the core takes **malloc'd** `file/cwd/args/env` and `free()`s them
-  (binding uses `strdup`/`malloc`, never `js_malloc`).
-
-### Steps
-
-1. **Baseline**: `ctest -R child` + `qjsm tests/unittests/test-child-process.js`; record results.
-2. **Allocator (decided)**: the core owns its strings via libc `malloc/free`; the binding
-   hands over `strdup`-style copies of `JS_ToCString` results (freed with `JS_FreeCString`
-   on its side). `js_strv_free_rt` is replaced by a local `strv_free()` in the core (check
-   `src/utils.c` for a JS-free equivalent first).
-3. **Split struct**: drop `onexit` from `ChildProcess`; add `JSChildProcess` in the binding;
-   update constructor, `js_child_process_wrap`, get/set (`:176,394,411`) and the finalizer.
-4. **Move handler + JS result helpers** (`child_process_signal`, `_sigchld`, `_exitcode`,
-   `_signalcode`, `_notify`) into the binding as statics; make `remove` JS-free.
-5. **Move `child_process_environment`** into the binding; delete `#include "utils.h"`,
-   `property-enumeration.h`, `char-utils.h` from `src/child-process.c` where no longer needed
-   (keep `path.h` for `path_isname` on Windows).
-6. **Strip header**: remove `#include <quickjs.h>`; verify with
-   `cc -fsyntax-only -Iinclude -x c include/child-process.h` (no `-I` for quickjs).
-7. **Check no other users**: `grep -rn "child-process.h\|child_process_" ~/Sources/quickjs/qjs-*`
-   (before this plan only `quickjs-child-process.c` includes it).
-8. **Verify**: `grep -n "JS_\|JSValue\|JSContext\|js_" src/child-process.c include/child-process.h`
-   returns nothing; build static + shared module targets and wasm3/WAMR builds
-   (`child-process` is in the module list for both, `CMakeLists.txt:598-601`); full `ctest`;
-   run under ASan once to check the finalizer frees `JSChildProcess` exactly once and the
-   SIGCHLD handler is uninstalled when the last child is reaped.
-9. **Docs/tracking**: note layering in `doc/native/child-process.md`; no new public JS API, so no `api-compatibility.md` change.
-
-### Risks / things to check
-
-- `child_process_list` and `child_process_handler` are process-global statics; with the
-  handler install/uninstall moved into the binding, a second `JSContext` (e.g. worker) could
-  race the count — keep it as today (single-context assumption), document it.
-- `ChildProcess` embedded first in `JSChildProcess`: `child_process_get(pid)` returns a core
-  pointer; cast back is only valid for objects created through the binding (all of them are).
-- `child_process_spawn` still prints to `stderr` on failure (`posix_spawnp error`,
-  `CreateProcessA error`); consider returning `-1` with `errno` only, so the binding can throw
-  — separate follow-up, not part of this split.
-- Windows branch has `DynBuf db;` unused and `child_process_kill` casts `pid` to `HANDLE`;
-  both untested here, leave as is (surgical).
-
 ## Tier 14 — JSON pipeline: parsers, writers, builders, walkers and their adapters
+
+- [ ] pure-C event sink and pure `jread`/`jwrite`, adapters A1/A3, collapse duplicate paths
 
 Survey of every JSON entity (read 2026-10-10 from `include/{jread,jwrite,jbuild,walk,json,sj,stream-utils}.h`
 and `quickjs-json.c`) with its push/pull/evented shape, the API boundaries between them,
@@ -1090,6 +908,10 @@ the serializer block below the `JsonWriter` block).
 
 ### Tier 14 follow-ups (2026-10-14)
 
+- [ ] `JsonWriter` raw numbers
+- [ ] streaming `jsonpp --write`
+- [ ] `jsonpp` output lags one element
+
 - **`JsonWriter` raw-number write.** `utilities/jsonpp.js` normalizes floats and
   exponents (`1e3` becomes `1000`, `1.50` becomes `1.5`) because JS cannot hand
   `jwrite_number()` the token text; only plain integers pass through (via `BigInt`).
@@ -1105,6 +927,8 @@ the serializer block below the `JsonWriter` block).
 
 ## Tier 15 — PoC: streaming JSON transformer, pure-C call chain, no tree
 
+Superseded by Tier 17: no tasks of its own.
+
 > API now specified by Tier 17 (`JsonRewriter`, `jrewrite_*`): this tier's rules become hooks/options of it and its
 > tests become the rewriter's test suite.
 
@@ -1239,6 +1063,8 @@ writer failure, the "no JS call per token or byte" counting test) are Tier 17's 
 Nothing is implemented separately under the `jconnect_*` names.
 
 ## Tier 17 — `JsonRewriter` (`jrewrite`): the filtering dispatcher between `jread` and `jwrite`
+
+- [ ] the `JsonRewriter` steps below (none started: `include/json/` has no `jrewrite.h`)
 
 One engine-free C object that takes jread's events in, keeps track of where in the document
 it is, filters and transforms, and gives jwrite's events out. It replaces the loose pieces of
@@ -1495,422 +1321,15 @@ the rewriter copies what it keeps (the held key) and `jwrite_*` copies into the 
 
 ## Tier 14 — qjsm closed builtins: follow-ups (2026-10-14)
 
-Builtins are closed (`doc/qjsm-layout.md` 4.1). Done 2026-10-14: `disableBuiltin()`,
-`lib/loaders/trace.js`, computed-`import()` report at configure time, `vfs` loads `archive`
-lazily, `QJSM_INSTALL_BUILTIN_NATIVE`, `manifest.json`, build-info blob (`--version`,
-`--build-info`, `buildInfo`, `Module.layout/builtins/bytecode/installed/manifest/verify`).
-What is left:
-
-- `cmake --install --prefix X` relocates only `bin/` and `share/`; native and JS modules go to
-  the absolute `QUICKJS_C_MODULE_DIR`/`QUICKJS_JS_MODULE_DIR` (`qjsm-layout.md` 3.2).
-- Generated `package.json` / import maps for Node, Bun, Deno (`qjsm-layout.md` 7).
-- Configure snapshot baseline not regenerated (no stored baseline found in the tree).
-- ctest: 13 of 138 fail (arraybuffer-sink, buffer, directory, extract-c, globals, json,
-  lexer-cpp, misc, mmap, node-child-process, node-util, sql, util-node); unrelated to the
-  builtin work, each needs its own look.
-
-## Tier 15 — PoC: streaming JSON transformer, pure-C call chain, no tree
-
-> API now specified by Tier 17 (`JsonRewriter`, `jrewrite_*`): this tier's rules become hooks/options of it and its
-> tests become the rewriter's test suite.
-
-Proves Tier 14's adapter A1 (`jr_callback` → `jwrite_*`) with real filtering logic, as a
-test: bytes in → `jr_read` → **filter callback** → `jwrite_*` → `Writer` → bytes out. No
-tree is built and nothing crosses C → JS → C: the whole chain is plain function calls
-inside one `jr_read()` call.
-
-```
- chunk ──► jr_read(cb = jrewrite_event, ud = JsonRewriter*, &jr_state)
-              │ per token: (JsonEventType, jr_str_t*)
-              ▼
-          jrewrite_event ── decides: forward / drop / rewrite / hold one event
-              │ jwrite_object_start · array_start · key · string · jwrite_number · …
-              ▼
-          JsonWriter ──► Writer (DynBuf in the test) ──► expected-output comparison
-```
-
-### Scope and placement
-
-- **Placement:** `tests/c/jstream.c` first (PoC lives next to its test, no new public
-  header, nothing exported to JS). Promote to `src/jrewrite.[ch]` only if it holds up, as the
-  engine-free `jr → jwrite` pump of Tier 14 (A1/A3).
-- **Not in scope:** any JS-visible class/function (no new public API per project
-  principles), `JsonBuilder`/`JwalkIterator` (both engine-bound), schema validation.
-
-### The filter (`JsonRewriter`)
-
-State, all plain C:
-
-```c
-typedef struct {
-  JsonWriter* wr;               /* the sink; NULL-safe checks not needed */
-  Vector frames;                /* of Frame { is_object, index; } = the path, no values stored */
-  int skip;                     /* >0: inside a dropped subtree; counts nested starts */
-  char* held; size_t held_len;  /* one buffered key, copied (jr_str_t is borrowed) */
-  unsigned error : 1, blocked : 1;
-  const JsonRewriterRule* rules; size_t nrules;   /* what to do, see below */
-} JsonRewriter;
-```
-
-Rules, chosen so each one needs a different streaming technique (that is the point of the
-PoC); each is a test fixture, not a feature of a library:
-
-| Rule | Example | Technique it exercises |
-| --- | --- | --- |
-| passthrough / reformat | `{"a":[1,2]}` → pretty (`indent=2`) or minified | forward every event; `jwrite` owns commas/indent |
-| drop key by name (any depth) | drop `secret` | `key` event: do not forward, set `skip` for the *next value*; a container value raises `skip` until its matching end |
-| depth limit | max depth 2, deeper containers become `null` (or are dropped) | `frames` size on each `*_start`; emit one `jwrite_null` and skip the rest |
-| pick path | keep only `$.a.b[2]` (stream out just that value) | path match on `frames`+held key; nothing is written outside the match; stops early (caller ignores later events) |
-| redact by key | `"password": "x"` → `"password": "***"` | hold the key, decide on the value event, then forward key + replacement |
-| number fidelity | `12345678901234567890`, `1e400`, `-0`, `0.10` pass through unchanged | `jwrite_number` with the token text — impossible via a JS number tree |
-
-### Event handling (`jrewrite_event`)
-
-| `JsonEventType` | Normal | While `skip > 0` | Error |
-| --- | --- | --- | --- |
-| `object_start` / `array_start` | `jwrite_*_start`, push frame | `skip++` | |
-| `object_end` / `array_end` | `jwrite_*_end`, pop frame | `skip--`; at 0 the dropped value is complete | |
-| `key` | apply drop/redact/pick rule; else hold or `jwrite_key` | ignored | |
-| `string` | `jwrite_string` (jr decodes escapes, jwrite re-escapes) | ignored | |
-| `number` | `jwrite_number(text)` | ignored | |
-| `true` / `false` / `null` | `jwrite_true` / `jwrite_false` / `jwrite_null` | ignored | |
-| `error` | set `error`, drop all later events (jr resyncs, but the writer's frame state would not match) | same | |
-
-- `borrowed:` `jr_str_t.cstr` is valid only until the callback returns (accumulator
-  buffer); anything kept across events (the held key) is copied.
-- Each `jwrite_*` return is checked: `< 0` → `error`; `jr_callback` returns `void`, so
-  failures are sticky flags the caller reads after `jr_read()` returns.
-- Output strings are re-escaped by `jwrite`, so `"é"` and `"\/"` come out as `é`
-  and `/`; expected files are canonical, not byte-identical to the input (numbers are).
-
-### Tests (the PoC's acceptance criteria)
-
-1. **Chunking invariance**: feed each input in 1-byte, 2-byte, 7-byte, and whole chunks;
-   the output must be identical (`jr_read` resumes mid-token, mid-escape, mid-keyword).
-2. **Every rule above** against small fixtures (inputs and expected outputs inline in
-   the `.c`, generated once with `node -e 'JSON.stringify(...)'` and checked in).
-3. **Bounded memory**: a generated input of ≥ 50 MB (one big array of small objects,
-   produced chunk by chunk, never held whole) runs through the chain; assert peak
-   `frames` depth and that RSS stays flat (`getrusage` before/after < a few MiB). This is
-   what "no tree" is for.
-4. **Errors**: truncated input (`{"a":[1,`) → `jr_finish` error, `error` flag set, no
-   crash, no writes after the error; garbage mid-stream → same.
-5. **Idempotence**: filter(passthrough, indent 0) of its own output is unchanged.
-6. **No engine**: the test never creates a `JSRuntime`/`JSContext` and passes none
-   anywhere; a stray `JS_*` call on a missing context would crash it.
-
-### Build / wiring
-
-- `tests/c/jstream.c` is built only with `DO_TESTS` as an executable linked against the
-  `modules` static library (for now) and registered with `add_test(NAME jstream COMMAND …)`
-  next to the JS tests loop in `CMakeLists.txt` (~l.895-925); the glob there only matches
-  `test-*.js`, so the C test needs its own `add_executable`/`add_test`.
-- **Purity gate (phase 2):** link the same test from only `jread.c jwrite.c jrewrite.c` +
-  `cutils.c` + a pure `vector` + a pure `writer`, with no `libquickjs`; an undefined `JS_*`
-  symbol then fails the link. Verified blockers today (`nm -u` of the objects):
-  `jread.o` needs `vector_free/put/realloc`, `unicode_to_utf8`; `jwrite.o` needs
-  `vector_free/put`, `dbuf_init2`, `writer_free`, `writer_write`. Those live in `vector.c`
-  and `stream-utils.c`, which also hold `JS_*` code → split out a pure `vector` core and a
-  pure `writer` core (this is Tier 14 step 2, now with a test that enforces it).
-
-### Steps
-
-1. Skeleton: `tests/c/jstream.c` with a `DynBuf` `Writer`, `JsonWriter`, `jr_state_t`, a
-   pass-through `jrewrite_event`, and the chunking-invariance test (rule 1 + test 1).
-2. Add `drop key` (needs `skip`), then `depth limit`, then `redact` (needs the held key),
-   then `pick path` (needs `frames`); each with its fixtures before the next.
-3. Number fidelity + error tests; the 50 MB bounded-memory test.
-4. CMake: `add_executable`/`add_test`, run under ASan once.
-5. Phase 2: purity gate (pure `vector`/`writer` split), then decide promotion to
-   `src/jrewrite.[ch]` and the Tier 14 adapters A1/A3 built from this code.
-
-### Findings this PoC is expected to surface (decide when hit)
-
-- **`jr_callback` has no return value**: a filter that finds its answer early (pick path)
-  or a blocked `Writer` cannot tell `jr_read` to stop; sticky flags + the caller ceasing to
-  feed chunks is the workaround. A `int`-returning `jr_callback` (nonzero = stop) would be a
-  small change to `jread.h`; weigh against the other callers (`JsonPushParser`).
-- **No position in events**: errors cannot report offset/line; Tier 14 lists this as a gap
-  in the sink (comment event, byte offset).
-- **Comments** (`//`, `/* */`) are skipped by `jr` silently; a transformer cannot preserve
-  them. Fine for the PoC, relevant for a JSON5 round-tripper.
-
-## Tier 16 — thin C connectors: pull parser (`json.h`) and `JsonPushParser` → `JsonWriter`
-
-Folded into Tier 17. The pull connector is `jrewrite_pull()`, the push connector is
-`jrewrite_callback()` (a `jr_callback`), the `JsonPushParser(jsonWriter)` constructor form and the
-`writer_buffered` check are Tier 17's "JS wiring", and this tier's facts, type map and tests
-(equivalence at 1/2/7-byte chunks, number fidelity, NEED_DATA classification, resume, comments,
-writer failure, the "no JS call per token or byte" counting test) are Tier 17's tests 1, 6, 9, 11-13.
-Nothing is implemented separately under the `jconnect_*` names.
-
-## Tier 17 — `JsonRewriter` (`jrewrite`): the filtering dispatcher between `jread` and `jwrite`
-
-One engine-free C object that takes jread's events in, keeps track of where in the document
-it is, filters and transforms, and gives jwrite's events out. It replaces the loose pieces of
-Tiers 15/16 (`jconnect_feed`/`push`/`pull` and the Tier 15 PoC's filter callback) by one type whose
-default options are the plain pass-through. Name: `jrewrite` pairs with `jread`/`jwrite`/`jbuild`.
-
-```
- jr_read ─────► jrewrite_callback ─┐
- json_parse ──► jrewrite_event ────┼─► [ state · depth gate · key hold · drop · hook ] ─► JsonWriteInterface ─► JsonWriter ─► Writer
- another JsonWriteInterface ───────┘            (JsonRewriter)                       └─► another JsonRewriter (chain)
-```
-
-Possible now because `jwrite` mirrors `JsonEventType` one to one (error, null, true, false, number,
-string, array_start/end, object_start/end, key), so input and output speak the same eleven events
-and the dispatcher is a plain `switch`.
-
-### API (`include/jrewrite.h`, `src/jrewrite.c`; pure C, libc allocation)
-
-```c
-typedef struct JsonRewriter JsonRewriter;
-
-typedef enum { JREWRITE_PASS = 0, JREWRITE_DROP, JREWRITE_STOP } JsonRewriteAction;
-typedef enum { JREWRITE_DEEP_EMPTY, JREWRITE_DEEP_NULL, JREWRITE_DEEP_DROP } JsonRewriteDeep;
-
-/* what a hook sees: one *member* (key + value, or a bare array element / root value). */
-typedef struct {
-  JsonEventType type;               /* null true false number string array_start object_start; never key/end/error */
-  const char* str; size_t len;  /* scalar text (decoded UTF-8 for strings, raw text for numbers) */
-  const char* key; size_t key_len;  /* NULL outside objects; the held key */
-  unsigned depth;               /* open containers around this event; root value = 0 */
-  uint32_t index;               /* position in the parent in the *input*, 0-based */
-} JsonRewriteEvent;
-
-typedef JsonRewriteAction JsonRewriteFn(JsonRewriter*, JsonRewriteEvent*, void* ud);
-
-typedef struct {
-  unsigned min_depth;                 /* 0 = none; see "depth" below */
-  unsigned max_depth;                 /* UINT_MAX = none */
-  JsonRewriteDeep deep;                /* what a container at max_depth turns into */
-  const char* const* drop_keys; size_t ndrop_keys;  /* exact name, any depth */
-  JsonRewriteFn* filter; void* filter_ud;            /* optional, runs last */
-  unsigned track_path : 1;            /* keep ancestor keys so jrewrite_path() works */
-} JsonRewriteOptions;
-
-void jrewrite_init(JsonRewriter*, JsonWriteInterface sink, const JsonRewriteOptions*);
-void jrewrite_free(JsonRewriter*);
-
-void jrewrite_event(JsonRewriter*, JsonEventType, const char* str, size_t len);   /* the dispatcher */
-void jrewrite_callback(JsonEventType, const jr_str_t*, void* ud);                  /* a jr_callback, ud = rewriter */
-JsonWriteInterface jrewrite_interface(JsonRewriter*);                         /* as a sink: chainable */
-
-/* pull: runs json_parse() of include/json/json.h until it stops, feeding jrewrite_event().
- * returns JREWRITE_DONE (clean end at depth 0) | JREWRITE_NEED_DATA (reader dry inside a
- * value; resumable: call again) | JREWRITE_PARSE (first parse error, message in json->error)
- * | JREWRITE_WRITE (first sink error, code in jrewrite_error()). Comments are dropped. */
-int jrewrite_pull(JsonParser*, JsonRewriter*);
-
-/* state, never throws */
-int      jrewrite_error(const JsonRewriter*);          /* 0, or -JWRITE_E_* / -JREWRITE_E_*; sticky, first failure */
-unsigned jrewrite_depth(const JsonRewriter*);          /* open containers in the input */
-size_t   jrewrite_path(const JsonRewriter*, char* buf, size_t cap);  /* "$.a[2].b"; needs track_path */
-BOOL     jrewrite_done(const JsonRewriter*);           /* a root value just completed */
-const JsonRewriteStats* jrewrite_stats(const JsonRewriter*);  /* events_in/out, dropped, root_values, max_depth_seen */
-```
-
-Errors: writer codes pass through (`-JWRITE_E_*`); the connector adds `JREWRITE_E_STRUCTURE` (a hook
-changed a container type, or the input nests wrongly), and the input's `error` event becomes
-`-JWRITE_E_SOURCE` (`jwrite_error` does the same on the writer side).
-
-### Semantics
-
-**Depth.** The depth of an event is the number of containers open around it; a root value has
-depth 0, its children 1. A container start has the depth of the container itself.
-
-| Option | Effect on `{"a":{"b":[1,2]}}` |
-| --- | --- |
-| none | `{"a":{"b":[1,2]}}` |
-| `max_depth = 1`, `JREWRITE_DEEP_EMPTY` | `{"a":{}}`: the container at depth 1 is emitted empty, its contents skipped |
-| `max_depth = 1`, `JREWRITE_DEEP_NULL` | `{"a":null}` |
-| `max_depth = 1`, `JREWRITE_DEEP_DROP` | `{}`: member `a` dropped, key included |
-| `min_depth = 1` | `{"b":[1,2]}`: events at depth < 1 (the root braces, key `a`) are hidden; the value at depth 1 becomes a root value (like jq `.[]`); several give a sequence |
-| `min_depth = 2` | `[1,2]` |
-
-- Hidden containers still push a frame (state tracking continues); their keys are dropped
-  because a key needs an enclosing object in the output.
-- Several root values need a separator: `JsonWriteOptions` gets `jsonl : 1` (each root value
-  followed by `\n`). This is a prerequisite change in `jwrite.c` (small: the root check in
-  `jwrite_after_value`) and also answers Tier 16's "concatenated documents" question.
-- `max_depth` and `min_depth` together select a band of levels.
-
-**Members, not events, are filtered.** Keys are held (copied; `jr_str_t` is borrowed) until the
-next event, so a decision can use key and value together and a dropped member removes its key
-too. The hook is called once per member with the key attached; it never sees `key`, `*_end` or
-`error` events on their own.
-
-**Hook rights.** It returns `JREWRITE_PASS`, `JREWRITE_DROP` (member and, for a container, its subtree) or
-`JREWRITE_STOP` (finish: later events are ignored, `jrewrite_done()` stays true; the caller stops feeding).
-It may change `ev->key/key_len` (rename), `ev->str/len` (new value text), and `ev->type` among
-the scalar types (`number`→`string`, anything→`null`). Changing to or from a container type is
-`JREWRITE_E_STRUCTURE`. Storage for new text comes from `jrewrite_scratch(c, len)`, valid until the
-next event (the hook must not return pointers into its own stack).
-
-**Event flow** (per input event):
-
-| Input | State | Action |
-| --- | --- | --- |
-| `error` | any | store `-JWRITE_E_SOURCE`, stop forwarding |
-| any | error or stopped | ignored |
-| `key` | skipping a subtree | ignored |
-| `key` | in an object | copy into the held-key buffer |
-| scalar / start | skipping a subtree | ignored; a start raises the skip count |
-| scalar / start | normal | depth gate → `drop_keys` on the held key → hook → forward with key |
-| end | skipping | lower the skip count |
-| end | normal | pop the frame; forward the end if the container was emitted; if the stack is empty, a root value is complete (`jrewrite_done`, `root_values++`) |
-
-**State tracked**: frame stack (`is_object`, input index,
-`emit`, key offset/len), held key, skip count, depth, `max_depth_seen`, counters
-(`events_in`, `events_out`, `dropped`, `root_values`), sticky error, `done`/`stopped`, and with
-`track_path` an append-only buffer of ancestor keys (frames store offsets, popping truncates:
-no per-frame allocation) from which `jrewrite_path()` renders `$.a[2].b`.
-
-### Uses (each a test, none a library feature)
-
-| Use | Configuration |
-| --- | --- |
-| reformat / minify / JSON5-ify | defaults; writer options choose the format |
-| strip secrets | `drop_keys = {"password","token"}` |
-| outline of a big document | `max_depth = 2`, `JREWRITE_DEEP_NULL` |
-| stream the items of a huge array | `min_depth = 1` + `jsonl` |
-| pick `$.a.b[2]` | hook compares `jrewrite_path()`, returns `JREWRITE_STOP` after the match |
-| redact | hook returns `JREWRITE_PASS` with `ev->str` replaced |
-| rename keys (`snake_case`→`camelCase`) | hook rewrites `ev->key` via `jrewrite_scratch` |
-| count / validate only | sink = a no-op interface; read `jrewrite_stats()` |
-| two stages | `jrewrite_interface(second)` as the sink of the first |
-
-### Tests (`tests/c/jrewrite.c`, the Tier 15 harness)
-
-1. Defaults equal the plain `jr` → `jwrite` chain for the whole corpus, at chunk sizes 1, 2, 7 and whole.
-2. The depth table above, each row, with arrays and nested mixes; `min`+`max` band.
-3. `drop_keys`: at root, nested, in an array of objects, last member of an object (comma state),
-   only member (`{}` remains), key whose value is a container.
-4. Hook: rename, redact, change type, `JREWRITE_DROP` on a container, `JREWRITE_STOP`, illegal container
-   type change → `JREWRITE_E_STRUCTURE`.
-5. State: `jrewrite_path` at every event of a sample, `root_values`/`jrewrite_done` over `1 2 [3]`,
-   stats counts.
-6. Errors: `error` event, truncated input (`jr_finish`), writer failing after N bytes, nothing
-   written after the first error.
-7. Chain of two connectors equals one connector with both rules.
-8. Bounded memory: ≥ 50 MB generated input, flat RSS, `max_depth_seen` as expected.
-9. Pull: `jrewrite_pull` over a `Reader` equals the push result; `[1,2` → `NEED_DATA`, `[1,2]`, ``
-   and whitespace → `DONE`, `[1,x]` → `PARSE` with nothing written after; resume after the reader
-   runs dry (append, call again); comments skipped with `json->comments` set; a number text
-   such as `12345678901234567890`, `1e400`, `-0`, `0.10` passes unchanged.
-10. Purity gate (after Tier 14 step 2): linked without `libquickjs`.
-
-JS (`tests/unittests/test-json.js`):
-11. `new JsonPushParser(new JsonWriter(sink, {indent: 2}))` fed a corpus in chunks equals
-    `JSON.stringify(v, null, 2)`.
-12. **No crossing (the point of the tier):** `sink` counts its calls; for ≥ 100k values the count
-    stays orders of magnitude below the token or byte count (bounded by the buffer size). A
-    `JsonPushParser` with a callbacks object is the contrast case (calls scale with tokens).
-13. Lifetime: drop the only JS reference to the `JsonWriter`, keep writing through the parser,
-    `gc()`: no crash, output intact.
-
-### Facts the pull and push sides rest on (read from the code)
-
-| Fact | Where | Consequence |
-| --- | --- | --- |
-| `json_parse()` returns one `JsonEventType` per call; string/key/number/comment text is in `json->token` | `json.h`, `json.c` | the pull side maps the type and passes `(json->token.buf, .size)` to `jrewrite_event()` |
-| strings and keys are **decoded** in the token, numbers are raw text | `json.c` ~l.273/315 | same data as `jr_str_t`; `jwrite_string` re-escapes, `jwrite_number` keeps numbers verbatim |
-| clean EOF and "ran out mid-value" both return `JSON_NEED_DATA` (reader `0` → `NEED_DATA`, `<0` → `JSON_ERROR`) | `json.c` l.222-226 | `jrewrite_pull` classifies it: `json->stack.len == 0 && tok_kind == JSON_TOK_NONE` is a clean end, else truncated |
-| `JSON_ERROR` sets `json->error`; the parser resyncs by itself on the next call | `json.c` | the pump stops at the first error; continuing would feed events the writer's frame stack cannot match |
-| `JSON_EVENT_COMMENT` only appears with `json->comments` set | `json.h` | `jwrite` has no comment event: dropped |
-| `jr_callback` returns `void`; `jr_read()` cannot be stopped from a callback | `jread.h` | the rewriter keeps a sticky error and a `stopped` flag; the caller stops feeding |
-| `jwrite_put()` writes **one byte at a time** through the `Writer` | `jwrite.c` | a JS-backed `Writer` (`writer_from_jsfunction`/`jsstream`) would run one JS call per output byte: wrap it with `writer_buffered()` |
-| `js_jsonwriter_constructor` calls `writer_from_js()` and does not wrap the result | `quickjs-json.c` ~l.1696 | verify whether `writer_from_js` buffers; if not, add `writer_buffered` there |
-| `json_init()` needs a `JSContext` (`dbuf_init_ctx`, `location_new(ctx)`); `json_getc()` calls `location_nextchar(json->loc, c)` unguarded | `json.c` l.109-141, l.205 | `jrewrite_pull` takes an initialised parser and uses no ctx, but building a parser still needs one until a ctx-free init exists (step 8) |
-
-Type map (the only table, in `jrewrite_event`; the pull side translates first):
-
-| `JsonEventType` | `JsonEventType` (pull) | `jwrite` call |
-| --- | --- | --- |
-| `object_start` / `object_end` | `OBJECT` / `OBJECT_END` | `object_start` / `object_end` |
-| `array_start` / `array_end` | `ARRAY` / `ARRAY_END` | `array_start` / `array_end` |
-| `key` | `KEY` | `key(text, len)` |
-| `string` | `STRING` | `string(text, len)` |
-| `number` | `NUMBER` | `number(text, len)` |
-| `true` / `false` / `null` | `TRUE` / `FALSE` / `NULL` | `true_` / `false_` / `null` |
-| `error` | `JSON_ERROR` | `error(msg, len)`, returns `-JWRITE_E_SOURCE`, writes nothing |
-| none | `COMMENT` | none: skipped |
-| none | `NEED_DATA` | ends the pump |
-
-`borrowed:` text pointers are valid only until the next `json_parse()` / the callback returns;
-the rewriter copies what it keeps (the held key) and `jwrite_*` copies into the `Writer`.
-
-### JS wiring (no new public API at first)
-
-- **Push:** `new JsonPushParser(jsonWriter)`: the constructor takes a function or a callbacks
-  object; add "an object of class `JsonWriter`" as a third form (detect with
-  `JS_GetOpaque(arg, js_jsonwriter_class_id)`). The parser owns a `JsonRewriter` whose sink is
-  `jwrite_interface(writer)`; `refcount:` it keeps a `JS_DupValue` of the writer object,
-  released in the finalizer, so the writer cannot be collected under it. `write(chunk)` runs
-  `jr_read(jrewrite_callback, …)` entirely in C; `close()` = `jr_finish` plus a check of
-  `jrewrite_error()`, throwing `SyntaxError` for parse errors and the `jwrite` message for
-  writer errors. The only JS involvement is the user's `Writer` endpoint.
-- **Pull:** C only. `JsonParser` (JS class) is token-at-a-time; pulling a whole stream into a
-  writer has no standard JS shape and no user, so no JS entry point.
-- **Options from JS**, if a use case shows up: declarative only, `new JsonPushParser(writer,
-  { minDepth, maxDepth, dropKeys })`. A JS `filter` function would put a JS call back into
-  every member (C → JS → C) and is deliberately left out.
-- The Deno-style streams in `lib/jsonStreams.js` (Tier 14 A9) are where a standard JS surface
-  could later sit on top of this.
-
-### Steps
-
-1. `JsonWriteOptions.jsonl` in `jwrite.c` + a test (also settles "concatenated documents").
-2. `jrewrite.[ch]`: struct, `jrewrite_init/free`, `jrewrite_event` pass-through,
-   `jrewrite_callback`, `jrewrite_interface`; tests 1 and 6.
-3. Frames, depth, `max_depth` with the three policies; test 2.
-4. Held key, `drop_keys`, skip counting; test 3.
-5. Hook (`JsonRewriteEvent`, actions, scratch); test 4.
-6. `track_path`, stats, `done`; test 5.
-7. `jrewrite_pull` with the NEED_DATA classification; test 9.
-8. Wire `JsonPushParser(jsonWriter)`; tests 11 and 13; check/add `writer_buffered` in the
-   `JsonWriter` constructor; test 12.
-9. Chain + memory tests (7, 8); register `jrewrite.c` in the `modules` library and CTest
-   (`add_executable`/`add_test` next to the JS test loop, `CMakeLists.txt` ~l.895-925; the glob
-   only matches `test-*.js`); ASan once.
-10. Phase 2, engine-free: `json_init` without `JSContext` (libc allocator, optional `Location`:
-    guard `location_nextchar` and the `json->loc` uses); Tier 14 step 2 (pure `vector`/`writer`
-    split); link the C tests without `libquickjs` as the purity gate (test 10).
-11. Rebuild the Tier 15 PoC rules on `JsonRewriter`; mark Tier 14 A1/A2/A3 and Tiers 15/16 done.
-12. Docs: `doc/native/json.md` (rewriter section, `JsonPushParser(writer)` form, comments
-    dropped, `jsonl`).
-
-### Open questions
-
-- **`min_depth` meaning:** the "sequence of children" reading above (jq `.[]`) vs. keeping the
-  children's own keys. The first needs `jsonl`; the second is impossible with a JSON writer
-  (keys at root). Chosen: sequence.
-- **Hook sees only members:** a rule that needs the container's end (e.g. "drop empty objects")
-  cannot be written; it would need a lookahead of one event. Add only when a use case appears.
-- **Early stop:** `JREWRITE_STOP` and `jrewrite_done` only mark the state; `jr_read` cannot be interrupted
-  from a callback, so the caller must stop feeding. An `int`-returning `jr_callback` would fix
-  that at the source (Tier 15 finding).
-- **Duplicate keys, NaN-like number text:** passed through unchanged; `jwrite_number` already
-  rejects text that cannot be a number.
-- **Blocked writer:** `jwrite` mutates its frame stack before writing, so an event refused by a
-  blocked `Writer` (return 0) cannot be replayed. Until `jwrite` is retry-safe the rewriter
-  requires a non-blocking `Writer` (buffer / dynbuf / buffered fd) and reports a blocked write as
-  a sink error. Check whether `jwrite_*` can return 0 at all.
-- **Position in errors:** the pull side has `json->loc`/`json->pos`, the push side has nothing
-  until the event sink gains a byte offset (Tier 14).
-
-## Tier 14 — qjsm closed builtins: follow-ups (2026-10-14)
-
-Builtins are closed (`doc/qjsm-layout.md` 4.1); what is left:
-
-- Run the full `ctest` suite and regenerate the configure snapshot baseline (disk was full).
-- JS API to disable a builtin at run time (today: `--disable-builtin`, `QJSM_DISABLE_BUILTINS`).
-- A ready-made JS tracing hook for `registerHooks()` (the C `DEBUG=modules` trace stays).
-- `qjsm_scan_imports` only sees literal specifiers; a computed `import(x)` inside a builtin
-  is not followed (build-time) and not restricted (run time).
-- `QJSM_INSTALL_BUILTIN_NATIVE` / manifest / build-info blob: see `doc/qjsm-layout.md` 3-6.
-- Default build now links libarchive (`vfs` -> `archive`); `vfs` depends on it softly
-  (`ArchiveProvider` loads it on first use).
+- [ ] run the full `ctest` suite and regenerate the configure snapshot baseline
+- [ ] `cmake --install --prefix X` relocates only `bin/` and `share/`
+- [ ] generated `package.json` / import maps for Node, Bun, Deno
+- [ ] JS API to disable a builtin at run time
+- [ ] a ready-made JS tracing hook for `registerHooks()`
+- [ ] a computed `import(x)` inside a builtin is neither followed nor restricted
+
+Builtins are closed (`doc/qjsm-layout.md` 4.1; manifest and build-info blob: 3-6). The default build links libarchive
+(`vfs` -> `archive`, loaded on first use).
 
 ## Tier 15 — Bun compatibility layer: `Bun.*` in `lib/bun.js` (planned 2026-10-14)
 
@@ -1987,6 +1406,8 @@ onExit }` → `Subprocess` (`pid`, `exited`, `exitCode`, `signalCode`, `kill()`,
 | `Bun.S3Client`, `Bun.s3`, `Bun.redis`, `Bun.RedisClient`, `Bun.secrets`, `Bun.Cookie/CookieMap`, `Bun.CSRF`, `Bun.cron`, `Bun.WebView`, `Bun.Terminal`, `Bun.FileSystemRouter`, `Bun.embeddedFiles`, `Bun.openInEditor`, `Bun.generateHeapSnapshot`, `Bun.shrink`, `Bun.unsafe` | no user, no standard target; decide only when a script asks |
 
 ## Event model: `json` and `xml` alike (plan 2026-10-17)
+
+- [ ] rest of the parity list (see "Open: json and xml" below)
 
 Rule: every JSON concept has an XML twin with the same shape, and the code of one is written so the other can be read off it.
 `include/json/jevent.h` mirrors `include/xml/xevent.h`; `JsonWriteInterface` becomes **`JsonEventSink`**, `XmlEventSink` is its twin.
@@ -2086,6 +1507,13 @@ independent steps; J2, J3, J7 and X6 to X8 wait for P8 / P9; EV5, EV8, B1, B3, X
 
 ## Open: json and xml (state 2026-10-18)
 
+- [ ] P13 rest
+- [ ] P15 `WalkInterface` and the capture layer
+- [ ] B5 DOCTYPE internal subset
+- [ ] B9 deep/shared/cycle `walk.c` test
+- [ ] P9 rest, J3/X8 rewriters, J7/X6 error locations
+- [ ] P10 regenerate `api-surface/`
+
 C side (the order is free, none blocks the others):
 
 - P13 rest: `json_parse` / `json_end` / `json_getc` / `json_ungetc` and `xml_parse` / `event_name` / `event_value` / `event_has_value` are still public
@@ -2136,6 +1564,11 @@ tee owner and the `read` / `write` cores moved into `src/`.
 Unrelated ctest failures (2026-10-18): `test-directory`, `test-extract-c`, `test-globals`, `test-lexer-cpp`, `test-misc`, `test-mmap`, and `test-sql` when no database is up.
 
 ## Tier 18 — `json` module: lift to standard shapes (spec 2026-10-17)
+
+- [ ] `JSON5.parse`/`JSONC.parse` on the strict reader
+- [ ] `JSON5.stringify`
+- [ ] `JsonPushParser` `onValue`/`paths`/`end()`
+- [ ] deprecate and remove `read()`/`write()`, migrate the `plot-cv` callers
 
 Survey (probed node 22 / bun 1.4 / deno 2.9, plus npm `json5`, `jsonc-parser`, `stream-json`,
 `@streamparser/json`, `jsonparse`, `lossless-json`, jsr `@std/json`). Engine built-ins
@@ -2284,6 +1717,9 @@ step 2 and 3.
 
 ## Tier 19 — `Bun.*` compatibility gaps in `lib/bun.js` (assessed 2026-10-17)
 
+- [ ] Part 1 rest (batch c)
+- [ ] Part 2: missing functionality (digest done; zlib/zstd and on)
+
 Reference: `bun 1.4.2` exposes 115 top-level names on `Bun`; `lib/bun.js` has 6 (`plugin`, `file`,
 `write`, `stdin`, `stdout`, `stderr`). This tier lists the other 109 in two parts: what can be
 written now from code that already exists (part 1), and what needs functionality that does not
@@ -2367,6 +1803,10 @@ to the file, `FileSink.start()`, `BunFile.watch`, `Bun.write` of a sliced BunFil
    then zlib/zstd, `hash`, `dns`, `TOML`.
 
 ## Tier 20 — `quickjs-xml.c` onto engine-free C pieces, mirroring the `quickjs-json.c` refactor (planned 2026-10-17)
+
+- [ ] save the `read()` differential harness, record the ctest failure set
+- [ ] phase M layout check, phases 2 `xbuilder`, 5 serializer, 6 tokenizers, 7 plumbing
+- [ ] phases 8 `xrewrite`, 9 `XML.parse`/`stringify`, 10 clean-up
 
 Goal: `quickjs-xml.c` becomes what `quickjs-json.c` became, a binding layer (classes, argument parsing,
 getters, finalizers) over pure C pieces in `src/` that know nothing of JS values or each other. Today
@@ -2816,6 +2256,8 @@ Order of work: see Status above (3c, 3d, 4d, 5, then 2 and 1, then 6 to 10). Pha
 
 ## Tier 21 — `vfs` follow-ups (lib/vfs.js is now the `node:vfs` provider model, 2026-10-17)
 
+- [ ] `vfs.mount()`/`unmount()`; streams, `watch`, `opendir`, `openAsBlob`; `ELOOP` name
+
 - `vfs.mount()`/`unmount()`/`mountPoint`: redirect `fs` and the module loader for paths
   under a mount point (Node's `node:vfs` does both). Needs a `registerHooks` resolve/load
   hook for imports and a patched `fs` dispatch; not started.
@@ -2834,80 +2276,10 @@ never both; a step that changes a result quoted in `doc/api-compare-path.md` or 
 updates that table; after each phase re-run `./dump-node-path.sh` and read `/tmp/node-path-surface/compare.txt`.
 
 Phase T — tests and tools first
-- [x] T1 `./dump-node-path.sh` (dumps node:path of node/bun/deno and `path` of qjsm to `/tmp/node-path-surface/`).
-- [x] T2 `utilities/gen-path-golden.mjs` (run with node): prints golden tables (posix; win32 later) as
-      JS source, inputs and node's outputs, for the tests below.
-- [x] T3 `tests/unittests/test-path-node.js`, first line `// @portable`: the posix valid-input golden
-      (basename dirname extname normalize isAbsolute parse join relative resolve format with the 234-case
-      inputs of api-compare-path.md, `sep`, `delimiter`, `posix === path`); passes now under qjsm, node, bun, deno.
-- [x] T4 `tests/unittests/test-path-interface.js` (qjsm only): `Function.length`, error name/code/message
-      (Node's text), exported name list; starts with the cases that pass today, a failing case is
-      added in the commit of its fix.
-- [x] T5 (done 2026-10-17, table in doc/api-implement-path.md 3.3.1) audit (was Tier 22 task 1): grep `lib/`, `examples/`, `utilities/`, sibling `qjs-*`, `~/Sources/plot-cv`
-      for `at components skipSeparator right isSeparator isin equal canonical search getsep skip toArray
-      length slice`; write keep/remove per method into section 3.3 of doc/api-implement-path.md.
-- [x] T6 (done by hand, not kept as a test: coreutils `realpath` on a symlink tree matched; the old fnmatch looped forever on `[[:class:]]`, the shish one is in `test-path.js`) differential tests before the rename: old `path_fnmatch5` against shish's `path_fnmatch` (patterns,
-      `FNM_PATHNAME` `NOESCAPE` `PERIOD`); old `path_realpath3` against `path_resolve(p, n, db, 0, 0, 0)`
-      (existing, missing, relative, symlinked).
 
 Phase R — C renames (behaviour-neutral), in this order
-- [x] R1 rename the 1-argument macros `path_isabs`, `path_isname`, `path_isrelative` to `path_isabs_s`,
-      `path_isname_s`, `path_isrel_s` at all 13 call sites (`src/qjsm.c:1592,1602,1783,1785,1825,1917,1962,2141,2274`,
-      `src/child-process.c:266`, `quickjs-path.c` ×3); nothing else.
-- [x] R2 `src/path-lib.c`: add `path_isabs(p, n)`, `path_isrel(p, n)`, `path_isname(p, n)` from `shish/lib/path/`;
-      define the `_s` macros through them; replace `path_isabsolute2` (`quickjs-path.c` ×2) and delete
-      `path_isabsolute1/2`.
-- [x] R3 `src/path-lib.c`: port `path_next`, `path_parentlen` (no client yet; used in R10).
-- [x] R4 `path_fnmatch`: port shish's into `src/path-lib.c` after T6 passes; the one client
-      (`quickjs-path.c` fnmatch) switches; delete `path_fnmatch5` from `src/path.c`/`include/path.h`
-      (done; the old one looped forever on `[[:class:]]`).
-- [x] R5 new `src/path-sys.c` (banner: non-lexical, `DynBuf` where shish has `stralloc`): move `path_exists(p, n)`,
-      `path_isfile(p, n)`, `path_issymlink(p, n)` and the `_s` macros there; switch `src/qjsm.c:343,975,1393,1785`,
-      `quickjs-path.c` (exists ×2, issymlink), the `path_search` callback; delete `path_exists1/2`, `path_isfile1`,
-      `path_issymlink1`.
-- [x] R6 `path_getcwd(DynBuf*)` in `src/path-sys.c`; clients `quickjs-path.c` ×2, `src/qjsm.c:1003`; delete
-      `path_getcwd0/1`.
-- [x] R7 `path_readlink(p, DynBuf*)`; client `quickjs-misc.c:970`; delete `path_readlink2`.
-- [x] R8 `path_gethome(int uid)` in `src/path-sys.c` (reads `/etc/passwd`), `path_homeof(user, n)` in
-      `src/path-sys.c`; `src/compat/glob.c` takes `~` from `getenv("HOME")` else `path_gethome(getuid())`,
-      `~user` from `path_homeof`; `quickjs-path.c:312`; delete `path_gethome()`/`1`/`2` of `src/path.c`.
-- [x] R9 `path_resolve(p, n, DynBuf*, symbolic, cwd, cwdn)` in `src/path-sys.c`; JS `realpath` keeps its
-      existence check; delete `path_resolve3`, `path_realpath3`.
-- [x] R10 JS-only helpers become `static` in `quickjs-path.c` (or go with their JS method, test and doc row,
-      per T5), one commit per family: (a) `length components at slice toArray`, (b) `skip skipSeparator right
-      isSeparator getsep`, (c) `isin equal` (`path_isin4`, `path_diff4`/`path_equal4`); `path_dup2/3` go with them.
-- [x] R11 `path_compare2`, `path_skipdotslash1/2` become `static` in `src/qjsm.c` (`:531`, `:1775`; try `path_canon`
-      for the second).
-- [x] R12 delete `src/path.c` and the digit-suffixed declarations and 14 `static inline` helpers of
-      `include/path.h`; check the CMake source list; verify `rg 'path_[a-z_]*[0-9]\('` over `src/ include/ quickjs-*.c`
-      is empty and `utilities/api-surface.sh` on `path` differs only by methods removed in R10; update `doc/native/path.md`.
 
 Phase C — posix interface of `path` made Node-correct (changes behaviour; needs R1-R2, T3, T4)
-- [x] C1 `quickjs-path.c`: helper `js_path_check_string(ctx, v, name)` throwing `TypeError` with `code`
-      `ERR_INVALID_ARG_TYPE` and Node's message (`The "path" argument must be of type string. Received type
-      number (5)` / `Received null` / `Received an instance of Object`); applied to `isAbsolute` only.
-- [x] C2 the same for `dirname`, `extname`, `basename` (`path`, and `suffix` when given).
-- [x] C3 the same for `parse` and `join` (every argument, name `path`).
-- [x] C4 compare `normalize relative resolve format` error code/message with Node's (`from`/`to`,
-      `paths[0]`, `pathObject` of type object); fix the differences. Left: `relative(x)` with one argument is
-      qjsm's own form (x against the cwd; `utilities/resolve-imports.js` uses it), Node throws for the missing
-      `to`; `format({ base: 5 })` returns `"5"`, Node returns the number 5.
-- [x] C5 `Function.length` as Node: `basename` 2, `join` 0, `relative` 2, `resolve` 0, the rest 1.
-- [x] C6 `toNamespacedPath` (identity after validation) and `_makeLong` as the same function object.
-- [x] C7 subpath table in `src/qjsm.c` (next to `fs/promises`): `path/posix` to `path`; test
-      `import('path/posix')` and `import('node:path/posix')`; add the rows to the comment table of `lib/loaders/node.js`.
-- [x] C8 `BUGS`: strike `path-functions-coerce-non-string-arguments` and the posix part of `path-missing-node-names`
-      (leave `win32` and `matchesGlob` in the entry until W11/G2). Verify with `rg -n 'path-functions-coerce' BUGS`.
-- [x] C9 (done 2026-10-22: follows) DECISION (user): `path.exists` follows symlinks (`stat`) like `fs.existsSync`, or keeps `lstat`?
-      If it follows: change `quickjs-path.c` only (`PATH_EXISTS` calls `stat`); `path_exists` (lstat) stays for the
-      C callers (module search); add a dangling-symlink case to `test-path.js`; strike
-      `path-exists-true-for-dangling-symlink` in `BUGS`; fix the `exists` row in `doc/api-compare-path.md`
-      section 2 and `doc/native/path.md`. If it keeps lstat: document it as a deliberate difference in both docs
-      and strike the `BUGS` entry as "won't fix".
-- [x] C10 (done 2026-10-22: strict) DECISION (user): `relative(x)` with one argument (qjsm's own form, x against the cwd). Node throws for
-      the missing `to`. If strict: change the four calls in `utilities/resolve-imports.js` (lines ~1971, 2079, 2360,
-      2380) to `path.relative(process.cwd(), x)`, drop the `argc == 1` branch in `PATH_RELATIVE`, add the Node
-      error case to `test-path-interface.js`. If kept: list it in `doc/api-compare-path.md` section 2 as an extra.
 
 Phase W — `path.win32` (needs T2, C7; all steps are JS, no C until W10)
 Status 2026-11-26: W2-W10 and G1-G2 landed in one go, differently from the steps below: `lib/path/win32.js` (builtin
@@ -2956,18 +2328,6 @@ Phase G — `matchesGlob` (independent, last)
 Phase X — the qjsm-only extras (needs T5; removals are breaking and need the user's go per method)
 The 38 names no runtime has (api-compare-path.md section 2). Rule of CLAUDE.md "Choosing the Next Task": no user
 in `examples/ utilities/ lib/ ~/Sources/plot-cv` and no sibling `qjs-*` plus no standard target means remove.
-- [x] X1 (table written 2026-10-17, doc/api-implement-path.md 3.3.1; approved 2026-10-22) apply the T5 table: list per method keep / remove with the usage found (file:line) in section 3.3 of
-      `doc/api-implement-path.md`; show it to the user, nothing is deleted before the answer.
-- [x] X2 (done 2026-10-22 for the 25 names of the 3.3.1 "remove" rows, callers in utilities/, lib/process.js and plot-cv ported) per approved family, one commit each: delete the JS method(s) and their `static js_path_*` helper in
-      `quickjs-path.c`, the cases in `test-path.js`, the rows in `doc/native/path.md` and
-      `doc/api-compare-path.md`; families: (a) component helpers `at components length slice toArray`, (b) offsets
-      `baselen basepos dirlen extlen extpos`, (c) scanning `skip skipSeparator right isSeparator getsep`,
-      (d) comparison `isin equal`, (e) `absolute canonical isRelative` (covered by `resolve` / `normalize` /
-      `!isAbsolute`), (f) filesystem extras that have a standard home `readlink realpath getcwd gethome exists`
-      (`fs.readlinkSync`, `fs.realpathSync`, `process.cwd`, `os.homedir`, `fs.existsSync`), (g) the `is*` type
-      tests (`fs.Stats`). Check the Tier 22 usage grep again right before each deletion.
-- [x] X3 (done 2026-10-22: 25 members removed from `path`, `api-surface/` path rows dropped) after each removal: `utilities/api-surface.sh` collect on the build before and after, `diff` is the changelog
-      entry (members removed means a major bump).
 
 Phase F — closing Tier 22
 - [ ] F1 `rg 'path_[a-z_]*[0-9]\(' src include quickjs-*.c` is empty, `ls src/path*.c` is `path-lib.c path-sys.c`
@@ -2989,6 +2349,8 @@ Runtime notes (no code unless stated)
   `SEPARATOR`, `toFileUrl`, `globToRegExp`), in the style of `lib/jsonStreams.js`.
 
 ## Tier 23 — parse errors and locations for `json` and `xml` (planned 2026-10-17)
+
+- [ ] steps after E0 in the gate table below
 
 Requirement: every JSON/XML parser has proper exception handling and location tracking; a parse failure is a `SyntaxError` with an own,
 non-enumerable `loc` (a `Location`), plus `length` and a stable `code`. Findings (how Browser, Bun, Node, Deno and the packages report parse errors,
@@ -3025,8 +2387,9 @@ Defects found on the way (in `BUGS` or fixed by step E0): `read()` throws `Inter
 Open decisions: the column unit (E5); whether lenient XML repairs use the HTML spec's code names or their own (recommended: spec names where one
 exists); whether `loc` also gets an `end` `Location` (recommended no: `length` suffices, `jsonc-parser` shape).
 
-
 ## Tier 24 — `lib/loaders/` for Bun / Node / Deno compatibility (listed 2026-10-18)
+
+- [ ] the loaders listed below
 
 Existing: `commonjs`, `file`, `node` (`node:` prefix), `package-aliases` (`_moduleAliases`, a qjs-modules-ism), `trace`, `typescript`, `wasm`.
 Each new loader is a `registerHooks()` resolve/load pair like `file.js`, runs on qjsm only, and needs a test plus `doc/js/` page.
@@ -3046,6 +2409,8 @@ Not a compatibility item, kept for later: `loaders/mock` (`mock.module(specifier
 Out of scope here: `http(s):` imports need fetch, which lives in `../qjs-lws`.
 
 ## Tier 25 — CommonMark parser: `lib/lexer/markdown.js` + `lib/parser/markdown.js`, `Bun.markdown` (planned 2026-10-20)
+
+- [ ] pick the parser route (port commonmark.js, bundle, or native engine) and add `Bun.markdown`
 
 Target: `Bun.markdown.html(src)` and `Bun.markdown.render(src, callbacks)` (Bun 1.4.2, probed); Node and Deno have none.
 Pure CommonMark 0.31.2 first; the GFM extensions Bun enables (tables, `~~strike~~`, task lists, extended autolinks) are
@@ -3154,6 +2519,13 @@ is not needed. The `lib/lexer/markdown.js` / `lib/parser/markdown.js` split stay
 (lexer/parser toolkit), not for speed or conformance.
 
 ## Tier 26 — `lib/module-lexer.js`: one scanner for ES module and CommonJS imports/exports (plan 2026-10-20)
+
+- [ ] step 3 fixtures and generator
+- [ ] step 4 adapters (`merve`, `cjs-module-lexer`, `es-module-lexer`, `Bun.Transpiler`)
+- [ ] step 5 rest: port `list-exports.js`
+- [ ] step 6 `cjs-to-esm`
+- [ ] step 7 rest of resolution
+- [ ] step 8 tool cleanup
 
 `utilities/resolve-imports.js` (2437 lines) is a bundler, an import lister/checker and an import merger in one file,
 with its own import/export parser inlined. That parser is the reusable part. Factor it out into `lib/` as **one core
@@ -3463,6 +2835,9 @@ move to magic-string (Tier 27).
 
 ## Tier 27 — replace `FileMap` with magic-string (plan 2026-10-20)
 
+- [ ] step 2: port the `resolve-imports.js` bundler to `lib/magic-string.js` (step 1, vendoring, is done)
+- [ ] step 3 `--sourcemap`, only if asked
+
 `FileMap` (`utilities/resolve-imports.js:1090-1500`, plus `NumericRange`, `Range`, `InRange`, `BufferFile`, `FdWriter`/`FileWriter`/`FileReplacer`/`StringWriter`/`ArrayWriter`/`DummyWriter`,
 `FileBannerComment`: about 700 lines) rewrites byte ranges of a file. It addresses every edit in the original file's
 coordinates and splices other files' `FileMap`s in, so the tool can bundle recursively. Only `resolve-imports.js` uses
@@ -3572,150 +2947,17 @@ Trade-off:
 - A (vendor the npm dist, recommended) or B (own implementation, and which cut)?
 - With A: vendor into `lib/`, or depend on an installed `magic-string` and keep `lib/` free of third-party code?
 
-## Tier 28 — native building blocks for zero-copy text editing (plan 2026-10-20)
+## Tier 28 — native building blocks for zero-copy text editing
 
-Small native pieces that make a magic-string implementation (Tier 27 option B) and `resolve-imports.js` output
-mostly zero-copy. Three of them are standard APIs qjs-modules lacks or implements slowly, so they pay off on their
-own. **Done 2026-10-21** (28.1-28.6), except the optional `json` value-end report (28.6, last row).
+28.1-28.6 are done (2026-10-21).
 
-Timing on 1 MiB, qjsm, before -> after: latin1 decode 488 -> 13 ms, base64 encode 606 -> 2 ms, base64 parse
-1027 -> 346 ms, hex encode 931 -> 3 ms, hex parse 2661 -> 189 ms, `lastIndexOf` near the end 228 -> 0 ms (all-`a`
-input with no match 3.3 -> 9.3 ms, memrchr hits every byte), swap32 285 -> 0.7 ms, isAscii 147 -> 0.2 ms, isUtf8
-853 -> 2.5 ms.
-
-Measured on qjsm 2026-10-20, the reason the zero-copy path runs on bytes:
-- concatenation is cheap: the engine has rope strings (`JS_TAG_STRING_ROPE`), 100k pieces join in 19 ms (node 14 ms)
-- `String.prototype.slice` copies: 200 kept 4 MiB slices of one string cost 820 MB RSS (node shares them)
-- so unedited chunks stay views into the source's UTF-8 bytes, and only inserted text is encoded
-
-| # | Building block | Kind | Order |
-| --- | --- | --- | --- |
-| 28.1 | ~~`TextEncoder.encodeInto()` `read` in UTF-16 code units, plus a UTF-16 index → UTF-8 offset helper~~ done: `textcode.utf8Offsets` | WHATWG bug fix + internal helper | 1st |
-| 28.2 | ~~`buffer.isAscii()` / `buffer.isUtf8()` in C~~ done: `textcode.isAscii`/`isUtf8` | Node API, faster | 2nd |
-| 28.3 | ~~`lineStarts(input)`~~ done: `misc.lineStarts` | internal helper | 3rd |
-| 28.4 | ~~`fs.writevSync()` / `fs.writev()`~~ done, with `readvSync`/`readv`, `FileHandle.readv`/`writev` | Node API, missing | 4th |
-| 28.5 | ~~Blob as an immutable segment list: zero-copy `slice()` and Blob parts, `fs.openAsBlob()`~~ done, plus `openAsBlobSync` | WHATWG semantics + Node API | 6th, largest |
-| 28.6 | ~~lift byte loops in `lib/` into C~~ done: `misc.byteSwap`, `searchArrayBufferLast`, needle views, `textcode.encode`/`decode`, TC39 base64/hex; `json` value end left open | WHATWG/TC39 + internal helpers | 5th |
-
-### 28.1 UTF-16 ↔ UTF-8 offsets
-
-- **Bug**: `textencoder-encodeinto-read-counts-code-points` (`BUGS`). `encodeInto('aé😀', u8)` gives
-  `{ read: 3, written: 7 }`, WHATWG and node give `read: 4`. Fix in `quickjs-textcode.c` (`ENCODER_ENCODE_INTO`):
-  count a code point above U+FFFF as 2.
-- **Helper** `utf8Offsets(bytes, indices)` in `textcode` (internal, not a public standard): `indices` is a sorted
-  `Uint32Array` of UTF-16 indices into the text that `bytes` (UTF-8) encodes, converted in place to byte offsets in
-  one pass. One call maps all chunk boundaries of an edit list.
-- Verify: an `encodeInto` test against node's output for ASCII, Latin-1, BMP and astral text; `utf8Offsets` equal
-  to `new TextEncoder().encode(text.slice(0, i)).length` for every `i` of a mixed fixture.
-
-### 28.2 `buffer.isAscii()` / `buffer.isUtf8()` natively
-
-- Today `lib/node/buffer.js:928` loops in JS (`bytesOf(input).every(b => b < 128)`, a byte-by-byte UTF-8 state
-  machine).
-- Add `isAscii(view)` / `isUtf8(view)` C functions to `textcode` (word-at-a-time ASCII check, a plain UTF-8
-  validator, no new dependency). `lib/node/buffer.js` calls them, keeping its argument checks
-  (`ERR_INVALID_ARG_TYPE` for a string, as in node).
-- An ASCII source needs no offset mapping at all: a UTF-16 index is its byte offset.
-- Verify: `test-node-buffer` cases equal node's results on valid, overlong, surrogate and truncated sequences.
-  Speed: 1 MiB in well under 1 ms.
-
-### 28.3 `lineStarts(input)`
-
-- `misc.lineStarts(stringOrView)` → `Uint32Array` of the offsets where lines start, first entry 0. Offsets are UTF-16
-  indices for a string and byte offsets for a buffer. Lines end at `\n` only, as source maps and magic-string's
-  `getLocator` count them. A `memchr` loop for buffers.
-- Users: line/column lookup by binary search (source maps, `lastLine()`), `lib/module-lexer.js` error positions.
-- Verify: equal to a JS reference on fixtures with `\n`, `\r\n`, a trailing newline and none.
-
-### 28.4 `fs.writevSync()` / `fs.writev()`
-
-- Node: `writevSync(fd, buffers[, position])` returns the bytes written, `writev(fd, buffers[, position], cb)`
-  calls back `(err, bytesWritten, buffers)`. `buffers` must be ArrayBufferViews, a string throws
-  `ERR_INVALID_ARG_TYPE` (probed on node 23). Bun has both. Also `filehandle.writev()` in `fsPromises`.
-- Native: `misc.writev(fd, views[, position])` → `writev(2)`, or `pwritev(2)` with a position, in batches of
-  `IOV_MAX`; returns bytes written or a negative errno like the other `misc` syscalls.
-- `lib/fs.js`: `writevSync`/`writev` next to `writeSync` (`lib/fs.js:1218`), errors through `syscallerr`.
-- Verify: written file equal to node's for mixed `Buffer`/`Uint8Array`/`DataView` lists, with and without
-  position, and more than `IOV_MAX` views. `@portable` where the API is shared.
-
-### 28.5 Blob as an immutable segment list
-
-- Today a Blob is one contiguous buffer (`quickjs-blob.h` `union blob`): the constructor copies every part
-  (`blob_write`), `slice()` copies (`quickjs-blob.c:286`).
-- WHATWG requires an `ArrayBuffer` part to be copied at construction, since the caller may change it later. Only
-  immutable sources may be shared: other Blobs, their slices, and file-backed Blobs.
-- New layout: a Blob is a list of segments `{ store, offset, length }` over refcounted immutable stores:
-  - an `ArrayBuffer`/view part is copied once into a store, a string part encoded once
-  - a Blob part (or slice) adds its segments, no copy
-  - `slice()` builds a new segment list, no copy
-- Reading: `arrayBuffer()`/`bytes()` flatten once, `text()` decodes once, `stream()` enqueues one chunk per segment
-  without flattening.
-- `fs.openAsBlob(path[, { type }])` (Node, returns a `Promise<Blob>`): one store over an `mmap` of the file (`mmap`
-  module). `Bun.file()` can share it later.
-- Writing a Blob without flattening: an internal `Symbol.for('qjs.blob.segments')` method returns the segments as
-  views, which `fs.writevSync` (28.4) writes in one call, and `Bun.write(path, blob)` uses it.
-- Verify:
-  - existing `test-blob.js` passes
-  - new cases: a slice of a slice, Blob parts inside Blobs, a source `ArrayBuffer` changed after construction does
-    not change the Blob, `openAsBlob` of a file, `stream()` chunk boundaries
-  - memory: 200 slices of a 4 MiB Blob add no RSS, measured as in the slice test above
-
-### 28.6 Lift byte loops in `lib/` into C
-
-Survey 2026-10-20 of JS loops in `lib/` that search, copy, convert or check bytes one at a time. A native helper
-exists or a standard API covers most of them, so few new C functions are needed.
-
-| Where | Loop | Lift to | New C |
-| --- | --- | --- | --- |
-| ~~`lib/node/buffer.js:162` `decodeUtf8`, `lib/node/util.js:2019` `decodeUtf8` (its `TextDecoder`)~~ | WHATWG UTF-8 decode | **done 2026-10-20**: the native `TextDecoder`, `node:util` re-exports it | fix |
-| ~~`lib/node/buffer.js:205`~~ | decoded twice when the result had U+FFFD | **done 2026-10-20**: one `TextDecoder` call, `ignoreBOM: true` as `Buffer.toString()` keeps a BOM | – |
-| `lib/node/buffer.js:238` | utf16le decode | **done 2026-10-20**: `TextDecoder('utf-16le')`, the JS loop only when U+FFFD comes out (Node keeps lone surrogates, WHATWG replaces them) | fix |
-| `lib/node/buffer.js:245` | latin1/ascii decode | Node's latin1 is ISO-8859-1 (byte = code point), WHATWG's `latin1` label is windows-1252, so no `TextDecoder`. An internal `textcode` helper, with the encode one below | yes |
-| `lib/node/buffer.js:100`, `:113` | utf16le and latin1/ascii encode | internal `textcode.encode(str, 'utf-16le' / 'latin1')` → `ArrayBuffer` (no standard API encodes these) | yes |
-| `lib/node/buffer.js:117`, `:132`, `:207`, `:214` | hex and base64/base64url encode and parse | `Uint8Array.prototype.toHex`/`toBase64`, `Uint8Array.fromHex`/`fromBase64` (TC39, already in the engine, node 26 and bun have them too). Keep Node's leniency: cut the hex input at the first bad pair, strip non-alphabet characters before `fromBase64(s, { alphabet, lastChunkHandling: 'loose' })` | – |
-| `lib/node/buffer.js:381`, `:394` | `b[i] = value[i] & 255` from a typed array or array-like | `b.set(value)`: ToUint8 equals `& 255` for every Number, and both throw on BigInt | – |
-| `lib/node/buffer.js:757` `swap` | byte swap for `swap16`/`swap32`/`swap64` | `misc.byteSwap(view, size)`, `bswap` per word in place | yes |
-| `lib/node/buffer.js:690` `lastIndexOf` | calls `find` forward again and again, O(n) calls | a reverse mode for `misc.searchArrayBuffer` (`memrchr` for a one-byte needle) | yes |
-| `lib/node/buffer.js:515` `find` | copies a needle that is a view (`new Uint8Array(needle).buffer`) | `searchArrayBuffer` accepting a view, or offset and length for the needle | yes |
-| `lib/node/buffer.js:928` `isAscii`/`isUtf8` | per-byte checks | 28.2 | 28.2 |
-| `lib/readline.js:479` | scans back for the last `\n`/`\r` | `searchArrayBuffer` in reverse mode (above) | – |
-| `lib/node/child_process.js:177` | holds back an incomplete trailing UTF-8 sequence | **done 2026-10-20**: `TextDecoder` with `{ stream: true }`, flushed at end | – |
-| `lib/readline.js:201` `completeUtf8` | the same | `TextDecoder` with `{ stream: true }` | – |
-| `lib/textLineStream.js:31` | splits a string into lines one character at a time | `String.prototype.indexOf` or a sticky `/\r\n?\|\n/g` regex, already native | – |
-| `lib/jsonl.js:37` `valueEnd`, `lib/jsonStreams.js:71` | finds where a JSON value ends, one unit at a time | the `json` engine (`quickjs-json.c`) reporting the end offset of each value it parses. Engines stay in C, `JSONL` stays a `lib/` composition (CLAUDE.md, API design principle 4) | maybe |
-
-Left as they are: `lib/node/buffer.js:746` (backs up at most 3 bytes), `lib/jsonl.js:30` (portable fallback for
-runtimes without `TextDecoder`), `lib/wasi.js`/`lib/globals.js` (chunked syscalls, no per-byte work).
-
-Native `TextDecoder`, done 2026-10-20: WHATWG labels and names, U+FFFD per maximal invalid subpart, `fatal`,
-`ignoreBOM`, `stream`, utf-16le/be and the single-byte encodings tutf8e has tables for (plus windows-874 and
-iso-8859-8-i), errors with Node's `code`. Same output as node 26 on all 256 bytes of each encoding and on every split
-of a stream. Invalid UTF-8 in `Buffer.toString()`: 1012 → 36 ms for 5.75 MB, utf16le 1196 → 70 ms for 8.5 MB.
-Valid non-ASCII UTF-8 got slower, 22 → 36 ms for 5.75 MB: the input is validated once before `JS_NewStringLen`,
-which validates it again (ASCII runs are skipped 8 bytes at a time). Remaining difference: a label with a NUL in it is cut at the NUL in the error message.
-
-New C functions: `misc.byteSwap`, `searchArrayBuffer` reverse mode and needle views, internal `textcode.encode`, and
-maybe a value-end report in `json`. Each one replaces a loop above, so no helper ships without a user.
-
-Verify:
-- `test-node-buffer.js` and the textcode tests pass, with new cases for every row and results equal to node's on
-  the same input (invalid UTF-8 table, base64 with junk and missing padding, hex with a bad pair, `lastIndexOf`
-  with an offset)
-- `test-readline.js`, `test-jsonl.js`, the `child_process` and `textLineStream` tests pass
-- timing on 1 MiB for decode, base64, `lastIndexOf` and `swap32`, before and after, in the commit message
-
-### How the pieces combine (Tier 27 option B, `resolve-imports.js`)
-
-```js
-const bytes = new Uint8Array(readFileSync(path));            // or (await openAsBlob(path)).bytes()
-const ascii = isAscii(bytes);                                 // 28.2, offsets are byte offsets then
-const at = ascii ? i => i : offsetsOf(bytes, chunkBounds);    // 28.1 utf8Offsets for the rest
-writevSync(fd, chunks.map(c => c.edited ? encode(c.content) : bytes.subarray(at(c.start), at(c.end))));  // 28.4
-```
-
-`toString()` still returns a string, so it pays one copy; the zero-copy path is the file or Blob output.
+- [ ] optional: `json` value-end report (28.6, last row)
 
 ## Tier 29 — `node:os` gaps that need native backing (lib/node/os.js, 2026-10-21)
+
+- [ ] 29.2 `os.setPriority`/`getPriority`
+- [ ] 29.3 `os.userInfo()` via `getpwuid_r`
+- [ ] 29.4 cpu/memory/load on macOS, BSD, Windows
 
 `lib/node/os.js` implements the whole `node:os` surface; these parts throw `InternalError` (marked
 `/* XXX: TODO */` in the source) or approximate, because qjs-modules has no C function behind them. The native
@@ -3723,7 +2965,6 @@ pieces belong in `misc`, each a thin syscall wrapper; `lib/node/os.js` then drop
 
 | # | Node API | Today | Native backing needed |
 | --- | --- | --- | --- |
-| 29.1 (done 2026-11-26) | `os.networkInterfaces()` | `InternalError` | `misc.getifaddrs()`: `getifaddrs(3)`, per entry name, family, address, netmask, MAC (`AF_PACKET`), scope id; JS builds Node's `{ address, netmask, family, mac, internal, cidr, scopeid }` |
 | 29.2 | `os.setPriority([pid,] priority)` | `InternalError` after argument checks | `misc.setpriority(which, who, prio)` and `getpriority`: `setpriority(2)`, errno to Node's `SystemError` (`EACCES`, `ESRCH`) |
 | 29.3 | `os.userInfo()`, `os.homedir()` without `$HOME` | `/etc/passwd` only, NSS users (LDAP, sssd) give `ENOENT` | `misc.getpwuid(uid)`: `getpwuid_r(3)` |
 | 29.4 | `cpus()`, `freemem()`, `totalmem()`, `loadavg()`, `uptime()`, `getPriority()` on macOS, BSD, Windows | `InternalError`: no `/proc` | `sysctl(3)` / `sysinfo(2)` / `GetSystemTimes` per platform, or one `misc.sysinfo()` |
@@ -3731,40 +2972,15 @@ pieces belong in `misc`, each a thin syscall wrapper; `lib/node/os.js` then drop
 Verify: `tests/unittests/test-node-os.js` (`@portable`) gains a case per row and keeps passing on node, bun, deno;
 for 29.1 compare against `node -p 'os.networkInterfaces()'` on the same machine.
 
-## Tier 30 — `lib/repl.js` editing and UX (survey 2026-10-21)
-
-Features seen in other REPLs (Node, Deno/rustyline, Bun, Python 3.13, IPython, fish, PSReadLine, Chrome
-DevTools, Emacs) that `lib/repl.js` lacks. 30.0 is the requested bracket aid; 30.1 is a prerequisite for its
-cross-line part.
-
-**Status 2026-10-21:** 30.0 to 30.3 are done (`lib/repl.js`, `doc/js/repl.md`, `tests/unittests/test-repl.js`,
-checked in a 40-column tmux pane). Left open from them:
-
-- done 2026-11-25: typing a closer at the start of an indented line dedents it
-- done 2026-11-25: a buffer taller than the terminal is drawn as the lines around the cursor that fit (`render()`, `this.lines`); one logical line taller than the screen is still drawn whole
-- done 2026-11-25: accepting a ^R match clears every row of the wrapped search line, Enter in a search moves below it first (`searchRowsBelow`)
-- done 2026-11-25: an override of `repl.controlC` (or any key-table method) after construction is used, `handleKey()` resolves the table entry by name. Tests in `tests/unittests/test-repl-tier30.js`
-
-30.4 to 30.10 done 2026-11-25, one commit each. Still true: `'\x03': this.controlC` is still bound in the key table at `lib/repl.js:204`. The ^R wrapped-line and taller-than-terminal cases need a tmux run and were not retried.
-
-| # | Item | Seen in | Notes |
-| --- | --- | --- | --- |
-| 30.0 done | Bracket aid: from the first mismatched closer to the end of the buffer in an error style (red background), underline the innermost unclosed opener around the cursor, highlight the opener that matches a closer before the cursor; Alt-Backspace with a mismatch kills from it to the end (into the kill buffer, `^Y` restores), else `backwardKillWord` | Emacs `show-paren-mode`, rustyline `MatchingBracketHighlighter` | `colorizeJs()` returns `mismatch`, opener positions and the stack at the cursor; `printColorText()` needs an attribute layer (SGR 4) on top of the color. Enter on a buffer with a mismatch evaluates it instead of asking for another line, since `foo(]` keeps `(` open forever |
-| 30.1 done | Multi-line buffer editing: Up/Down move between lines, every line is redrawn, history recalls a whole entry | Deno, Python 3.13, IPython, PSReadLine | today only the current line is redrawn, earlier lines sit in `mexpr` |
-| 30.2 done | Node REPL semantics: errors print as `Uncaught Error: ...`, `_` and `_error` on `globalThis` (assigning `_` disables the update), first `^C` clears the line and the buffered lines (`.break`), second `^C` on an empty line exits, an `.editor` mode for pasting | Node | `printEvalResult` sets `this._` today |
-| 30.3 done | Bracketed paste (`\e[200~` ... `\e[201~`): pasted text is inserted as is, not run line by line | Node, IPython, fish | |
-| 30.4 done | Grey inline suggestion from history, Right or `^E` accepts it (`suggestion()`, `acceptGhost()`; off with `repl.suggest = false`) | fish, IPython, PSReadLine | |
-| 30.5 done | Grey preview of the one remaining completion; the completion list shows the kind (function, value) and a function's arity (`completionPreview()`, `completionLabel()`) | Node | |
-| 30.6 done | Live result preview while typing (`previewText()`, `previewValue()`: literals and plain property chains, getters skipped, off with `repl.preview = false`) | Node, Chrome DevTools | QuickJS has no side-effect-free eval: only literals and plain property chains (`a.b.c`), getters skipped |
-| 30.7 done | Prompt turns red while the input cannot parse (`isValidSyntax()` exported, `repl.syntaxCheck`) | PSReadLine; Bun exports `isValidSyntax()` | |
-| 30.8 done | Introspection: `obj?` prints type, prototype chain and function source; a `\type expr` command (`describeValue()` exported, `introspect()`) | IPython, GHCi | |
-| 30.9 done | Helpers: `copy(x)` over OSC 52, `keys()`, `values()`, `table()`, a `\time expr` command (`defineHelpers()`, `formatTable()` exported; tests for all of Tier 30 are in `tests/unittests/test-repl-tier30.js`) | Chrome DevTools, IPython `%timeit` | `\t` only toggles the timing display |
-| 30.10 done | Optional auto-closing brackets that can be typed over (`\autoclose`), Alt-Enter inserts a newline, numbered results `$1`, `$2`, a vi mode (`\vi`), column width of wide characters | IPython, DevTools, readline | width through `terminal.stringWidth` (`cellWidth()`), not `Intl.Segmenter`: qjsm has none, so an emoji sequence is wider than one cell. Tests for all of Tier 30: `tests/unittests/test-repl-tier30.js` |
-
-Verify: a piped test in `tests/unittests/test-repl.js` per item where the behavior is visible without a tty;
-the rest by hand in a terminal.
-
 ## Tier 31 — terminal I/O on a Windows console without VT (2026-10-22)
+
+- [ ] 31.1 run `qjsm.exe` on a real Windows console
+- [ ] 31.2 VT input on or off
+- [ ] 31.3 `supportsAnsi` on Windows
+- [ ] 31.4 resize events
+- [ ] 31.5 untranslated CSI sequences
+- [ ] 31.6 mouse input
+- [ ] 31.7 `readKey()` polling
 
 `lib/terminal.js` writes only through `misc.ttyWrite()`, reads through `misc.ttyRead()`;
 `readline`, `repl`, `tty`, `process` and `console` take raw mode, window size, reads and
@@ -3787,34 +3003,10 @@ Rechecked 2026-11-25 (no Windows here): 31.1 and 31.2 need a Windows machine; 31
 | 31.5 | Untranslated sequences: `CSI S/T` scroll, `CSI r` region, `CSI ?1049 h/l`, `CSI @ P L M` | `ScrollConsoleScreenBuffer`, `CreateConsoleScreenBuffer` + `SetConsoleActiveScreenBuffer` |
 | 31.6 | Mouse input (`mousetrackingEnable`) on a console | `ENABLE_MOUSE_INPUT` without QuickEdit, MOUSE_EVENT to SGR 1006 reports |
 | 31.7 | `readKey()` polls with `os.sleep(10)` on a console | `ttyRead` never blocks there; a waiting variant would need WaitForSingleObject |
-| 31.8 done | `util.stripAnsi` is `terminal.stripAnsi` | `lib/util.js` re-exports it; `terminal` added to `util_MODULES` in `cmake/qjsm.cmake` (qjsc embeds a followed import twice otherwise). `tests/unittests/test-util-strip-ansi.js` |
-
-
-## Tier 32 — `lib/terminal.js` string widths and wrapping (2026-11-25)
-
-Asked by the ollama-repl session (qjs-lws): `truncate` and `wrap` cost 1.2 and 2.0 ms per 190-cell line, so a
-613-line list redraw took 0.8 s per key. **Done** in `lib/terminal.js` (installed to
-`/usr/local/lib/quickjs` 2026-11-25): `charWidth` fast path and binary search, `stringWidth` fast path for plain ASCII,
-`truncate` and `wrap` without the `cells()` generator, `activeStyle` through one regex. JS only: 24 ms and 73 ms for the
-613 lines (31x and 17x), identical output on a randomized differential test against the old code.
-
-| # | Item | Notes |
-| --- | --- | --- |
-| 32.1 done | Install the new `lib/terminal.js` over `/usr/local/lib/quickjs/terminal.js` and tell qjs-lws-24 |  |
-| 32.2 done | Native `stringWidth`, `stripAnsi`, `truncate`, `wrap` and a batch `truncateLines(lines, width)` | in `quickjs-textcode.c`, `lib/terminal.js` uses it when textcode has it (613 lines: truncate 1.2 ms, wrap 2.6 ms, `truncateLines` 0.65 ms); one UTF-8 pass, escapes copied through, sorted width tables; same behaviour as the JS (escapes kept, RESET added on a cut, color reopened across a wrap break) |
-| 32.3 done | `wrap(str, 1)` never returns when a double-width character does not fit | a cell wider than an empty line now goes onto it (JS and native), test in `test-terminal-portable.js` |
-| 32.4 done | `cells()` without the `String.fromCodePoint` round trip | still a tuple per character, used by `gradient` and the JS `wrap` for a word longer than the line; the native `wrap` does not use it |
-| 32.5 done | Native batch `fitTable(width, make, flex, drop)` | `js_textcode_fittable` in `quickjs-textcode.c` (shares `cells_cut()` with `truncate`), pure JS `fitTableJs` in `lib/terminal.js`, `tests/unittests/test-terminal-fit.js` (qjsm, node, bun), commit `02ffd5f1` 2026-11-25. 2000 random tables: native and JS output identical. 613 rows x 6 columns: 2.4 ms in `fitTable` itself, 17 ms with a `make` that rebuilds all rows on each of its 4 calls (3.7 ms each on qjsm). Not checked against qjs-lws `examples/ollama-repl/test-fit-table.js` itself, only a port of it; wide characters and a reset after the cut differ from `usage-stats.js` (see `doc/js/terminal.md`). Switching ollama-repl to `terminal.fitTable` is qjs-lws's job |
-| 32.6 done | Install `truncateLines` into the installed qjsm | checked 2026-11-25: `/usr/local/bin/qjsm` exports `truncateLines`, `fitTable`, `wrap`, `stringWidth`, `stripAnsi`, `truncate` from `textcode`, and `/usr/local/lib/quickjs/terminal.js` equals `lib/terminal.js`. Reinstall after the next `lib/terminal.js` change (`doc/` only needs none) |
-| 32.7 done | `decodeKeys` returns the same key object for legacy sequences as for kitty | checked 2026-11-25: `\x1b\x1b` is `escape` + meta, `\x1b[Z` is `tab` + shift, `\x1bOQ` is `f2`, `\x1b1` is `1` + meta, lone Esc is `escape`; the field is `meta`, not `alt`. Commit `9ca065f0` (`test-terminal-portable.js`). `doc/js/terminal.md` key table corrected today: `\r` is `return`, not `enter` |
-| 32.8 done | Line editor in `terminal.js` (history, multi-line, cursor move, input box via `layoutInput`) | so ChatREPL need not subclass `repl.js`; gate `ESC[?2004h` on `caps.bracketedPaste` (repl.js:2241 sends it unconditionally). No rush |
-| 32.9 done | `ScrollView` caches the wrapped lines per width | `setWidth()` with the same width does nothing, a new width re-wraps (`rewraps` counter, `test-terminal-scrollview.js`, commit `036e44cc`). `Region` does not wrap, nothing to cache there. Whether ollama-repl's Tui uses it is for qjs-lws to check |
-| 32.10 done | `LineEditor.key()` recognises what `decodeKeys()` returns for Ctrl-C, Ctrl-D and Return | `lib/terminal.js`, `tests/unittests/test-terminal-lineeditor-keys.js`. Ctrl chords are the letter with `ctrl`, `return` and `enter` submit; the old names `ctrlc`, `ctrlD`, `ctrlJ` still work. Rewritten with it: word moves and kills, surrogate pairs, paste, Up and Down on lines, history |
-| 32.11 done | `test-terminal-portable.js` passes 19 of 19 on qjsm, node, bun and deno | the three LineEditor tests failed because the editor did not know Ctrl-W, paste, line moves or the draft rule; fixed with 32.10, regression tests in `test-terminal-lineeditor-keys.js`. `test-terminal-lineeditor.js` had 8 wrong expectations of its own (a kill at the end of the line, a word jump inside one word, a cursor inside a surrogate pair), corrected |
-| 32.12 done | `doc/js/terminal.md` covered 9 of 101 exports | 2026-11-25: overview, cursor and mode tables, raw mode and input, capabilities, colors and text, widgets, `Screen`, `Region`, `layoutInput`, `LineEditor`, `fitTable`. Written from the code, uncommitted. Not checked: the old `ScrollView` section against the code |
-| 32.13 done | `doc/native/textcode.md` export list regenerated: 28 members, `fitTable()` included | `utilities/api-surface.sh` and `utilities/doc-api.js`; `tests/unittests/test-textcode-doc.js` compares the list with the module's exports |
 
 ## dietlibc build: 6 failing tests (2026-11-25, `BUILTIN_MODULES=*`, 214 of 220 pass)
+
+- [ ] fix or explain the 6 failing tests
 
 | Test | Cause seen |
 | --- | --- |
@@ -3825,21 +3017,25 @@ Asked by the ollama-repl session (qjs-lws): `truncate` and `wrap` cost 1.2 and 2
 
 ## Build on a fresh machine (found 2026-11-15, Termux restore)
 
+- [ ] decide whether building inside a foreign quickjs checkout is acceptable
+
 - when the parent directory is a quickjs tree (`plot-cv/quickjs/qjs-modules/..` was used) the build
   runs in that tree's sources (the log shows repl.js of plot-cv/quickjs): decide whether a build tree
   of someone else's checkout is acceptable
 
 ## Port lib/repl.js onto terminal.js LineEditor (gap list, 2026-11-25)
 
+- [ ] the gap list below
+
 Not started. `LineEditor` (lib/terminal.js:2305) has the buffer, kill ring and yank, word/line
 movement and kills, history with Ctrl-R, Tab via a `complete` callback, ghost text, multiline with
 `isIncomplete`, a `paste` key, and `layout(prefixes, columns)`. What `REPL` (lib/repl.js:150) does
 that it cannot yet. Suggested order: 1, 2, 3, 4, then 5 and 6.
 
-0. First: fix the 4 failing tests in tests/unittests/test-terminal.js (decodeKeys, readKey,
+0. [ ] First: fix the 4 failing tests in tests/unittests/test-terminal.js (decodeKeys, readKey,
    mouse reports; `'params' is not defined` at lib/terminal.js:858). The port runs through that path.
 
-1. Missing keys in `LineEditor.key()`:
+1. [ ] Missing keys in `LineEditor.key()`:
    - transpose chars (Ctrl-T) and words (Alt-T)
    - upcase, downcase, capitalize word (Alt-U, Alt-L)
    - quoted insert (Ctrl-Q), clear screen (Ctrl-L), cancel (Ctrl-X), abort (Ctrl-G)
@@ -3848,20 +3044,20 @@ that it cannot yet. Suggested order: 1, 2, 3, 4, then 5 and 6.
    - forward search (Ctrl-S) and cycling through matches on repeated Ctrl-R
      (`_searchHistory` goes one way and has no match counter)
 
-2. A renderer: `REPL.render()` and `paintLine()` redraw prompt and every row, add ' \b' when a
+2. [ ] A renderer: `REPL.render()` and `paintLine()` redraw prompt and every row, add ' \b' when a
    line fills its last row exactly, place the cursor. `layout()` only computes coordinates. Either a
    `LineEditor.render()` or a hookup to `Region`/`Screen`.
 
-3. Syntax coloring and bracket matching: `colorizeJs`, `bracketStyles`, `cursorMarks` in repl.js.
+3. [ ] Syntax coloring and bracket matching: `colorizeJs`, `bracketStyles`, `cursorMarks` in repl.js.
    Needs a `colorize(text, cursor) -> string` callback and a cursor-aware repaint.
 
-4. A completion list: `complete` gives one suggestion. REPL shows candidates under the line
+4. [ ] A completion list: `complete` gives one suggestion. REPL shows candidates under the line
    (`showCompletions`, `completionLabel`, `moveBelow`). Needs several candidates, common-prefix
    insert and a draw hook.
 
-5. vi mode: `viKey`, `viWordStart`, normal/insert state, cursor shape escape (`\x1b[2 q` / `[6 q`).
+5. [ ] vi mode: `viKey`, `viWordStart`, normal/insert state, cursor shape escape (`\x1b[2 q` / `[6 q`).
 
-6. Key table: REPL maps raw sequences, `LineEditor` uses decoded names (`ctrlR`, ctrl+`c`, old
+6. [ ] Key table: REPL maps raw sequences, `LineEditor` uses decoded names (`ctrlR`, ctrl+`c`, old
    aliases ctrlc/ctrlD/ctrlJ). Rebuild REPL's `commands` table by name.
 
 Stays in repl.js, not the editor: `handleChar`'s ESC state machine (replace by `readKey`/
@@ -3869,6 +3065,9 @@ Stays in repl.js, not the editor: `handleChar`'s ESC state machine (replace by `
 banner, history/module files, the mouse stub.
 
 ## Split lib/terminal.js into lib/terminal/*.js (decided 2026-11-25, committed, follow-ups open)
+
+- [ ] 10 LineEditor tests with conflicting expectations (contract decision)
+- [ ] tell the ollama-repl session when the build is installed
 
 Rules agreed with the user: no shim (no terminal/index.js, no re-exports from terminal.js), callers
 migrate once. keys and capabilities do not stay in terminal.js. Stray lib/terminal.js.bak and
@@ -3913,6 +3112,8 @@ import migration any more. Build dirs that pin BUILTIN_MODULES also need termina
 
 ## Long-term: a wasm engine with legacy exception handling (2026-12-08)
 
+- [ ] evaluate wasmtime/wasmer bindings (no work planned)
+
 Evaluate wasmtime or wasmer bindings for qjsm to support Emscripten/WASI-SDK legacy Exception Handling (EH) and bulk memory.
 
 - why: neither wasm3 nor WAMR runs a module built with `-fwasm-exceptions` (wasm3: `unknown memory` at the first legacy
@@ -3921,6 +3122,8 @@ Evaluate wasmtime or wasmer bindings for qjsm to support Emscripten/WASI-SDK leg
 - not started; no work planned today
 
 ## qjsm in the browser, all statically linked (2026-12-09)
+
+- [ ] investigation steps 1-6 (postponed)
 
 Question: can `src/qjsm.c` (builtin native and compiled-JS modules, ES module loader, `repl` module) run in a browser tab as
 one `.wasm`, the way shish does (`~/Sources/shish/doc/wasm.md`, "Interactive web demo")? The `qjs` REPL half of the plan is
@@ -3940,20 +3143,20 @@ Known so far:
   window size, `poll_oneoff`); `lib/repl.js` and `lib/terminal/*` are JS and need nothing native beyond `os`/`std`.
 
 To investigate, in order:
-1. Configure and build qjsm for wasi-sdk (`cfg-wasi` in `~/Sources/quickjs/cfg.sh`, `-DMODULE_{GLFW,IMGUI,NANOVG,NET,FFI}=OFF`;
+1. [ ] Configure and build qjsm for wasi-sdk (`cfg-wasi` in `~/Sources/quickjs/cfg.sh`, `-DMODULE_{GLFW,IMGUI,NANOVG,NET,FFI}=OFF`;
    this tree needs the quickjs sources, e.g. `BUILD_QUICKJS`, and `DEPS_BUILD=OFF` to keep it from cloning anything).
    Record which native modules fail to compile or link (candidates: `child-process`, `sockets`, `mmap`, `misc`, `directory`,
    `pointer`, `wasm`, `lws`) and what each needs (`fork`/`exec`, sockets, `mmap`, `dlopen`, `getdents`).
-2. Decide the module set for the browser: the pure ones (`inspect`, `deep`, `json`, `lexer`, `list`, `path`, `predicate`,
+2. [ ] Decide the module set for the browser: the pure ones (`inspect`, `deep`, `json`, `lexer`, `list`, `path`, `predicate`,
    `queue`, `repeater`, `textcode`, `tree-walker`, `xml`, `yaml`, `bjson`, `blob`, `digest`, `bcrypt`) are likely fine;
    the others are stubbed or left out by `BUILTIN_MODULES`. Check the builtin table and `--list` against it.
-3. Size: `MinSizeRel`, strip, `wasm-opt -Oz`; raw and gzip numbers for the full set and for the pure set.
-4. Run it: `-e` under Node's WASI, then with `--experimental-wasm-exnref` if EH is emitted (check with `wasm-objdump`;
+3. [ ] Size: `MinSizeRel`, strip, `wasm-opt -Oz`; raw and gzip numbers for the full set and for the pure set.
+4. [ ] Run it: `-e` under Node's WASI, then with `--experimental-wasm-exnref` if EH is emitted (check with `wasm-objdump`;
    shish's docs disagree on legacy versus exnref). Module loading from the host VFS (the `wasm-qjsm-no-real-file-imports`
    problem again): which files `QUICKJS_MODULE_PATH` and the loader need, and how JS modules reach the VFS (preload,
    `fetch` into the VFS, or only compiled-in builtins).
-5. The REPL on the terminal page of `WASI.md`: `jsm_interactive_start`, history in the VFS, `repl.loadSaveOptions()`.
-6. Write the result up (`doc/qjsm.md` section or `doc/wasm-runtime-evaluation.md`), then split it into tasks.
+5. [ ] The REPL on the terminal page of `WASI.md`: `jsm_interactive_start`, history in the VFS, `repl.loadSaveOptions()`.
+6. [ ] Write the result up (`doc/qjsm.md` section or `doc/wasm-runtime-evaluation.md`), then split it into tasks.
 
 Depends on: `~/Sources/quickjs/WASI.md` tasks 1-5 (Node harness, host core, tty flavour, blocking input) for step 4-5; steps
 1-3 are independent and can start any time. Related: the "wasm engine with legacy exception handling" entry above.
