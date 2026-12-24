@@ -25,6 +25,12 @@ they are; flow does not need them):
 command list to a fake tty and checks the ANSI. Optional later, per view: ollama-repl (qjs-lws) and `utilities/` tools
 use flow where it helps (streaming log, status, meters). Brief: `~/Sources/quickjs/qjs-flow/doc/QJS-MODULES-BRIEF.md`.
 
+## Re-entrant native modules (2026-12-24)
+
+Two runtimes on one thread crash (`blob`, `immutableClass`, tested). Plan, inventory and order: `doc/reentrant-state.md`.
+
+- [ ] `tests/two-runtimes.c` harness, then the steps of the plan in order
+
 ## lib/lang: C (and JS) introspection library (2026-12-23)
 
 One public API in `lib/lang/c.js` for C/C++ introspection; `utilities/extract-c.js` and `~/Sources/plot-cv/ast-shell.js`

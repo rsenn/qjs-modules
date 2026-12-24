@@ -1,5 +1,9 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/reentrant-state.md: new, survey of static state in the native
+	modules and plan for several runtimes per process.  TODO.md: entry.
+	Left unfixed: all of it, two runtimes on one thread still crash.
+
 	* lib/lexer/ecmascript.js: non-ascii identifiers and whitespace lex
 	instead of throwing, the patterns match UTF-8 byte sequences.  A name
 	such as ifé, truex or if$ is one identifier.

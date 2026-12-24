@@ -88,6 +88,7 @@ implementation is split into `include/` + `src/` pieces, and the interfaces betw
 - [qjsm-layout.md](qjsm-layout.md) — working document: a configurable, reported module layout and build info for qjsm
 - [api-event-model.md](api-event-model.md) — the source/sink event model of the json and xml engines
 - [event-model-state.md](event-model-state.md) — where the event model stands
+- [reentrant-state.md](reentrant-state.md) — static state in the native modules, plan for several runtimes per process
 
 ### Export lists
 
