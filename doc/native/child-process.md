@@ -14,6 +14,10 @@ Spawning and managing child processes (Node `child_process`-flavored).
 | `spawnSync(file, args, options)` | 1 | Synchronous variant of `spawn`. |
 | `kill(pid, signal)` | 1 | Sends a signal to a process. |
 
+`spawnSync()` and `execSync()` return `stdout` and `stderr` as `Buffer`, as Node does, or as strings when the
+`encoding` option names an encoding. Output is captured only when an options object is given (`{}` is enough);
+without one the child writes to this process's stdout and stderr.
+
 ## ChildProcess
 
 ```js

@@ -29,6 +29,24 @@ tests({
     const result = spawnSync('/bin/sh', ['-c', 'echo "[$A][$HOME]"'], { env: { A: '1' } });
     eq(String(result.stdout).trim(), '[1][]');
   },
+  'spawnSync() returns Buffers, as Node does'() {
+    const result = spawnSync('/bin/sh', ['-c', 'printf "a\\000\\377"; printf e >&2'], {});
+
+    assert(result.stdout instanceof Buffer);
+    assert(result.stderr instanceof Buffer);
+    eq(result.stdout.length, 3);
+    eq(result.stdout[2], 255);
+    eq(result.output[1], result.stdout);
+  },
+  'spawnSync() and execSync() return strings for an encoding'() {
+    eq(spawnSync('/bin/echo', ['x'], { encoding: 'utf8' }).stdout, 'x\n');
+    eq(spawnSync('/bin/echo', ['x'], { encoding: 'hex' }).stdout, '780a');
+    eq(execSync('echo y', { encoding: 'utf-8' }).stdout, 'y\n');
+    assert(execSync('echo y', { encoding: 'buffer' }).stdout instanceof Buffer);
+  },
+  'spawnSync() returns an empty Buffer for silent output'() {
+    eq(spawnSync('/bin/true', [], {}).stdout.length, 0);
+  },
   'spawnSync() drains stdout and stderr larger than the pipe buffer'() {
     const result = spawnSync('/bin/sh', ['-c', 'head -c 300000 /dev/zero >&2; head -c 200000 /dev/zero; exit 3'], {
       stdio: ['ignore', 'pipe', 'pipe']

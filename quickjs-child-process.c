@@ -423,13 +423,72 @@ child_process_wait_blocking(ChildProcess* cp) {
   } while((pid = child_process_wait(cp, 0)) != -1 && pid != cp->pid);
 }
 
+/* captured output as Node gives it: a Buffer, or a string when an encoding other than 'buffer' was asked for. Frees db */
+static JSValue
+child_process_output(JSContext* ctx, DynBuf* db, const char* encoding) {
+  JSValue global = JS_GetGlobalObject(ctx), ctor, data, ret;
+  BOOL is_buffer;
+
+  data = JS_NewArrayBufferCopy(ctx, db->buf ? db->buf : (const uint8_t*)"", db->size);
+  ctor = JS_GetPropertyStr(ctx, global, "Buffer");
+
+  if((is_buffer = JS_IsFunction(ctx, ctor))) {
+    JSAtom from = JS_NewAtom(ctx, "from");
+
+    ret = JS_Invoke(ctx, ctor, from, 1, &data);
+    JS_FreeAtom(ctx, from);
+  } else {
+    JS_FreeValue(ctx, ctor);
+    ctor = JS_GetPropertyStr(ctx, global, "Uint8Array");
+    ret = JS_CallConstructor(ctx, ctor, 1, &data);
+  }
+
+  if(encoding && !JS_IsException(ret)) {
+    JSValue str;
+
+    /* without a Buffer class only UTF-8 can be decoded */
+    if(is_buffer) {
+      JSValue arg = JS_NewString(ctx, encoding);
+      JSAtom to_string = JS_NewAtom(ctx, "toString");
+
+      str = JS_Invoke(ctx, ret, to_string, 1, &arg);
+      JS_FreeAtom(ctx, to_string);
+      JS_FreeValue(ctx, arg);
+    } else {
+      str = JS_NewStringLen(ctx, db->buf ? (const char*)db->buf : "", db->size);
+    }
+
+    JS_FreeValue(ctx, ret);
+    ret = str;
+  }
+
+  JS_FreeValue(ctx, data);
+  JS_FreeValue(ctx, ctor);
+  JS_FreeValue(ctx, global);
+  dbuf_free(db);
+
+  return ret;
+}
+
 /* Builds a Node.js `spawnSync()`-shaped result: {pid, output, stdout, stderr, status, signal}. */
 static JSValue
-child_process_result(JSContext* ctx, ChildProcess* cp) {
+child_process_result(JSContext* ctx, ChildProcess* cp, JSValueConst options) {
+  const char* encoding = NULL;
   JSValue obj = JS_NewObjectProto(ctx, JS_NULL);
   int num = cp->num_fds > 3 ? 3 : cp->num_fds;
   DynBuf db[3];
   JSValue output = JS_NewArray(ctx);
+
+  if(JS_IsObject(options)) {
+    JSValue value = JS_GetPropertyStr(ctx, options, "encoding");
+
+    if(JS_IsString(value) && (encoding = JS_ToCString(ctx, value)) && !strcmp(encoding, "buffer")) {
+      JS_FreeCString(ctx, encoding);
+      encoding = NULL;
+    }
+
+    JS_FreeValue(ctx, value);
+  }
 
   JS_SetPropertyStr(ctx, obj, "pid", JS_NewInt32(ctx, cp->pid));
   JS_SetPropertyUint32(ctx, output, 0, JS_NULL);
@@ -495,14 +554,17 @@ child_process_result(JSContext* ctx, ChildProcess* cp) {
 #endif
     for(int i = 1; i < num; i++)
       if(cp->pipe_fds[i]) {
-        JSValue str = dbuf_tostring_free(&db[i], ctx);
+        JSValue data = child_process_output(ctx, &db[i], encoding);
 
-        JS_DefinePropertyValueStr(ctx, obj, names[i], JS_DupValue(ctx, str), JS_PROP_CONFIGURABLE);
-        JS_SetPropertyUint32(ctx, output, i, str);
+        JS_DefinePropertyValueStr(ctx, obj, names[i], JS_DupValue(ctx, data), JS_PROP_CONFIGURABLE);
+        JS_SetPropertyUint32(ctx, output, i, data);
       }
   }
 
   JS_DefinePropertyValueStr(ctx, obj, "output", output, JS_PROP_CONFIGURABLE);
+
+  if(encoding)
+    JS_FreeCString(ctx, encoding);
 
   child_process_wait_blocking(cp);
   js_child_process_remove(ctx, cp);
@@ -551,7 +613,7 @@ js_child_process_spawn(JSContext* ctx, JSValueConst this_val, int argc, JSValueC
 
   /* spawnSync */
   if(magic) {
-    JSValue result = child_process_result(ctx, cp);
+    JSValue result = child_process_result(ctx, cp, argc > 1 ? argv[1] : JS_UNDEFINED);
     JS_FreeValue(ctx, ret);
     ret = result;
   }
@@ -588,7 +650,7 @@ js_child_process_exec(JSContext* ctx, JSValueConst this_val, int argc, JSValueCo
 
   /* execSync */
   if(magic) {
-    JSValue result = child_process_result(ctx, cp);
+    JSValue result = child_process_result(ctx, cp, argc > 1 ? argv[1] : JS_UNDEFINED);
     JS_FreeValue(ctx, ret);
     ret = result;
   }
