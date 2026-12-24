@@ -2,7 +2,7 @@
 import { chmodSync, closeSync, openSync, readFileSync, renameSync, sizeSync, statSync, unlinkSync, writeSync } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { curry, define, difference, error, getOpt, getset, getTypeName, intersection, isObject, mapWrapper, memoize, nonenumerable, quote, randInt, toArrayBuffer, toString, types, unique, } from 'util';
+import { curry, define, difference, error, getOpt, getset, getTypeName, intersection, isObject, mapWrapper, memoize, nonenumerable, quote, randInt, toArrayBuffer, toString, types, unique, startInteractive } from 'util';
 import { Console } from 'console';
 import extendArray from 'extendArray';
 import extendArrayBuffer from 'extendArrayBuffer';
@@ -1276,7 +1276,7 @@ function main(...args) {
     stream.close();
   }
 
-  if(params.interactive) os.kill(process.pid, os.SIGUSR1);
+  if(params.interactive) startInteractive();
 
   logFile(`Processed files: ${SpreadAndJoin(dependencyMap.keys(), ' ')}\n`);
 }
@@ -1290,7 +1290,7 @@ try {
   }
 
   console.error(`${error.constructor.name}: ${error.message}${error.stack ? '\n' + error.stack : ''}`);
-  os.kill(process.pid, os.SIGUSR1);
+  startInteractive();
 } finally {
 }
 

@@ -676,7 +676,6 @@ function main(...args) {
 
   if(isatty(0)) {
     startInteractive();
-    os.kill(os.getpid(), os.SIGUSR1);
   }
 }
 

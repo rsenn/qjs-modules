@@ -238,7 +238,7 @@ is taken as an argument, a loaded-module name is accepted too.
 | `builtins` *(getter)* | Module items (see [Module items](#module-items)) for every registered builtin. One not loaded yet has only `name`, `kind` and `builtin`. |
 | `evalFile(path, [asModule])` / `evalBuf(source, [filename], [asModule])` | Evaluate a file or in-memory source, optionally as a module (in which case the return value is `{name, exports}` rather than the completion value). An exception the code throws propagates to the caller. |
 | `scriptList` / `scriptFile` / `scriptDir` / `__filename` / `__dirname` *(getters)* | Views of the include/import stack (`jsm_stack`) — which file is currently executing and its ancestry. |
-| `startInteractive()` | Drops into the REPL from script code, same as `-i`/`SIGUSR1`. |
+| `startInteractive()` | Drops into the REPL from script code, same as `-i`/`SIGUSR2`. |
 
 An earlier `addModule(name)` global (queue a path for the *next* `-m`-style
 load) was removed — see
@@ -338,7 +338,7 @@ The old `moduleLoader({normalize, loader})` global was removed; port
 
 ## REPL integration
 
-`qjs -i`/`qjsm -i` (or the `USR1` signal, or `startInteractive()`) enters
+`qjs -i`/`qjsm -i` (or the `USR2` signal, or `startInteractive()`) enters
 `lib/repl.js`'s `REPL`. Its `\`-prefixed directives include:
 
 ```
@@ -427,7 +427,7 @@ qjsm [options] [file [args]]
 -C  --conditions name   add an export condition for package.json "exports"/"imports",
                         repeatable; node, import and default are always on
 
-  USR1 signal starts interactive mode
+  USR2 signal starts interactive mode
 ```
 
 `-m` and `-I` each accept multiple values (`-m a,b,c`, or repeat the flag);

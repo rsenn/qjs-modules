@@ -3547,11 +3547,12 @@ static const JSCFunctionListEntry jsm_global_funcs[] = {
 };
 
 #ifndef _WIN32
-/* SIGUSR1 handler: schedules a job to enter interactive mode. */
+/* SIGUSR2 handler: schedules a job to enter interactive mode.
+ * SIGUSR1 stays free for the engine debugger attach. */
 static void
 jsm_signal_handler(int arg) {
   switch(arg) {
-    case SIGUSR1: {
+    case SIGUSR2: {
       interactive = 1;
 
       JS_EnqueueJob(jsm_ctx, &jsm_interactive_job, 0, 0);
@@ -3710,11 +3711,12 @@ jsm_help(void) {
          "--disable-builtin NAMES    switch off builtins (comma separated, or\n"
          "                           QJSM_DISABLE_BUILTINS); an import of one fails\n"
          "--hooks-on-builtins        let registerHooks() hooks see the imports of\n"
-         "                           builtins too (or QJSM_HOOKS_ON_BUILTINS=1)\n",
-#ifdef SIGUSR1
+         "                           builtins too (or QJSM_HOOKS_ON_BUILTINS=1)\n"
+#ifdef SIGUSR2
          "\n"
-         "  USR1 signal starts interactive mode\n"
+         "  USR2 signal starts interactive mode\n"
 #endif
+         ,
          CONFIG_VERSION,
          exename);
   exit(1);
@@ -4162,7 +4164,7 @@ main(int argc, char** argv) {
 
     /* had_error (declared above, before this block) tracks a script/expr/include failure
        across the "should we still drop into an interactive session" decision below: with -i
-       (or INTERACTIVE=1, or a USR1 signal already having flipped `interactive`), a failure no
+       (or INTERACTIVE=1, or a USR2 signal already having flipped `interactive`), a failure no
        longer tears the process down immediately - it's reported (see each site below) and the
        runtime is left alive, with whatever got defined before the failure, so
        jsm_interactive_start() further down can still open a REPL on it. Without -i, behavior
@@ -4186,8 +4188,14 @@ main(int argc, char** argv) {
 
     if(!interactive) {
 #ifndef _WIN32
-#ifdef SIGUSR1
-      signal(SIGUSR1, jsm_signal_handler);
+#ifdef SIGUSR2
+      /* QUICKJS_DEBUG_SIGNAL=USR2 hands SIGUSR2 to the engine debugger */
+      const char* dbgsig = getenv("QUICKJS_DEBUG_SIGNAL");
+
+      if(dbgsig && !strncmp(dbgsig, "SIG", 3))
+        dbgsig += 3;
+      if(!dbgsig || strcmp(dbgsig, "USR2"))
+        signal(SIGUSR2, jsm_signal_handler);
 #endif
 #endif
     }

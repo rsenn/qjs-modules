@@ -1,5 +1,13 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* src/qjsm.c: SIGUSR2 starts interactive mode instead of SIGUSR1, which
+	stays free for the engine debugger.  QUICKJS_DEBUG_SIGNAL=USR2 leaves
+	SIGUSR2 to the debugger.  --help prints the version and the signal line
+	in the right places.  doc/qjsm.md updated.
+	* lib/util.js (startInteractive): send SIGUSR2.
+	* utilities/nm-symbols.js, utilities/resolve-imports.js: call
+	startInteractive() instead of signalling.
+
 	* doc/reentrant-state.md: new, survey of static state in the native
 	modules and plan for several runtimes per process.  TODO.md: entry.
 	Left unfixed: all of it, two runtimes on one thread still crash.
