@@ -870,6 +870,9 @@ function BufferFile(file, buf) {
 
   if(!buf) buf = buffers[file] ?? readFileSync(file, { flag: 'r' });
 
+  /* the chunk bookkeeping works on ArrayBuffers, readFileSync() returns a Buffer */
+  if(ArrayBuffer.isView(buf)) buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+
   if(typeof buf == 'object' && buf !== null) {
     bufferRef.set(buf, file);
     fileBuffers.set(file, buf);
