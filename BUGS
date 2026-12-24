@@ -388,3 +388,12 @@ extract-c-browse-signal-leaves-tty-raw
 
     qjsm utilities/extract-c.js . main    # in one terminal
     pkill -f '^qjsm utilities/extract-c'  # from another
+
+resolve-imports-replacerange-throws
+  utilities/resolve-imports.js throws from replaceRange() on a file that
+  imports a relative one.  test-resolve-imports fails because of it.
+
+    echo 'export const a = 1;' > a.js
+    printf "import { a } from './a.js';\nconsole.log(a);\n" > m.js
+    qjsm utilities/resolve-imports.js m.js
+    # Error: range=0,27 length=1 start=1 end=1
