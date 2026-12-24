@@ -4,7 +4,8 @@ import * as path from 'path';
 import { Pointer } from 'pointer';
 import * as std from 'std';
 import * as os from 'os';
-import { isatty, read, readdir, SIGINT, signal, setTimeout, ttyGetWinSize, ttySetRaw } from 'os';
+import { isatty, read, readdir, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
+import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule } from 'util';
 import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
@@ -2058,7 +2059,8 @@ export function browse(ids, name, extra = {}) {
 
   /* alternate screen, hidden cursor, SGR mouse reports */
   out('\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1006h');
-  if(raw) ttySetRaw(0);
+  /* ^C arrives as a key, so the finally below runs and restores the tty */
+  if(raw) ttySetRaw(0, false, true);
   try {
     while(!b.done) {
       let size = null;
