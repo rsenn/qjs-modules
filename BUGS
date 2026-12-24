@@ -379,3 +379,12 @@ child-process-env-atoms-leak
   js_child_process_environment() never frees the property atoms of the
   env object it enumerates.  property_enumeration_reset() cannot be
   used: it also frees it->obj, which init stores without a reference.
+
+extract-c-browse-signal-leaves-tty-raw
+  extract-c.js DIR NAME restores the terminal on q and ^C, but not when
+  browse() is ended by SIGTERM or SIGHUP: no echo, and the alternate
+  screen and mouse reports stay on.  A JS signal handler cannot run
+  while os.read() blocks, the loop needs os.setReadHandler().
+
+    qjsm utilities/extract-c.js . main    # in one terminal
+    pkill -f '^qjsm utilities/extract-c'  # from another
