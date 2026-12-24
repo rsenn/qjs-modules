@@ -36,7 +36,6 @@ use it. Internal helper library, documented under `doc/js/`. Stays in `extract-c
 - [ ] lift `callTree` and the `-i`/`-t` shapers (`placed*`, `LOC_MODES`) out of `extract-c.js`;
       `GetStructTypedefs`/`GetTypedefMap` out of `plot-cv/ast-shell.js`
 - [ ] JS analogue of `unimplemented` (needs import resolution); method calls are invisible to the name graph
-- [ ] `lexer/ecmascript.js` throws on `test-json5.js` and `test-yaml.js` (NOREGEX, not investigated)
 - [ ] `extract-c.js` shell: ambiguous ids at 8 candidates, a `--clang` backend, names defined by macros
 - [ ] `tool-registry` entries for `extract-c.js -u`/`-y` and the renamed `extract-c-split.js`
 

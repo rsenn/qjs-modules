@@ -102,4 +102,26 @@ tests({
     eq('var,\\u{62},=,1', lexemes('var \\u{62} = 1').join());
     eq('a\\u0062c', lexemes('a\\u0062c').join());
   },
+
+  'an identifier may contain non-ascii characters'() {
+    for(const name of ['é', 'aé', 'ü1', 'ā', 'π', 'ª', '中文', '𝑥', 'a\u200cb']) eq(`identifier:${name}`, scan(name).join());
+
+    eq('punctuator:{,identifier:é,punctuator::,stringLiteral:\'ü\',punctuator:}', scan("{é:'ü'}").join());
+    eq('privateIdentifier:#é', scan('#é').join());
+  },
+
+  'non-ascii whitespace separates tokens'() {
+    for(const ws of ['\xa0', '\u1680', '\u2003', '\u2028', '\u2029', '\u202f', '\u205f', '\u3000', '\ufeff']) {
+      const code = ws.charCodeAt(0).toString(16);
+
+      eq(`identifier:é|whitespace:${ws}|identifier:b`, scan(`é${ws}b`).join('|'), code);
+      eq(`whitespace:${ws}|numericLiteral:1`, scan(`${ws}1`).join('|'), code);
+    }
+  },
+
+  'a name starting like a keyword or literal is one identifier'() {
+    for(const name of ['ifé', 'inπ', 'nullé', 'trueü', 'truex', 'if$', 'true$', 'null_']) eq(`identifier:${name}`, scan(name).join());
+
+    eq('keyword:if,whitespace:\xa0,booleanLiteral:true,punctuator:;,nullLiteral:null', scan('if\xa0true;null').join());
+  },
 });

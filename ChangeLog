@@ -1,5 +1,10 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/lexer/ecmascript.js: non-ascii identifiers and whitespace lex
+	instead of throwing, the patterns match UTF-8 byte sequences.  A name
+	such as ifé, truex or if$ is one identifier.
+	* tests/unittests/test-lexer-ecmascript.js: tests for both.
+
 	* utilities/extract-c.js (browse): leaving the browser with q or ^C
 	restores the terminal. os.ttySetRaw has no restore, so use
 	misc.ttySetRaw with ISIG off, ^C then arrives as a key.
