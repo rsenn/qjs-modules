@@ -308,11 +308,6 @@
     // a.js:    import { f } from './lib.js'; function f() { return 'a'; }
     // main.js: import './a.js'; import { f } from './lib.js'; f()  // 'a'
 
-- externalproject-cmp0225-wasm3-libserialport (cmake/deps/BuildWasm3.cmake:15,
-  cmake/deps/BuildLibSerialPort.cmake:20): ExternalProject_Add(wasm3_shared, libserialport_static)
-  uses the default configure command without CMAKE_INSTALL_PREFIX; CMake 4.5 warns (policy CMP0225) on
-  every configure. Pass CMAKE_INSTALL_PREFIX or set the policy. Found 2026-11-15 on Termux.
-
 terminal-lineeditor-tests-fail
   tests/unittests/test-terminal-lineeditor.js and
   test-terminal-lineeditor-search.js: 6 of 27 tests fail on qjsm, node and
@@ -324,16 +319,6 @@ terminal-lineeditor-tests-fail
     //   tests/unittests/test-terminal-lineeditor.js
     // -> 6 out of 27 tests failed.
 
-deno-import-map-lacks-terminal-sgr
-  lib/terminal.js imports 'terminal/sgr', which tests/deno-import-map.json
-  does not map, so every test that imports lib/terminal.js fails under deno
-  (test-terminal-layout.js.deno, -cluster, -fit, -pickers, -portable,
-  -rewrap, test-readline-terminal.js.deno).
-
-    // deno run -A --import-map=tests/deno-import-map.json \
-    //   tests/unittests/test-terminal-layout.js
-    // -> Import "terminal/sgr" not a dependency and not in import map
-
 cosmo-misc-lacks-inotify-exports
   On cosmocc quickjs-misc.c has no sys/inotify.h, so misc exports no
   IN_* constants, but lib/fs.js and lib/inotify.js import them by name.
@@ -344,14 +329,6 @@ cosmo-misc-lacks-inotify-exports
     // -> Possibly unhandled promise rejection: SyntaxError: Could not
     //    find export 'IN_ISDIR' in module 'misc'
 
-ecmascript-lexer-splits-true-false-prefixed-identifiers
-  lexer/ecmascript.js lexes the identifiers truecolor, falsey and trueish
-  as booleanLiteral true plus identifier color, y and ish: the boolean
-  rule has no word boundary.  lang/js.js joins the two tokens again.
-
-    const lx = new ECMAScriptLexer('truecolor: 1', undefined, 'x.js');
-    // booleanLiteral:true identifier:color punctuator:: numericLiteral:1
-
 spawnsync-result-strings-not-buffers
   child_process.spawnSync() returns stdout and stderr as strings, node
   and bun return Buffers (without an encoding option).  Binary output
@@ -359,11 +336,6 @@ spawnsync-result-strings-not-buffers
 
     spawnSync('/bin/sh', ['-c', 'printf "\\377"'], { stdio: 'pipe' }).stdout
     // -> a string of length 1 (typeof string), node: Buffer <ff>
-
-child-process-env-atoms-leak
-  js_child_process_environment() never frees the property atoms of the
-  env object it enumerates.  property_enumeration_reset() cannot be
-  used: it also frees it->obj, which init stores without a reference.
 
 extract-c-browse-signal-leaves-tty-raw
   extract-c.js DIR NAME restores the terminal on q and ^C, but not when

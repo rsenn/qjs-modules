@@ -970,7 +970,7 @@ writer_write(Writer* wr, const void* buf, size_t len) {
 void
 writer_free(Writer* wr) {
   if(wr->finalizer)
-    ((ReaderFinalizer*)wr->finalizer)(wr->opaque, NULL);
+    ((WriterFinalizer*)wr->finalizer)(wr->opaque);
 }
 
 ssize_t

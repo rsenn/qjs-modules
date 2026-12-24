@@ -311,6 +311,9 @@ js_child_process_environment(JSContext* ctx, JSValueConst object) {
     } while(property_enumeration_next(&propenum));
   }
 
+  propenum.obj = JS_UNDEFINED; /* borrowed: reset must free the atoms only */
+  property_enumeration_reset(&propenum, JS_GetRuntime(ctx));
+
   if(!ret)
     ret = calloc(1, sizeof(char*));
 

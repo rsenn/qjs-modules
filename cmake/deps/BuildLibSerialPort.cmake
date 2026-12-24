@@ -33,6 +33,7 @@ macro(build_libserialport SOURCE BINARY SUFFIX PIC)
     SOURCE_DIR ${SOURCE}/third_party/libserialport
     BINARY_DIR ${BINARY}/libserialport-${SUFFIX}
     CMAKE_CACHE_ARGS
+      "-DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_INSTALL_PREFIX}" # unset, CMake 4.5 warns (CMP0225)
       "-DCMAKE_INSTALL_LIBDIR:PATH=${CMAKE_INSTALL_LIBDIR}"
       "-DCMAKE_C_COMPILER:FILEPATH=${CMAKE_C_COMPILER}"
       "-DCMAKE_C_FLAGS:STRING=${_sp_flags}"
