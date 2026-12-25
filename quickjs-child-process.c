@@ -500,6 +500,12 @@ child_process_result(JSContext* ctx, ChildProcess* cp, JSValueConst options) {
         "stderr",
     };
 
+    /* nothing can write to it while we block: the child reads EOF, not a hang */
+    if(cp->num_fds > 0 && cp->pipe_fds[0] && cp->parent_fds[0] >= 0) {
+      close(cp->parent_fds[0]);
+      cp->parent_fds[0] = -1;
+    }
+
     for(int i = 1; i < num; i++)
       if(cp->pipe_fds[i])
         dbuf_init_ctx(ctx, &db[i]);
@@ -606,8 +612,15 @@ js_child_process_spawn(JSContext* ctx, JSValueConst this_val, int argc, JSValueC
     }
   }
 
-  if(argc > 1 && JS_IsObject(argv[1]))
+  if(argc > 1 && JS_IsObject(argv[1])) {
     js_child_process_options(ctx, cp, argv[1]);
+  } else if(magic) {
+    /* the synchronous forms capture by default, as in Node */
+    JSValue defaults = JS_NewObject(ctx);
+
+    js_child_process_options(ctx, cp, defaults);
+    JS_FreeValue(ctx, defaults);
+  }
 
   child_process_spawn(cp);
 
@@ -643,8 +656,15 @@ js_child_process_exec(JSContext* ctx, JSValueConst this_val, int argc, JSValueCo
   cp->args[2] = js_child_process_tostring(ctx, argv[0]);
   cp->args[3] = 0;
 
-  if(argc > 1 && JS_IsObject(argv[1]))
+  if(argc > 1 && JS_IsObject(argv[1])) {
     js_child_process_options(ctx, cp, argv[1]);
+  } else if(magic) {
+    /* the synchronous forms capture by default, as in Node */
+    JSValue defaults = JS_NewObject(ctx);
+
+    js_child_process_options(ctx, cp, defaults);
+    JS_FreeValue(ctx, defaults);
+  }
 
   child_process_spawn(cp);
 

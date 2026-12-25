@@ -565,7 +565,7 @@ function main(args) {
       mkdirSync(path.dirname(d), { recursive: true });
 
       if(opts.git) {
-        const r = spawnSync('git', ['-C', path.dirname(s), 'mv', s, d]);
+        const r = spawnSync('git', ['-C', path.dirname(s), 'mv', s, d], { stdio: 'inherit' });
 
         if(r.status !== 0) throw new Error(`git mv ${rel(s)} ${rel(d)} failed (status ${r.status})`);
       } else renameSync(s, d);

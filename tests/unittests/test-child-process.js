@@ -30,7 +30,7 @@ tests({
     eq(String(result.stdout).trim(), '[1][]');
   },
   'spawnSync() returns Buffers, as Node does'() {
-    const result = spawnSync('/bin/sh', ['-c', 'printf "a\\000\\377"; printf e >&2'], {});
+    const result = spawnSync('/bin/sh', ['-c', 'printf "a\\000\\377"; printf e >&2']);
 
     assert(result.stdout instanceof Buffer);
     assert(result.stderr instanceof Buffer);
@@ -45,7 +45,14 @@ tests({
     assert(execSync('echo y', { encoding: 'buffer' }).stdout instanceof Buffer);
   },
   'spawnSync() returns an empty Buffer for silent output'() {
-    eq(spawnSync('/bin/true', [], {}).stdout.length, 0);
+    eq(spawnSync('/bin/true').stdout.length, 0);
+    eq(String(spawnSync('/bin/echo', ['x']).stdout), 'x\n');
+    eq(String(execSync('echo y').stdout), 'y\n');
+  },
+  'spawnSync() and execSync() give a child that reads stdin an end of file'() {
+    eq(spawnSync('cat').stdout.length, 0);
+    eq(spawnSync('cat', [], {}).status, 0);
+    eq(execSync('cat').status, 0);
   },
   'spawnSync() drains stdout and stderr larger than the pipe buffer'() {
     const result = spawnSync('/bin/sh', ['-c', 'head -c 300000 /dev/zero >&2; head -c 200000 /dev/zero; exit 3'], {

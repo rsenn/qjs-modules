@@ -15,8 +15,8 @@ Spawning and managing child processes (Node `child_process`-flavored).
 | `kill(pid, signal)` | 1 | Sends a signal to a process. |
 
 `spawnSync()` and `execSync()` return `stdout` and `stderr` as `Buffer`, as Node does, or as strings when the
-`encoding` option names an encoding. Output is captured only when an options object is given (`{}` is enough);
-without one the child writes to this process's stdout and stderr.
+`encoding` option names an encoding. All three descriptors are pipes unless `stdio` says otherwise, as in Node,
+and the child's stdin is at end of file (there is no `input` option).
 
 ## ChildProcess
 
