@@ -8,6 +8,12 @@ the code (and, where noted, by actually running it) — not just grepped.
 This supersedes the sparse root-level `TODO` file; its four items are folded in below (marked
 *(pre-existing)*).
 
+## `terminal/pty`
+
+- [ ] run `shish-web.wasm` (`~/Sources/shish/web/wasi-host.js`) in a `Pty` pane: its blocking `input.read` needs a Worker
+  with `ringInput`/`ringOutput` (unverified on qjsm: wasm in a Worker, `Atomics.wait`), and the host has a line discipline of
+  its own, so the slave has to be raw (`setRaw`) or the host needs a way to take an outside tty
+
 ## From qjs-flow (2026-11-27): terminal lib as the TUI backend of an immediate-mode UI
 
 - [ ] `terminal/screen`: take a whole frame as a cell array and flush the diff

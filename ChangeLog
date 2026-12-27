@@ -1,5 +1,14 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/terminal/pty.js (Pty, PtySlave, termios): a pseudo terminal inside
+	the process, a master and a slave with a termios line discipline, the
+	output kept on a VirtualScreen.
+	* lib/terminal/capture.js (VirtualScreen): the option newline, false
+	leaves the column on a line feed.
+	* lib/terminal/internal.js: export TextEncoder.
+	* lib/terminal.js, cmake/qjsm.cmake, tests/deno-import-map.json: the new
+	module.
+	* tests/unittests/test-terminal-pty.js: new.
 	* src/ttycapture.c (ttycapture_mark): retry the marker on a fd the
 	program made non-blocking, a failed write left a later read waiting.
 	(ttycapture_sync): give a marker up also when a megabyte came after it,

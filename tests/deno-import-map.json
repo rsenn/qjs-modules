@@ -22,6 +22,7 @@
     "terminal/internal": "../lib/terminal/internal.js",
     "terminal/keys": "../lib/terminal/keys.js",
     "terminal/lineeditor": "../lib/terminal/lineeditor.js",
+    "terminal/pty": "../lib/terminal/pty.js",
     "terminal/sgr": "../lib/terminal/sgr.js",
     "terminal/screen": "../lib/terminal/screen.js",
     "terminal/scrollview": "../lib/terminal/scrollview.js",

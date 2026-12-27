@@ -32,6 +32,7 @@ disableRawMode(0);
 | `terminal/lineeditor` | `LineEditor` |
 | `terminal/form` | `form`, `formKey` |
 | `terminal/capture` | `record`, `Recorder`, `VirtualScreen` |
+| `terminal/pty` | `Pty`, `PtySlave`, `termios` |
 
 `terminal/internal` holds the tty backend and is not part of the API. The specifiers are bare names. Node needs `tests/node-terminal-register.mjs` (`--import`), bun `tests/bun-tsconfig.json` (`--tsconfig-override`, paths) and deno `tests/deno-import-map.json` to resolve them.
 
@@ -440,6 +441,44 @@ The screen starts blank with the cursor at the top left: what was on the termina
 `new VirtualScreen({ columns, rows })` is the screen alone, for tests of TUI output: `write(data)`, `resize(columns, rows)`, `text({ ansi })`. It applies cursor moves, erases, line insertion and deletion, scrolling, the scroll region, the alternate screen, autowrap, wide characters and SGR, and skips every other sequence.
 
 The same jobs elsewhere: `tmux capture-pane -p [-e]` for a screenshot, `@xterm/headless` for a screen in memory, `asciinema rec` for a `.cast`.
+
+## Pseudo terminal
+
+`new Pty({ columns = 80, rows = 24, screen = true })` is a pseudo terminal inside the process, on every runtime: the object is the master end, the side of a terminal emulator, `pty.slave` the end of the program, and a line discipline sits between them. No descriptor of the system is involved, so it serves JavaScript (and whatever JavaScript can feed, such as a WebAssembly guest), not a native program: those need a kernel pty.
+
+```js
+import { Pty } from 'terminal/pty';
+
+const pty = new Pty();
+
+(async () => {
+  for await(const line of pty.slave) pty.slave.write('got ' + String.fromCharCode(...line));
+})();
+
+pty.write('helo\x7f\x7flo\r'); // what the user types
+pty.screen.text();             // once the loop ran: 'hello\ngot hello\n...'
+```
+
+| Master (`Pty`) | |
+| --- | --- |
+| `write(data)` | keys typed, a string or bytes |
+| `screen` | a `VirtualScreen` of the output, `null` with `screen: false` |
+| `onData = fn(bytes)` | gets the output; without it `read()` returns what came since the last call (the newest 1 MiB) |
+| `onClose = fn()` | the program closed its end |
+| `resize(columns, rows)` | `SIGWINCH` to the slave when the size differs |
+| `close()` | hangup: `SIGHUP`, then every read is the end of input |
+
+| Slave (`pty.slave`) | |
+| --- | --- |
+| `read(max = 4096)` | a `Uint8Array`, empty at the end of input, `null` when it would block |
+| `readAsync(max)`, `for await` | the next read that does not block; the loop ends at the end of input |
+| `write(data)` | output, returns the bytes taken, 0 once an end is closed |
+| `getAttr()`, `setAttr(attr, { flush })` | `{ iflag, oflag, lflag, cc }`, with the bits and indexes of the `termios` export (the values of Linux) |
+| `setRaw(on = true)` | as `cfmakeraw`; `setRaw(false)` restores |
+| `columns`, `rows` | the window size |
+| `onSignal = fn(name)` | `SIGINT`, `SIGQUIT`, `SIGTSTP`, `SIGWINCH`, `SIGHUP` |
+
+The discipline does `ICRNL`, `IGNCR`, `INLCR`, `OPOST` with `ONLCR` and `OCRNL`, canonical mode with erase, word erase, kill, end of file and `VEOL`, `ECHO`, `ECHOE`, `ECHOK`, `ECHONL`, `ECHOCTL`, `ISIG` with `NOFLSH`, `VMIN` and, for `readAsync()`, `VTIME` with `VMIN` 0. It has no flow control (`IXON`), no literal next (`^V`), no timer between bytes and no job control: a signal is a call of `onSignal`, nothing is interrupted by it.
 
 ## Export list
 
