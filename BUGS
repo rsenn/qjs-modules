@@ -350,3 +350,12 @@ returns null for the name and colorAt() maps it unchecked (lib/terminal/style.js
     import { gradient } from 'terminal';
     gradient('abc', ['red', 'blue']);
 
+- writer-from-js-object-leak: `ttyWrite()` to an object with a `write` method
+  leaks 64 bytes per call: valgrind reports the `jsfunc_new()` of
+  `writer_from_jsinvoke()` (`src/stream-utils.c`) as definitely lost, reached
+  from `term_write()`. Found by running the recorder tests under valgrind.
+  Root cause not looked into.
+
+      import { ttyWrite } from 'misc';
+      for(let i = 0; i < 1000; i++) ttyWrite({ write() { return 1; }, flush() {} }, 'x');
+

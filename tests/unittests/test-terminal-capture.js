@@ -274,6 +274,73 @@ tests({
     );
   },
 
+  'all: a redirection during the capture gets no marker and stays'() {
+    if(typeof scriptArgs == 'undefined') return;
+
+    const f = std.tmpfile(),
+      g = std.tmpfile(),
+      rec = record(f, { all: true }),
+      saved = os.dup(f.fileno());
+
+    os.dup2(g.fileno(), f.fileno());
+    rec.screenshot();
+    f.puts('to g');
+    f.flush();
+    rec.stop();
+    g.seek(0);
+    eq(g.readAsString(), 'to g');
+
+    os.dup2(saved, f.fileno());
+    os.close(saved);
+    g.close();
+    f.close();
+  },
+
+  'all: a reader stalling for seconds loses nothing'() {
+    if(typeof scriptArgs == 'undefined') return;
+
+    /* fits the two pipes, so only the recorder has to wait */
+    const [rd, wr] = os.pipe(),
+      pid = os.exec(['sh', '-c', 'sleep 2; cat >/dev/null'], { stdin: rd, block: false }),
+      rec = record(wr, { all: true, columns: 20, rows: 4 });
+
+    os.close(rd);
+
+    const data = new Uint8Array(120000).fill('y'.charCodeAt(0));
+
+    eq(os.write(wr, data.buffer, 0, data.length), data.length);
+    eq(rec.cast().split('y').length - 1, data.length);
+    rec.stop();
+    os.close(wr);
+    os.waitpid(pid, 0);
+  },
+
+  'all: stop returns although a child keeps writing'() {
+    if(typeof scriptArgs == 'undefined') return;
+
+    const null_ = os.open('/dev/null', os.O_WRONLY),
+      rec = record(null_, { all: true }),
+      pid = os.exec(['yes'], { stdout: null_, block: false });
+
+    os.sleep(20);
+    rec.stop();
+    os.kill(pid, 9);
+    os.waitpid(pid, 0);
+    os.close(null_);
+  },
+
+  'all: exit without stop() writes everything out'() {
+    if(typeof scriptArgs == 'undefined') return;
+
+    const f = std.tmpfile(),
+      code = "import('misc').then(m => ((globalThis.log = m.ttyCapture(1)), import('std'))).then(std => std.out.puts('at exit'))";
+
+    eq(os.exec(['/proc/self/exe', '-e', code], { stdout: f.fileno() }), 0);
+    f.seek(0);
+    eq(f.readAsString(), 'at exit');
+    f.close();
+  },
+
   'console.log is recorded once'() {
     /* bun and deno print it without going through process.stdout */
     if(typeof Bun != 'undefined' || typeof Deno != 'undefined') return;

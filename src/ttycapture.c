@@ -38,6 +38,7 @@ ttycapture_real_fd(int fd) {
 #include <stdio.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
@@ -50,13 +51,14 @@ static const char marker[] = "\033_qjs-ttycapture\007";
 
 struct TtyCapture {
   TtyCapture* next;
-  TtyLog log; /* its fd is the saved one */
-  int fd, saved, rd, wake[2];
+  TtyLog log;                     /* its fd is the saved one */
+  int fd, saved, rd, wr, wake[2]; /* wr: the end that fd is a copy of */
   pid_t pid;
   pthread_t thread;
-  pthread_mutex_t mutex; /* log and seen */
+  pthread_mutex_t mutex; /* log, seen, busy and progress */
   pthread_cond_t cond;
-  unsigned long sent, seen;
+  unsigned long sent, seen, progress;
+  int busy;       /* the thread is writing to the real descriptor */
   size_t matched; /* bytes of the marker held back */
 #ifdef TIOCGWINSZ
   struct winsize size;
@@ -77,11 +79,16 @@ ttycapture_emit(TtyCapture* cap, const char* data, size_t len) {
 
   pthread_mutex_lock(&cap->mutex);
   ttylog_add(&cap->log, data, len);
+  cap->busy = 1;
   pthread_mutex_unlock(&cap->mutex);
 
   while(done < len) {
     if((r = write(cap->saved, data + done, len - done)) >= 0) {
       done += r;
+
+      pthread_mutex_lock(&cap->mutex);
+      cap->progress++;
+      pthread_mutex_unlock(&cap->mutex);
     } else if(errno == EAGAIN) {
       struct pollfd p = {cap->saved, POLLOUT, 0};
 
@@ -90,6 +97,11 @@ ttycapture_emit(TtyCapture* cap, const char* data, size_t len) {
       break;
     }
   }
+
+  pthread_mutex_lock(&cap->mutex);
+  cap->busy = 0;
+  cap->progress++;
+  pthread_mutex_unlock(&cap->mutex);
 }
 
 /* takes the markers out of what was read */
@@ -108,7 +120,10 @@ ttycapture_filter(TtyCapture* cap, const char* data, size_t len) {
       n = cap->matched = 0;
 
       pthread_mutex_lock(&cap->mutex);
-      cap->seen++;
+
+      if(cap->seen < cap->sent)
+        cap->seen++;
+
       pthread_cond_broadcast(&cap->cond);
       pthread_mutex_unlock(&cap->mutex);
       continue;
@@ -147,7 +162,7 @@ ttycapture_thread(void* arg) {
   struct pollfd fds[2] = {{cap->rd, POLLIN, 0}, {cap->wake[0], POLLIN, 0}};
   char buf[4096];
   ssize_t r;
-  int stop = 0;
+  int stop = 0, left = 256; /* reads after the stop, a child may not end */
 
   for(;;) {
     /* once asked to stop, only what is there already */
@@ -165,6 +180,10 @@ ttycapture_thread(void* arg) {
     if(fds[0].revents) {
       if((r = read(cap->rd, buf, sizeof(buf))) > 0) {
         ttycapture_filter(cap, buf, r);
+
+        if(stop && !--left)
+          break;
+
         continue;
       }
 
@@ -301,6 +320,7 @@ ttycapture_start(int fd) {
     goto fail_wake;
   }
 
+  cap->wr = ttycapture_dup(pty[1]);
   dup2(pty[1], fd);
   close(pty[1]);
 
@@ -329,36 +349,55 @@ fail:
   return NULL;
 }
 
-/* waits for the thread to get to the end of what was written, a second at
- * most: a child writing at the same time could split the marker */
+/* waits for the thread to get to the end of what was written, for as long as
+ * the real descriptor takes it.  gives up when the thread was idle for a
+ * second: a child writing at the same time could have split the marker */
 static void
 ttycapture_sync(TtyCapture* cap) {
   struct timespec until;
+  unsigned long progress;
 
   fflush(NULL);
 
-  /* a forked child has no thread */
-  if(cap->pid != getpid() || write(cap->fd, marker, MARKER_LEN) != (ssize_t)MARKER_LEN)
-    return;
-
-  clock_gettime(CLOCK_REALTIME, &until);
-  until.tv_sec++;
-
   pthread_mutex_lock(&cap->mutex);
   cap->sent++;
+  pthread_mutex_unlock(&cap->mutex);
 
-  while(cap->seen < cap->sent)
-    if(pthread_cond_timedwait(&cap->cond, &cap->mutex, &until)) {
+  /* not through fd, the program may have redirected it */
+  if(write(cap->wr, marker, MARKER_LEN) != (ssize_t)MARKER_LEN)
+    return;
+
+  pthread_mutex_lock(&cap->mutex);
+
+  while(cap->seen < cap->sent) {
+    progress = cap->progress;
+    clock_gettime(CLOCK_REALTIME, &until);
+    until.tv_sec++;
+
+    if(pthread_cond_timedwait(&cap->cond, &cap->mutex, &until) && !cap->busy && progress == cap->progress) {
       cap->sent = cap->seen;
       break;
     }
+  }
 
   pthread_mutex_unlock(&cap->mutex);
+}
+
+/* is fd still the capture, and not something the program put there */
+static int
+ttycapture_owns(TtyCapture* cap) {
+  struct stat a, b;
+
+  return fstat(cap->fd, &a) == 0 && fstat(cap->wr, &b) == 0 && a.st_dev == b.st_dev && a.st_ino == b.st_ino && a.st_rdev == b.st_rdev;
 }
 
 TtyEntry*
 ttycapture_read(TtyCapture* cap) {
   TtyEntry* head;
+
+  /* a forked child has no thread */
+  if(cap->pid != getpid())
+    return NULL;
 
   ttycapture_sync(cap);
 
@@ -374,14 +413,16 @@ ttycapture_stop(TtyCapture* cap) {
 
   if(cap->pid == getpid()) {
     ttycapture_sync(cap);
-    dup2(cap->saved, cap->fd);
+
+    if(ttycapture_owns(cap))
+      dup2(cap->saved, cap->fd);
 
     /* never wait for the end of the stream, a child may still hold it */
     while(write(cap->wake[1], "", 1) < 0 && errno == EINTR) {
     }
 
     pthread_join(cap->thread, NULL);
-  } else {
+  } else if(ttycapture_owns(cap)) {
     dup2(cap->saved, cap->fd);
   }
 
@@ -397,6 +438,7 @@ ttycapture_stop(TtyCapture* cap) {
 
   ttylog_close(&cap->log);
   close(cap->rd);
+  close(cap->wr);
   close(cap->wake[0]);
   close(cap->wake[1]);
   close(cap->saved);

@@ -1,5 +1,14 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* src/ttycapture.c (ttycapture_sync): wait as long as the real
+	descriptor takes the output, a reader stalled for a second lost the
+	tail of the recording.  Write the marker to a descriptor of its own, it
+	went into the file fd was redirected to.
+	(ttycapture_stop): keep such a redirection.
+	(ttycapture_thread): end although a child keeps writing.
+	* tests/unittests/test-terminal-capture.js: these, and exit without
+	stop().
+	* BUGS: writer-from-js-object-leak.
 	* include/ttycapture.h, src/ttycapture.c: new capture of a file
 	descriptor through a pseudo-terminal or pipe and a thread.
 	* quickjs-misc.c (js_misc_ttyrecord): new export ttyCapture(fd).

@@ -433,7 +433,7 @@ writeFileSync('session.cast', rec.cast()); // asciinema play session.cast
 
 On qjsm, with `f` an fd or a std FILE, `ttyWrite` and what it is built on are logged in C by `misc.ttyRecord()`, with the size of the terminal at the time of each write.
 
-`record(f, { all: true })` (qjsm on Unix) captures the file descriptor itself: a pseudo-terminal, or a pipe when it is no terminal, goes in front of it and a thread copies the bytes to the real one. This records `printf`, native libraries and child processes too. Only that descriptor is captured (not `std.err` or `/dev/tty`), and a crash can lose bytes in flight.
+`record(f, { all: true })` (qjsm on Unix) captures the file descriptor itself: a pseudo-terminal, or a pipe when it is no terminal, goes in front of it and a thread copies the bytes to the real one. This records `printf`, native libraries and child processes too. Only that descriptor is captured (not `std.err` or `/dev/tty`), and a crash can lose bytes in flight. A redirection of the descriptor made during the capture stays after `stop()`. A child still running at `stop()` gets `SIGPIPE` or `EIO` on its next write to it, so end children first.
 
 The screen starts blank with the cursor at the top left: what was on the terminal before is unknown. A lone `\n` is recorded as `\r\n`, as the tty sends it.
 
