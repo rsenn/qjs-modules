@@ -359,3 +359,16 @@ returns null for the name and colorAt() maps it unchecked (lib/terminal/style.js
       import { ttyWrite } from 'misc';
       for(let i = 0; i < 1000; i++) ttyWrite({ write() { return 1; }, flush() {} }, 'x');
 
+
+- wasi-stdio-not-a-tty: lib/wasi.js reports the rights of guest fds 0-2 as
+  all set, FD_SEEK and FD_TELL among them, so wasi-libc's isatty() is false
+  even when the host's stdio is a terminal. Found while adding the tty option.
+
+      const env = new WASI({}); // bind, then fd_fdstat_get(0, ptr): rights & 36n != 0
+
+- qjsm-rejected-top-level-await-silent: a module whose top-level await rejects
+  ends qjsm with status 0 and no message, the rest of the module never runs.
+  Found when a WebAssembly LinkError vanished. Root cause not looked into.
+
+      await Promise.reject(new Error('x'));
+      console.log('not reached');

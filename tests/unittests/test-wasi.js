@@ -2,6 +2,7 @@
 import { closeSync, constants, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { WASI, errno } from '../../lib/wasi.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
+import { Pty, termios } from '../../lib/terminal.js';
 
 /* qjsm has no global WebAssembly until lib/webassembly.js is imported */
 if(!globalThis.WebAssembly) await import('../../lib/webassembly.js');
@@ -47,6 +48,18 @@ function bound(options) {
     return b.length;
   };
   env.imp = env.wasi.wasiImport;
+  return env;
+}
+
+/* a bound() WASI whose terminal is a Pty, iov(ptr, [at, len]...) */
+function terminal(options) {
+  const pty = new Pty();
+  const env = bound({ tty: pty.slave, stdout: undefined, ...options });
+
+  env.pty = pty;
+  env.iov = (ptr, ...list) => list.flat().forEach((n, i) => env.view().setUint32(ptr + i * 4, n, true));
+  env.text = (at, len) => String.fromCharCode(...env.u8().subarray(at, at + len));
+  env.tty = env.wasi.getImportObject().wasi_tty;
   return env;
 }
 
@@ -262,6 +275,110 @@ tests({
     eq(env.imp.fd_seek(99, 0n, 0, 0), errno.BADF);
     eq(env.imp.fd_write(99, 0, 0, 0), errno.BADF);
     env.done();
+  },
+  'filestat of the host stdio is a character device'() {
+    const env = bound();
+
+    eq(env.imp.fd_filestat_get(0, 400), 0);
+    eq(env.view().getUint8(416), 2);
+    assert(!('wasi_tty' in env.wasi.getImportObject()));
+    env.done();
+  },
+  'a tty is a character device without seek rights'() {
+    const env = terminal();
+
+    for(let fd = 0; fd < 3; fd++) {
+      eq(env.imp.fd_fdstat_get(fd, 200), 0);
+      eq(env.view().getUint8(200), 2);
+      eq(env.view().getBigUint64(208, true) & 36n, 0n);
+      eq(env.imp.fd_filestat_get(fd, 400), 0);
+      eq(env.view().getUint8(416), 2);
+    }
+    eq(env.imp.fd_seek(0, 0n, 0, 0), errno.SPIPE);
+    eq(env.imp.fd_pread(0, 0, 0, 0n, 0), errno.SPIPE);
+    env.done();
+  },
+  'fd_write of a tty reaches its screen'() {
+    const env = terminal();
+    const { imp, view, put, iov, pty } = env;
+
+    put(100, 'ab\n');
+    put(110, 'c');
+    iov(200, [100, 3], [110, 1]);
+    eq(imp.fd_write(1, 200, 2, 300), 0);
+    eq(view().getUint32(300, true), 4);
+    eq(imp.fd_write(2, 200, 2, 300), 0);
+    eq(pty.screen.text().replace(/\n+$/, ''), 'ab\ncab\nc');
+    pty.slave.close();
+    eq(imp.fd_write(1, 200, 2, 300), errno.IO);
+    env.done();
+  },
+  'fd_read of a tty takes one line, scattered'() {
+    const env = terminal();
+    const { imp, view, iov, text, pty } = env;
+
+    iov(200, [100, 2], [110, 8]);
+    eq(imp.fd_read(0, 200, 2, 300), errno.AGAIN);
+    pty.write('abc\rde\r');
+    eq(imp.fd_read(0, 200, 2, 300), 0);
+    eq(view().getUint32(300, true), 4);
+    eq(text(100, 2) + text(110, 2), 'abc\n');
+    eq(imp.fd_read(0, 200, 2, 300), 0);
+    eq(view().getUint32(300, true), 3);
+
+    /* an end of input after a full buffer is the next read's */
+    pty.write('xy\x04\x04');
+    iov(200, [100, 2]);
+    eq(imp.fd_read(0, 200, 1, 300), 0);
+    eq(view().getUint32(300, true), 2);
+    eq(imp.fd_read(0, 200, 1, 300), 0);
+    eq(view().getUint32(300, true), 0);
+    eq(imp.fd_read(0, 200, 1, 300), errno.AGAIN);
+    env.done();
+  },
+  'wasi_tty gets and sets the attributes'() {
+    const env = terminal();
+    const { tty, view, u8, pty } = env;
+    const { ICANON, ECHO, VMIN } = termios;
+
+    eq(tty.tcgetattr(0, 500), 0);
+    eq(view().getUint32(508, true), 0xbf);
+    eq(view().getUint32(512, true), pty.slave.getAttr().lflag);
+    eq(u8()[516 + VMIN], 1);
+
+    pty.write('typed');
+    view().setUint32(508, 0x123, true);
+    view().setUint32(512, view().getUint32(512, true) & ~(ICANON | ECHO), true);
+    eq(tty.tcsetattr(0, 0, 500), 0);
+    eq(pty.slave.getAttr().lflag & (ICANON | ECHO), 0);
+    eq(new TextDecoder().decode(pty.slave.read()), 'typed');
+    eq(tty.tcgetattr(0, 600), 0);
+    eq(view().getUint32(608, true), 0x123);
+
+    pty.write('dropped');
+    eq(tty.tcsetattr(0, 2, 500), 0);
+    eq(pty.slave.read(), null);
+    eq(tty.tcsetattr(0, 3, 500), errno.INVAL);
+    eq(tty.interrupted(), 0);
+    env.done();
+  },
+  'a fd given by number is not the tty'() {
+    const env = terminal({ stderr: 2 });
+
+    eq(env.tty.tcgetattr(2, 500), errno.NOTTY);
+    eq(env.tty.tcsetattr(3, 0, 500), errno.NOTTY);
+    eq(env.tty.tcgetattr(0, 500), 0);
+    env.done();
+  },
+  'tty needs read() and write()'() {
+    let error;
+
+    try {
+      new WASI({ tty: {} });
+    } catch(e) {
+      error = e;
+    }
+    assert(error instanceof TypeError);
   },
   'sockets are not implemented'() {
     const env = bound();

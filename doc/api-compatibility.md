@@ -1125,7 +1125,7 @@ silently hashing with an unavailable algorithm.
 **Spec:** https://nodejs.org/api/wasi.html  
 **Exports:** `WASI` (`getImportObject()`, `wasiImport`, `start()`, `initialize()`, `finalizeBindings()`), `errno`  
 **Runtime Compatibility:** qjsm, Node.js, Bun, Deno (uses only `fs`, `process`, `Atomics`, `crypto`)  
-**Notes:** Sockets are not implemented. See doc/js/wasi.md.
+**Notes:** Sockets are not implemented. The `tty` option and the `wasi_tty` imports are additions. See doc/js/wasi.md.
 
 ### lib/globals.js
 **Module:** `globals`  

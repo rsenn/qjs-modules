@@ -1,5 +1,12 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/wasi.js (WASI): a tty option, an object such as a Pty's slave that
+	serves guest fds 0-2, with the wasi_tty imports of its termios.
+	(fd_filestat_get): stat of the host's stdio failed with EIO.
+	(errno): NOTTY.
+	* tests/unittests/test-wasi.js: these.
+	* doc/js/wasi.md: the option.
+
 	* lib/terminal/pty.js (Discipline): a read pending or made after the
 	slave closed returns the end of input, it waited for ever.  A cc[] of 0
 	turns its key off.  Input typed in raw mode is one read in canonical

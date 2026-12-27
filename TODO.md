@@ -10,9 +10,9 @@ This supersedes the sparse root-level `TODO` file; its four items are folded in 
 
 ## `terminal/pty`
 
-- [ ] run `shish-web.wasm` (`~/Sources/shish/web/wasi-host.js`) in a `Pty` pane: its blocking `input.read` needs a Worker
-  with `ringInput`/`ringOutput` (unverified on qjsm: wasm in a Worker, `Atomics.wait`), and the host has a line discipline of
-  its own, so the slave has to be raw (`setRaw`) or the host needs a way to take an outside tty
+- [ ] live `shish-web.wasm` in a `Pty`: `new WASI({ tty: pty.slave })` runs it with preloaded keys, but `start()` is
+  synchronous, so typing needs a `tty.read` that blocks on the real terminal, or the guest in a Worker (unverified on
+  qjsm: wasm in a Worker, `Atomics.wait`)
 
 ## From qjs-flow (2026-11-27): terminal lib as the TUI backend of an immediate-mode UI
 
