@@ -63,6 +63,13 @@ tests({
     eq(v.text({ ansi: true }), '\x1b[0;1;38;2;1;2;3ma\x1b[0;38;2;1;2;3mb\x1b[0;44m   \x1b[0m');
   },
 
+  'ASCII over half of a wide character, and at the last column'() {
+    eq(screen('漢字\x1b[1;1Hy'), 'y 字\n\n');
+    eq(screen('漢', 1, 1), '漢');
+    eq(screen('漢\rab', 1, 2), 'a\nb');
+    eq(screen('\x1b[?7labc漢de', 4, 1), 'ab e');
+  },
+
   /* blanks of one background share a cell */
   'blanks keep their background when the pen changes'() {
     const v = new VirtualScreen({ columns: 3, rows: 3 });

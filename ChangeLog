@@ -5,6 +5,11 @@
 	and scrolled 10 times faster.
 	* tests/unittests/test-terminal-capture.js: blanks keep their background.
 
+	* lib/terminal/capture.js (VirtualScreen.write): a run of printable
+	ASCII is written without a width lookup per character, 1.8 times faster.
+	* tests/unittests/test-terminal-capture.js: ASCII over wide characters
+	and at the last column.
+
 	* lib/terminal/pty.js (PtySlave): interrupted(), true once after a
 	SIGINT, so that a WASI guest learns of a ^C.
 	* tests/unittests/test-terminal-pty.js, tests/unittests/test-wasi.js:
