@@ -1,5 +1,17 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/terminal/capture.js: new, record() returns a Recorder of the
+	program's own output with screenshot({ ansi }) and an asciinema v2
+	cast(), VirtualScreen is the screen behind it.  Exported by
+	lib/terminal.js and built into qjsm (cmake/qjsm.cmake).
+	* lib/terminal/internal.js (ttyWrite): new, the backend's write
+	followed by the taps a recording sets.  core.js re-exports it.
+	* utilities/doc-api.js: terminal_capture and terminal_form go into
+	doc/js/terminal.md.
+	* tests/unittests/test-terminal-capture.js: new, portable.
+	* tests/deno-import-map.json: terminal/capture.
+	* doc/js/terminal.md: Recording and screenshots section.
+
 	* lib/terminal/form.js: new, a form of choice, list and text fields
 	as the pure functions form() and formKey().  Exported by
 	lib/terminal.js and built into qjsm (cmake/qjsm.cmake).
