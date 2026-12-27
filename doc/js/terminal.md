@@ -433,6 +433,8 @@ writeFileSync('session.cast', rec.cast()); // asciinema play session.cast
 
 On qjsm, with `f` an fd or a std FILE, `ttyWrite` and what it is built on are logged in C by `misc.ttyRecord()`, with the size of the terminal at the time of each write.
 
+`record(f, { all: true })` (qjsm on Unix) captures the file descriptor itself: a pseudo-terminal, or a pipe when it is no terminal, goes in front of it and a thread copies the bytes to the real one. This records `printf`, native libraries and child processes too. Only that descriptor is captured (not `std.err` or `/dev/tty`), and a crash can lose bytes in flight.
+
 The screen starts blank with the cursor at the top left: what was on the terminal before is unknown. A lone `\n` is recorded as `\r\n`, as the tty sends it.
 
 `new VirtualScreen({ columns, rows })` is the screen alone, for tests of TUI output: `write(data)`, `resize(columns, rows)`, `text({ ansi })`. It applies cursor moves, erases, line insertion and deletion, scrolling, the scroll region, the alternate screen, autowrap, wide characters and SGR, and skips every other sequence.

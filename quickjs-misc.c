@@ -19,6 +19,7 @@
 #include "iteration.h"
 #include "base64.h"
 #include "stream-utils.h"
+#include "ttycapture.h"
 #include "ttylog.h"
 #include "quickjs-syscallerror.h"
 
@@ -4576,6 +4577,9 @@ js_misc_ttygetwinsize(JSContext* ctx, JSValueConst this_val, int argc, JSValueCo
   if(JS_ToInt32(ctx, &fd, argv[0]))
     return JS_EXCEPTION;
 
+  /* a captured fd is a pseudo-terminal, its size follows the real one late */
+  fd = ttycapture_real_fd(fd);
+
 #if WINDOWS_NATIVE
   {
     CONSOLE_SCREEN_BUFFER_INFO sbi;
@@ -4637,13 +4641,29 @@ js_misc_ttywrite(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst a
 /* TtyRecorder: the log of what goes to one fd, made by ttyRecord() */
 static JSClassID js_misc_ttyrecorder_class_id;
 
+typedef struct {
+  TtyLog log;      /* of ttyRecord, tapped by tty_write */
+  TtyCapture* cap; /* of ttyCapture, else NULL */
+} TtyRecorder;
+
+static void
+js_misc_ttyrecorder_end(TtyRecorder* rec) {
+  if(rec->cap) {
+    ttycapture_stop(rec->cap);
+    rec->cap = NULL;
+  }
+
+  ttylog_close(&rec->log);
+  rec->log.fd = -1;
+}
+
 static void
 js_misc_ttyrecorder_finalizer(JSRuntime* rt, JSValue val) {
-  TtyLog* log;
+  TtyRecorder* rec;
 
-  if((log = JS_GetOpaque(val, js_misc_ttyrecorder_class_id))) {
-    ttylog_close(log);
-    js_free_rt(rt, log);
+  if((rec = JS_GetOpaque(val, js_misc_ttyrecorder_class_id))) {
+    js_misc_ttyrecorder_end(rec);
+    js_free_rt(rt, rec);
   }
 }
 
@@ -4675,19 +4695,20 @@ enum {
  */
 static JSValue
 js_misc_ttyrecorder_method(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[], int magic) {
-  TtyLog* log;
+  TtyRecorder* rec;
   TtyEntry *e, *next;
   JSValue arr, item;
   uint32_t i = 0;
 
-  if(!(log = JS_GetOpaque2(ctx, this_val, js_misc_ttyrecorder_class_id)))
+  if(!(rec = JS_GetOpaque2(ctx, this_val, js_misc_ttyrecorder_class_id)))
     return JS_EXCEPTION;
 
   switch(magic) {
     case TTYRECORDER_PUSH: {
       InputBuffer in;
 
-      if(tty_writing || log->fd < 0 || argc < 1)
+      /* a capture sees the writes itself */
+      if(tty_writing || rec->cap || rec->log.fd < 0 || argc < 1)
         break;
 
       in = js_input_chars(ctx, argv[0]);
@@ -4695,7 +4716,7 @@ js_misc_ttyrecorder_method(JSContext* ctx, JSValueConst this_val, int argc, JSVa
       if(JS_IsException(in.value))
         return JS_EXCEPTION;
 
-      ttylog_add(log, inputbuffer_data(&in), inputbuffer_length(&in));
+      ttylog_add(&rec->log, inputbuffer_data(&in), inputbuffer_length(&in));
       inputbuffer_free(&in, ctx);
       break;
     }
@@ -4703,7 +4724,7 @@ js_misc_ttyrecorder_method(JSContext* ctx, JSValueConst this_val, int argc, JSVa
     case TTYRECORDER_READ: {
       arr = JS_NewArray(ctx);
 
-      for(e = ttylog_take(log); e; e = next) {
+      for(e = rec->cap ? ttycapture_read(rec->cap) : ttylog_take(&rec->log); e; e = next) {
         next = e->next;
         item = JS_NewArray(ctx);
         JS_SetPropertyUint32(ctx, item, 0, JS_NewFloat64(ctx, e->time));
@@ -4718,8 +4739,7 @@ js_misc_ttyrecorder_method(JSContext* ctx, JSValueConst this_val, int argc, JSVa
     }
 
     case TTYRECORDER_CLOSE: {
-      ttylog_close(log);
-      log->fd = -1;
+      js_misc_ttyrecorder_end(rec);
       break;
     }
 
@@ -4739,6 +4759,28 @@ static const JSCFunctionListEntry js_misc_ttyrecorder_proto[] = {
     JS_PROP_STRING_DEF("[Symbol.toStringTag]", "TtyRecorder", JS_PROP_CONFIGURABLE),
 };
 
+/* a TtyRecorder with an empty log */
+static JSValue
+js_misc_ttyrecorder_new(JSContext* ctx, TtyRecorder** recp) {
+  JSValue obj;
+  TtyRecorder* rec;
+
+  if(!(rec = js_mallocz(ctx, sizeof(TtyRecorder))))
+    return JS_EXCEPTION;
+
+  obj = JS_NewObjectClass(ctx, js_misc_ttyrecorder_class_id);
+
+  if(JS_IsException(obj)) {
+    js_free(ctx, rec);
+    return obj;
+  }
+
+  ttylog_init(&rec->log, -1);
+  JS_SetOpaque(obj, rec);
+  *recp = rec;
+  return obj;
+}
+
 /* ttyRecord: logs what tty_write sends to fd
  *
  *   const rec = ttyRecord(1)
@@ -4747,32 +4789,42 @@ static const JSCFunctionListEntry js_misc_ttyrecorder_proto[] = {
  *
  *   returns TtyRecorder
  *
- * throws on a negative fd.
+ * ttyCapture: logs everything written to fd
+ *
+ *   const rec = ttyCapture(1)
+ *
+ *   number  fd  replaced by a pseudo-terminal, or a pipe when it is no
+ *               terminal, until close()
+ *
+ *   returns TtyRecorder, read() waits for what was written so far
+ *
+ * both throw on a negative fd. ttyCapture also when fd is captured already
+ * or can't be, and on Windows and WASM.
  */
 static JSValue
-js_misc_ttyrecord(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[]) {
+js_misc_ttyrecord(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[], int capture) {
   int32_t fd;
   JSValue obj;
-  TtyLog* log;
+  TtyRecorder* rec;
 
   if(JS_ToInt32(ctx, &fd, argv[0]))
     return JS_EXCEPTION;
 
   if(fd < 0)
-    return JS_ThrowRangeError(ctx, "ttyRecord: no file descriptor");
+    return JS_ThrowRangeError(ctx, "no file descriptor");
 
-  if(!(log = js_malloc(ctx, sizeof(TtyLog))))
-    return JS_EXCEPTION;
+  obj = js_misc_ttyrecorder_new(ctx, &rec);
 
-  obj = JS_NewObjectClass(ctx, js_misc_ttyrecorder_class_id);
-
-  if(JS_IsException(obj)) {
-    js_free(ctx, log);
+  if(JS_IsException(obj))
     return obj;
+
+  if(!capture) {
+    ttylog_open(&rec->log, fd);
+  } else if(!(rec->cap = ttycapture_start(fd))) {
+    JS_FreeValue(ctx, obj);
+    return JS_ThrowInternalError(ctx, "ttyCapture: %s", strerror(errno));
   }
 
-  ttylog_open(log, fd);
-  JS_SetOpaque(obj, log);
   return obj;
 }
 
@@ -5197,7 +5249,8 @@ JS_MISC_TABLE(js_misc_funcs)
     JS_CFUNC_DEF("ttyGetWinSize", 1, js_misc_ttygetwinsize),
     JS_CFUNC_DEF("ttyWrite", 2, js_misc_ttywrite),
     JS_CFUNC_DEF("ttyRead", 4, js_misc_ttyread),
-    JS_CFUNC_DEF("ttyRecord", 1, js_misc_ttyrecord),
+    JS_CFUNC_MAGIC_DEF("ttyRecord", 1, js_misc_ttyrecord, 0),
+    JS_CFUNC_MAGIC_DEF("ttyCapture", 1, js_misc_ttyrecord, 1),
     JS_CFUNC_DEF("enqueueJob", 1, js_misc_enqueue_job),
     JS_CONSTANT(JS_EVAL_TYPE_GLOBAL),
     JS_CONSTANT(JS_EVAL_TYPE_MODULE),

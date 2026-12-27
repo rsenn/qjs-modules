@@ -38,10 +38,16 @@ ttylog_time(void) {
 }
 
 void
-ttylog_open(TtyLog* log, int fd) {
+ttylog_init(TtyLog* log, int fd) {
+  log->next = NULL;
   log->fd = fd;
   log->head = NULL;
   log->tail = &log->head;
+}
+
+void
+ttylog_open(TtyLog* log, int fd) {
+  ttylog_init(log, fd);
   log->next = logs;
   logs = log;
 }

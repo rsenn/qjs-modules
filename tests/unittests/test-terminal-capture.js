@@ -5,7 +5,8 @@ import { record, Screen, ttyWrite, VirtualScreen } from '../../lib/terminal.js';
 
 /* qjsm only, a static import would fail elsewhere */
 const misc = typeof scriptArgs != 'undefined' ? await import('misc') : undefined,
-  std = typeof scriptArgs != 'undefined' ? await import('std') : undefined;
+  std = typeof scriptArgs != 'undefined' ? await import('std') : undefined,
+  os = typeof scriptArgs != 'undefined' ? await import('os') : undefined;
 
 const screen = (data, columns = 10, rows = 3) => new VirtualScreen({ columns, rows }).write(data).text();
 
@@ -240,6 +241,37 @@ tests({
     log.push('z');
     eq(log.read().length, 0);
     f.close();
+  },
+
+  'all: true records what printf and a child write to the fd'() {
+    if(typeof scriptArgs == 'undefined') return;
+
+    const f = std.tmpfile(),
+      rec = record(f, { all: true, columns: 20, rows: 4 }),
+      big = 'x'.repeat(100000);
+
+    f.printf('%s ', 'printf');
+    f.flush();
+    os.exec(['sh', '-c', 'printf "child "'], { stdout: f.fileno() });
+    f.puts(big);
+    eq(rec.cast().includes('child '), true);
+    f.puts('end');
+    rec.stop();
+    f.puts(' after');
+    f.flush();
+    f.seek(0);
+
+    eq(f.readAsString(), 'printf child ' + big + 'end after');
+    eq(
+      rec
+        .cast()
+        .trimEnd()
+        .split('\n')
+        .slice(1)
+        .map(line => JSON.parse(line)[2])
+        .join(''),
+      'printf child ' + big + 'end',
+    );
   },
 
   'console.log is recorded once'() {

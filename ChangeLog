@@ -1,5 +1,13 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* include/ttycapture.h, src/ttycapture.c: new capture of a file
+	descriptor through a pseudo-terminal or pipe and a thread.
+	* quickjs-misc.c (js_misc_ttyrecord): new export ttyCapture(fd).
+	(js_misc_ttygetwinsize): ask the real terminal of a captured fd.
+	* lib/terminal/capture.js (Recorder): option all, records every byte
+	written to the fd, child processes included.
+	* CMakeLists.txt: link misc with pthread.
+	* tests/unittests/test-terminal-capture.js: the fd capture.
 	* include/ttylog.h, src/ttylog.c (ttylog_open, ttylog_add, ttylog_tap):
 	new log of the bytes written to a terminal, with time and size.
 	* quickjs-misc.c (tty_write): adds to the logs of the fd written to.

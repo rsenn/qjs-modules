@@ -976,6 +976,10 @@ endif(NOT HAVE_INET_NTOP)
 
 list(APPEND sockets_LIBRARIES qjs-syscallerror)
 list(APPEND misc_LIBRARIES qjs-syscallerror)
+# the thread of src/ttycapture.c
+if(LIBPTHREAD_LIBRARY)
+  list(APPEND misc_LIBRARIES ${LIBPTHREAD_LIBRARY})
+endif()
 
 file(GLOB tutf8e_SOURCES third_party/tutf8e/include/*.h third_party/tutf8e/include/tutf8e/*.h
      third_party/tutf8e/src/*.c)

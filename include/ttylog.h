@@ -20,6 +20,9 @@ typedef struct TtyLog {
   TtyEntry *head, **tail;
 } TtyLog;
 
+/* an empty log, not tapped: the size of the terminal is asked of fd */
+void ttylog_init(TtyLog*, int fd);
+
 /* starts the log of fd, ttylog_tap() of that fd goes into it */
 void ttylog_open(TtyLog*, int fd);
 
