@@ -17,6 +17,17 @@ const typed = (keys, options) => {
 const screen = pty => pty.screen.text().replace(/\n+$/, '');
 
 tests({
+  'interrupted() is true once after ^C'() {
+    const pty = typed('\x03');
+
+    eq(pty.slave.interrupted(), true);
+    eq(pty.slave.interrupted(), false);
+
+    pty.slave.setRaw();
+    pty.write('\x03');
+    eq(pty.slave.interrupted(), false);
+    eq(str(pty.slave.read()), '\x03');
+  },
   'a line is read after return, and echoed'() {
     const pty = typed('hel');
 

@@ -360,6 +360,11 @@ tests({
     eq(pty.slave.read(), null);
     eq(tty.tcsetattr(0, 3, 500), errno.INVAL);
     eq(tty.interrupted(), 0);
+
+    pty.slave.setAttr({ lflag: termios.ISIG });
+    pty.write('\x03');
+    eq(tty.interrupted(), 1);
+    eq(tty.interrupted(), 0);
     env.done();
   },
   'a fd given by number is not the tty'() {
