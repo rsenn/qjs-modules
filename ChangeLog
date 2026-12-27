@@ -617,5 +617,8 @@
 	* lib/node/v8.js, lib/loaders/node.js: node:v8 serialize() and
 	deserialize().
 	* cmake/qjsm.cmake: both built into qjsm.
+	* lib/worker.js, lib/worker-entry.js, lib/node/worker_threads.js:
+	messages, workerData and environment data go through
+	structured-data: cycles, custom classes, Blob, URL.
 	* doc/js/structured-data.md, doc/js/node-v8.md, tests/unittests/:
 	docs and tests.

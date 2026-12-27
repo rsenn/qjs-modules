@@ -6,6 +6,7 @@ import { relative } from 'path';
 import { File } from 'file';
 import { setEnvironmentData } from 'node:worker_threads';
 import { assert, eq, tests } from '../../lib/tinytest.js';
+import { Point } from '../fixtures/worker-point.js';
 
 const fixture = import.meta.filename.replace(/unittests\/[^/]*$/, 'fixtures/worker-echo.js');
 const fx = name => import.meta.filename.replace(/unittests\/[^/]*$/, 'fixtures/' + name);
@@ -75,6 +76,30 @@ tests({
     assert(echo.m.get('k').a[0] instanceof Map);
     eq(JSON.stringify(echo.plain), '[1,{"x":2}]');
     eq(echo['@@worker-clone'], 'Map');
+    w.terminate();
+  },
+  async 'registered classes, cycles, Blob, URL and RegExp cross in both directions'() {
+    setEnvironmentData('point', new Point(3));
+
+    const w = new Worker(fx('worker-codec.js'), { workerData: { p: new Point(2) }, preload: fx('worker-point.js') });
+    const map = new Map();
+
+    setEnvironmentData('point', undefined);
+    map.set('self', map);
+    w.postMessage({ point: new Point(1), map, blob: new Blob(['b']), url: new URL('http://x/y'), regexp: /a/g });
+
+    const { data } = await once(w, 'message');
+
+    assert(data.point instanceof Point);
+    eq(data.point.x, 2);
+    eq(JSON.stringify(data.seen), '[true,true,true,true,"b","http://x/y","/a/g",2,3]');
+    w.terminate();
+  },
+  async 'postMessage() of what cannot be cloned fires messageerror'() {
+    const w = new Worker(fixture), failed = once(w, 'messageerror');
+
+    w.postMessage({ f: () => 1 });
+    await failed;
     w.terminate();
   },
   async 'an exception while the module loads fires error then close(1)'() {

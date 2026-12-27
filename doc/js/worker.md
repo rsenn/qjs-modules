@@ -23,7 +23,7 @@ self.onmessage = e => {
 | --- | --- |
 | `Worker` | extends `EventTarget`; `postMessage()`, `terminate()`, `ref()`, `unref()`, `name`, `threadId` (1, 2, ... in creation order), handlers `onopen`, `onmessage`, `onmessageerror`, `onerror`, `onclose` |
 | `MessageEvent`, `ErrorEvent`, `CloseEvent` | event classes, with `data`, `message`/`error`, `code`/`reason` |
-| `encodeMessage`, `decodeMessage` | internal: the Map/Set codec used by both sides |
+| `encodeMessage`, `decodeMessage` | internal: [structured-data](structured-data.md) as used by both sides |
 
 A specifier may also be a `blob:` URL from `URL.createObjectURL(blob)`: the bytes go to a temp file
 (`$TMPDIR/.qjs-worker-<pid>-<threadId>.mjs`, `.ts` when the blob type contains `typescript` or the `File` is named
@@ -60,6 +60,16 @@ The worker module runs behind `lib/worker-entry.js`, which loads the `node` load
 Messages posted before the module finished loading (including a top-level `await`) are queued and delivered after it.
 An exception thrown while the module loads fires `error`, then `close` with code 1.
 
+## What can be sent
+
+Messages, `workerData` and environment data are cloned by [structured-data](structured-data.md): cycles, `Map`,
+`Set`, errors, `URL`, `Blob`, `File` and `SharedArrayBuffer` among the rest. `postMessage()` of a value that cannot be
+cloned (a function, a `Promise`, ...) fires `messageerror` on the parent `Worker` and throws `DataCloneError` inside the
+worker; a value the receiving side cannot rebuild fires `error`.
+
+A custom class crosses after the receiving side has called `register()`, on the parent before the message arrives, in
+the worker in the worker module or a `preload`. For `workerData` and environment data it has to be a `preload`.
+
 ## node:worker_threads
 
 `isMainThread`, `threadId` (0 on the main thread), `workerData`, `parentPort` (`on('message', data)`, `postMessage`,
@@ -74,8 +84,6 @@ before the first `await` of the module.
 
 - `terminate()` only detaches (no more events, the process may exit); the thread cannot be killed.
   A worker that ends by itself without `close()`/`process.exit()` gives no `close`.
-- `Map` and `Set` are cloned by a tagged encoder (also nested in arrays and plain objects, the key `@@worker-clone` is
-  escaped); a cycle through a `Map` or `Set` throws `DataCloneError`. Other values use the `os.Worker` clone.
 - no transfer list, no `MessageChannel`/`MessagePort`, `MessageEvent.ports` is empty
 - an exception thrown later in a callback is not reported to the parent
 - constructor options other than `name`, `workerData`, `preload` and `ref` (`type`, `smol`, ...) are ignored; `blob:` URLs are not accepted in `preload`
