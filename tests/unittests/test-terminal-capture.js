@@ -3,6 +3,10 @@
 import { tests, eq } from '../../lib/tinytest.js';
 import { record, Screen, ttyWrite, VirtualScreen } from '../../lib/terminal.js';
 
+/* qjsm only, a static import would fail elsewhere */
+const misc = typeof scriptArgs != 'undefined' ? await import('misc') : undefined,
+  std = typeof scriptArgs != 'undefined' ? await import('std') : undefined;
+
 const screen = (data, columns = 10, rows = 3) => new VirtualScreen({ columns, rows }).write(data).text();
 
 /* a stream that swallows what is written, on a fd no terminal has.
@@ -183,6 +187,59 @@ tests({
     eq(header.width, 80);
     eq(events.map(e => e[1]).join(''), 'o');
     eq(rec.screenshot().split('\n').length, 24);
+  },
+
+  'a std FILE is recorded by misc, in the order of the writes'() {
+    /* qjsm only: a sink as above never reaches the native log */
+    if(typeof scriptArgs == 'undefined') return;
+
+    const f = std.tmpfile(),
+      rec = record(f, { columns: 20, rows: 4 });
+
+    ttyWrite(f, 'a ');
+    f.puts('b ');
+    /* past the tap of lib/terminal.js, only misc's log sees this */
+    misc.ttyWrite(f.fileno(), 'c ');
+    f.write(new Uint8Array([100, 32]).buffer, 0, 2);
+    misc.clearLine(f, 0);
+    misc.setCursorPosition(f, 8, 0);
+    ttyWrite(f, 'e');
+    rec.stop();
+    ttyWrite(f, 'after');
+    f.close();
+
+    eq(rec.screenshot(), 'a b c d e\n\n\n');
+
+    const [, ...events] = rec.cast().trimEnd().split('\n').map(line => JSON.parse(line));
+
+    eq(events.length, 7);
+    eq(events.map(e => e[2]).join(''), 'a b c d \x1b[0K\x1b[1;9He');
+    eq(
+      events.every((e, i) => i == 0 || e[0] >= events[i - 1][0]),
+      true,
+    );
+  },
+
+  'ttyRecord'() {
+    if(typeof scriptArgs == 'undefined') return;
+
+    const f = std.tmpfile(),
+      log = misc.ttyRecord(f.fileno());
+
+    ttyWrite(f, 'x\n');
+    log.push('y');
+
+    const entries = log.read();
+
+    eq(entries.length, 2);
+    eq(new Uint8Array(entries[1][1])[0], 'y'.charCodeAt(0));
+    eq(entries[0][2], 0);
+    eq(log.read().length, 0);
+    log.close();
+    ttyWrite(f, 'z');
+    log.push('z');
+    eq(log.read().length, 0);
+    f.close();
   },
 
   'console.log is recorded once'() {

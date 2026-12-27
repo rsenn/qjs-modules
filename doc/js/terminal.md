@@ -427,9 +427,11 @@ writeFileSync('session.cast', rec.cast()); // asciinema play session.cast
 
 | Recorded | Not recorded |
 | --- | --- |
-| `ttyWrite()` to the same file descriptor: the terminal modules, `repl`, `readline`, `process.stdout` | child processes, native libraries writing to the fd |
+| `ttyWrite()` to the same file descriptor: the terminal modules, `repl`, `readline`, `process.stdout`; on qjsm also `misc.ttyWrite()`, `clearScreen()`, `setCursorPosition()` | child processes, native libraries writing to the fd |
 | `f.puts()` and `f.write()`, so `console.log` on qjsm and node | `f.printf()`, `f.putByte()`, `console.log` on bun and deno |
 | | `std.err` when `f` is `std.out`, record it separately |
+
+On qjsm, with `f` an fd or a std FILE, `ttyWrite` and what it is built on are logged in C by `misc.ttyRecord()`, with the size of the terminal at the time of each write.
 
 The screen starts blank with the cursor at the top left: what was on the terminal before is unknown. A lone `\n` is recorded as `\r\n`, as the tty sends it.
 

@@ -1,5 +1,14 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* include/ttylog.h, src/ttylog.c (ttylog_open, ttylog_add, ttylog_tap):
+	new log of the bytes written to a terminal, with time and size.
+	* quickjs-misc.c (tty_write): adds to the logs of the fd written to.
+	(js_misc_ttyrecord): new export ttyRecord(fd), returns a TtyRecorder.
+	* lib/terminal/internal.js (ttyRecord): export it, qjsm only.
+	* lib/terminal/capture.js (Recorder): take the writes to an fd or a
+	std FILE from misc, so that misc.ttyWrite(), clearScreen() and
+	setCursorPosition() are recorded too.
+	* tests/unittests/test-terminal-capture.js: the native log.
 	* lib/terminal/capture.js (Recorder): the virtual screen is brought up
 	to date by screenshot(), a write only stores the event.  A redraw
 	while recording no longer pays for VirtualScreen.

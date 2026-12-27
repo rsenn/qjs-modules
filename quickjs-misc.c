@@ -19,6 +19,7 @@
 #include "iteration.h"
 #include "base64.h"
 #include "stream-utils.h"
+#include "ttylog.h"
 #include "quickjs-syscallerror.h"
 
 #if WINDOWS_NATIVE
@@ -465,7 +466,7 @@ term_console(HANDLE h) {
  * returns TRUE when all of buf was handled, never throws.
  */
 static BOOL
-tty_write(JSContext* ctx, JSValueConst out, const void* buf, size_t len) {
+tty_write_raw(JSContext* ctx, JSValueConst out, const void* buf, size_t len) {
 #if WINDOWS_NATIVE
   HANDLE h = term_handle(ctx, out);
   DWORD mode;
@@ -475,6 +476,60 @@ tty_write(JSContext* ctx, JSValueConst out, const void* buf, size_t len) {
 #endif
 
   return term_write(ctx, out, buf, len);
+}
+
+/* the fd of an fd number or a std FILE, else -1.  a FILE has no toStringTag,
+ * it is told apart by its methods */
+static int32_t
+tty_fd(JSContext* ctx, JSValueConst out) {
+  static const char* const methods[] = {"fileno", "getline", "putByte"};
+  int32_t fd = -1;
+  JSValue ret;
+  size_t i;
+
+  if(JS_IsNumber(out)) {
+    JS_ToInt32(ctx, &fd, out);
+    return fd;
+  }
+
+  if(!JS_IsObject(out))
+    return -1;
+
+  for(i = 0; i < countof(methods); i++)
+    if(!js_has_propertystr(ctx, out, methods[i]))
+      return -1;
+
+  ret = js_invoke(ctx, out, "fileno", 0, 0);
+
+  if(JS_IsException(ret) || JS_ToInt32(ctx, &fd, ret)) {
+    JS_FreeValue(ctx, JS_GetException(ctx));
+    fd = -1;
+  }
+
+  JS_FreeValue(ctx, ret);
+  return fd;
+}
+
+/* set while tty_write runs: it calls f.write of a std FILE, which a recorder
+ * wraps to push() into the same log */
+static thread_local int tty_writing;
+
+/* tty_write_raw, then the bytes into the logs of ttyRecord().  only an fd
+ * number and a std FILE are logged here, what has another write method is
+ * recorded by its caller */
+static BOOL
+tty_write(JSContext* ctx, JSValueConst out, const void* buf, size_t len) {
+  BOOL ok;
+
+  tty_writing++;
+  ok = tty_write_raw(ctx, out, buf, len);
+  tty_writing--;
+
+  if(!ok || !ttylog_active())
+    return ok;
+
+  ttylog_tap(tty_fd(ctx, out), buf, len);
+  return ok;
 }
 
 #if WINDOWS_NATIVE
@@ -4579,6 +4634,148 @@ js_misc_ttywrite(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst a
   return JS_NewBool(ctx, ok);
 }
 
+/* TtyRecorder: the log of what goes to one fd, made by ttyRecord() */
+static JSClassID js_misc_ttyrecorder_class_id;
+
+static void
+js_misc_ttyrecorder_finalizer(JSRuntime* rt, JSValue val) {
+  TtyLog* log;
+
+  if((log = JS_GetOpaque(val, js_misc_ttyrecorder_class_id))) {
+    ttylog_close(log);
+    js_free_rt(rt, log);
+  }
+}
+
+static JSClassDef js_misc_ttyrecorder_class = {
+    "TtyRecorder",
+    .finalizer = js_misc_ttyrecorder_finalizer,
+};
+
+enum {
+  TTYRECORDER_PUSH = 0,
+  TTYRECORDER_READ,
+  TTYRECORDER_CLOSE,
+  TTYRECORDER_LOGS,
+};
+
+/* push, read, close, logs
+ *
+ *   rec.push('text')     // what did not go through ttyWrite
+ *   rec.read()           // [[time, ArrayBuffer, cols, rows], ...]
+ *   rec.close()          // ends it, read() is empty then
+ *   rec.logs(out)        // is ttyWrite(out) logged without a push()
+ *
+ *   string|ArrayBuffer  data  appended as if written, ignored in ttyWrite
+ *   number              time  ms since the epoch
+ *   number              cols  size of the terminal, 0 when fd is none
+ *   any                 out   true for an fd number and a std FILE
+ *
+ * read() removes what it returns.
+ */
+static JSValue
+js_misc_ttyrecorder_method(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[], int magic) {
+  TtyLog* log;
+  TtyEntry *e, *next;
+  JSValue arr, item;
+  uint32_t i = 0;
+
+  if(!(log = JS_GetOpaque2(ctx, this_val, js_misc_ttyrecorder_class_id)))
+    return JS_EXCEPTION;
+
+  switch(magic) {
+    case TTYRECORDER_PUSH: {
+      InputBuffer in;
+
+      if(tty_writing || log->fd < 0 || argc < 1)
+        break;
+
+      in = js_input_chars(ctx, argv[0]);
+
+      if(JS_IsException(in.value))
+        return JS_EXCEPTION;
+
+      ttylog_add(log, inputbuffer_data(&in), inputbuffer_length(&in));
+      inputbuffer_free(&in, ctx);
+      break;
+    }
+
+    case TTYRECORDER_READ: {
+      arr = JS_NewArray(ctx);
+
+      for(e = ttylog_take(log); e; e = next) {
+        next = e->next;
+        item = JS_NewArray(ctx);
+        JS_SetPropertyUint32(ctx, item, 0, JS_NewFloat64(ctx, e->time));
+        JS_SetPropertyUint32(ctx, item, 1, JS_NewArrayBufferCopy(ctx, e->data, e->len));
+        JS_SetPropertyUint32(ctx, item, 2, JS_NewInt32(ctx, e->cols));
+        JS_SetPropertyUint32(ctx, item, 3, JS_NewInt32(ctx, e->rows));
+        JS_SetPropertyUint32(ctx, arr, i++, item);
+        free(e);
+      }
+
+      return arr;
+    }
+
+    case TTYRECORDER_CLOSE: {
+      ttylog_close(log);
+      log->fd = -1;
+      break;
+    }
+
+    case TTYRECORDER_LOGS: {
+      return JS_NewBool(ctx, argc > 0 && tty_fd(ctx, argv[0]) >= 0);
+    }
+  }
+
+  return JS_UNDEFINED;
+}
+
+static const JSCFunctionListEntry js_misc_ttyrecorder_proto[] = {
+    JS_CFUNC_MAGIC_DEF("push", 1, js_misc_ttyrecorder_method, TTYRECORDER_PUSH),
+    JS_CFUNC_MAGIC_DEF("read", 0, js_misc_ttyrecorder_method, TTYRECORDER_READ),
+    JS_CFUNC_MAGIC_DEF("close", 0, js_misc_ttyrecorder_method, TTYRECORDER_CLOSE),
+    JS_CFUNC_MAGIC_DEF("logs", 1, js_misc_ttyrecorder_method, TTYRECORDER_LOGS),
+    JS_PROP_STRING_DEF("[Symbol.toStringTag]", "TtyRecorder", JS_PROP_CONFIGURABLE),
+};
+
+/* ttyRecord: logs what tty_write sends to fd
+ *
+ *   const rec = ttyRecord(1)
+ *
+ *   number  fd  matched against the fd of ttyWrite(), clearScreen(), ...
+ *
+ *   returns TtyRecorder
+ *
+ * throws on a negative fd.
+ */
+static JSValue
+js_misc_ttyrecord(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[]) {
+  int32_t fd;
+  JSValue obj;
+  TtyLog* log;
+
+  if(JS_ToInt32(ctx, &fd, argv[0]))
+    return JS_EXCEPTION;
+
+  if(fd < 0)
+    return JS_ThrowRangeError(ctx, "ttyRecord: no file descriptor");
+
+  if(!(log = js_malloc(ctx, sizeof(TtyLog))))
+    return JS_EXCEPTION;
+
+  obj = JS_NewObjectClass(ctx, js_misc_ttyrecorder_class_id);
+
+  if(JS_IsException(obj)) {
+    js_free(ctx, log);
+    return obj;
+  }
+
+  ttylog_open(log, fd);
+  JS_SetOpaque(obj, log);
+  return obj;
+}
+
 /* ttyRead: reads terminal input as the bytes a VT terminal sends.
  *
  *   const n = ttyRead(0, buf, 0, buf.byteLength)
@@ -5000,6 +5197,7 @@ JS_MISC_TABLE(js_misc_funcs)
     JS_CFUNC_DEF("ttyGetWinSize", 1, js_misc_ttygetwinsize),
     JS_CFUNC_DEF("ttyWrite", 2, js_misc_ttywrite),
     JS_CFUNC_DEF("ttyRead", 4, js_misc_ttyread),
+    JS_CFUNC_DEF("ttyRecord", 1, js_misc_ttyrecord),
     JS_CFUNC_DEF("enqueueJob", 1, js_misc_enqueue_job),
     JS_CONSTANT(JS_EVAL_TYPE_GLOBAL),
     JS_CONSTANT(JS_EVAL_TYPE_MODULE),
@@ -5714,6 +5912,18 @@ js_misc_init(JSContext* ctx, JSModuleDef* m) {
   JS_MISC_FILL();
   vector_init(&js_misc_atexit_functions, ctx);
   atexit(&js_misc_atexit_handler);
+
+  JS_NewClassID(JS_GetRuntime(ctx), &js_misc_ttyrecorder_class_id);
+
+  if(!JS_IsRegisteredClass(JS_GetRuntime(ctx), js_misc_ttyrecorder_class_id))
+    JS_NewClass(JS_GetRuntime(ctx), js_misc_ttyrecorder_class_id, &js_misc_ttyrecorder_class);
+
+  {
+    JSValue proto = JS_NewObject(ctx);
+
+    JS_SetPropertyFunctionList(ctx, proto, js_misc_ttyrecorder_proto, countof(js_misc_ttyrecorder_proto));
+    JS_SetClassProto(ctx, js_misc_ttyrecorder_class_id, proto);
+  }
 
   if(m) {
     JS_SetModuleExportList(ctx, m, js_misc_funcs, JS_MISC_LEN(js_misc_funcs));
