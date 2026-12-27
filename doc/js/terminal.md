@@ -21,7 +21,7 @@ disableRawMode(0);
 
 | Module | Holds |
 | --- | --- |
-| `terminal/core` | tty I/O (`ttyRead`, `ttyWrite`, `ttySetRaw`, `ttyGetWinSize`, `EAGAIN`), the escape writers, `enableRawMode`, `windowSize`, widths and clusters (`stringWidth`, `stripAnsi`, `charWidth`, `prevCluster`, `nextCluster`), text (`truncate`, `truncateLines`, `wrap`, `pad`, `fitTable`, `layoutInput`, `cells`) and rows (`sgrAfter`, `wrapCells`, `rewrapRows`, with the pure JS twins `sgrAfterJs`, `wrapCellsJs`, `rewrapRowsJs`) |
+| `terminal/core` | tty I/O (`ttyRead`, `ttyWrite`, `ttySetRaw`, `ttyGetWinSize`, `EAGAIN`), the escape writers, `enableRawMode`, `windowSize`, widths and clusters (`stringWidth`, `stripAnsi`, `charWidth`, `prevCluster`, `nextCluster`), text (`truncate`, `truncateLines`, `wrap`, `pad`, `fitTable`, `layoutInput`, `cells`), `typedText` (the character a key types) and rows (`sgrAfter`, `wrapCells`, `rewrapRows`, with the pure JS twins `sgrAfterJs`, `wrapCellsJs`, `rewrapRowsJs`) |
 | `terminal/keys` | `decodeKeys`, `readKey` |
 | `terminal/capabilities` | `queryCapabilities`, `parseCapabilityReplies`, `enableCapabilities` |
 | `terminal/style` | `style`, `gradient`, `parseColor`, `colorCode` |
@@ -30,6 +30,7 @@ disableRawMode(0);
 | `terminal/widgets` | `rule`, `boxLines`, `panel`, `sideBySide`, `meter`, `gradientRule`, `shortPath`, `inputBox`, `statusBar`, `keyValue`, `table`, `progressBar`, `sparkline`, `SPINNERS`, `bigText`, `scrollbar`, `palettePicker`, `paletteKey`, `rgbPicker`, `rgbKey`, `xterm256Rgb` |
 | `terminal/scrollview` | `ScrollView` |
 | `terminal/lineeditor` | `LineEditor` |
+| `terminal/form` | `form`, `formKey` |
 
 `terminal/internal` holds the tty backend and is not part of the API. The specifiers are bare names. Node needs `tests/node-terminal-register.mjs` (`--import`), bun `tests/bun-tsconfig.json` (`--tsconfig-override`, paths) and deno `tests/deno-import-map.json` to resolve them.
 
@@ -154,6 +155,51 @@ Each returns a string or an array of lines. Draw them with `Screen.lines()`.
 
 `table()` is the bordered one. `fitTable()` (below) is the plain aligned one that shrinks to a width.
 
+## Form
+
+A form of choice, list and text fields. Like `rgbPicker`/`rgbKey` it is two pure functions: `form()` returns lines, `formKey()` returns the next state. The caller holds the state, writes the lines and reads the keys. There is no web or runtime standard for a terminal form; the field spec is plain JSON, so an HTML page can draw the same one.
+
+```js
+import { decodeKeys, form, formKey } from 'terminal';
+
+const fields = [
+  { name: 'source', type: 'choice', values: ['new', 'from'] },
+  { name: 'refresh', type: 'text', when: { field: 'source', not: 'from' } },
+  { name: 'tags', type: 'list', values: ['red', 'green'], help: 'space toggles' },
+];
+let state = {};
+
+const lines = form(fields, state, { width: 60, rows: 10 });
+state = formKey(fields, state, decodeKeys('\x1b[C', true).keys[0].key, { width: 60, rows: 10 });
+// state.values: { source: 'from' }, refresh is now hidden
+```
+
+| Field key | Meaning |
+| --- | --- |
+| `name` | The key in `state.values` and `faults`, and the label. |
+| `type` | `'choice'` one of `values`, `'list'` several of them, `'text'`. |
+| `values` | The options of a choice or list. |
+| `free` | A choice that also takes typed text. |
+| `default` | The value while `state.values` has none. Without it: the first option, `[]` or `''`. |
+| `help` | A line under the field while it is focused. |
+| `when` | `{ field, equals \| not \| startsWith }`: otherwise hidden. A hidden field keeps its value. A list matches if any entry does, `not` if no entry is that value. |
+
+| Function | Result |
+| --- | --- |
+| `form(fields, state, { width = 80, rows, faults })` | At most `rows` lines, scrolled so the focused field is visible. `faults` is `{ name: 'why' }`, drawn under the field. |
+| `formKey(fields, state, key, { row = 1, col = 1, width, rows, faults })` | A new state. Pass the same `width`, `rows` and `faults` as to `form()`, and `row`, `col` of its first cell. |
+
+`state` is `{ values, focus, cursor, scroll, action }`, all optional. `values` holds only what the caller set or a key changed. `focus` is a field name. `action` is `'submit'` after Enter and `'cancel'` after Esc, in that state only.
+
+| Key | Effect |
+| --- | --- |
+| up, down, tab, shift-tab, wheel | Previous or next visible field, wrapping. |
+| left, right | Choice: previous or next option. List: move between options. Text: move the cursor. |
+| space | List: toggle the option. |
+| characters, paste, backspace, delete, `ctrl-u`, home, end | Edit a text. |
+| characters, backspace, `ctrl-u` | Free choice: the first character replaces a listed value, more are appended. |
+| left button | Focus the field, toggle a list option, place the cursor, cycle a focused choice. |
+
 ## Screen
 
 `new Screen(f, { sync = false })` is a string backbuffer: the methods append to it and `flush()` sends the whole frame in one `ttyWrite`, which avoids the flicker of drawing cell by cell. Later draws cover earlier ones. With `sync`, `flush()` wraps the frame in synchronized output. All methods but `flush()` return the screen.
@@ -210,15 +256,20 @@ layoutInput(['> ', '. '], 'ab\ncd', 4, 80);   // { lines: ['> ab', '. cd'], row:
 | Alt-Enter, Shift-Enter, `ctrlJ` | insert a newline |
 | a bracketed paste | inserted, CRLF and CR as LF |
 | Ctrl-C, `escape` | clear the line, `'cancel'` |
+| Ctrl-R | reverse search of the history, again for an older match |
 | Ctrl-D | `'eof'` on an empty line, else delete right |
 
-`decodeKeys()` reports Ctrl chords as the letter with `ctrl` set (Ctrl-C is `c` with `ctrl`), the Return key as `return` and a line feed as `enter`; the editor tests exactly those. The names `ctrlc`, `ctrlD` and `ctrlJ` of older callers still work. A Ctrl chord that is not in the table does nothing, it does not insert a letter.
+`decodeKeys()` reports Ctrl chords as the letter with `ctrl` set (Ctrl-C is `c` with `ctrl`), the Return key as `return` and a line feed as `enter`; the editor tests exactly those. The names `ctrlc`, `ctrlD`, `ctrlJ` and `ctrlR` of older callers still work. A Ctrl chord that is not in the table does nothing, it does not insert a letter.
 
 History: `historyPos` is -1 for a new entry, else the index of the entry shown, `history.length` for a new empty one. Up from a new entry with text keeps the text as the newest history entry first, then shows the older one. Down past the newest entry shows an empty line and adds nothing; Down on a new entry does nothing. `accept()` adds the text unless it is empty or equal to the newest entry, `maxHistory` drops the oldest.
 
 The cursor steps over `prevCluster()` / `nextCluster()` boundaries (see Colors and text), so a surrogate pair, a letter with combining marks, a ZWJ emoji sequence and a flag are each one step.
 
 `key()` returns `null` when the key changed nothing (Left at the start, Delete at the end), so a caller can skip the redraw.
+
+Reverse search: `searchMode` is set and `layout()` starts the text with `(reverse-i-search)'query': ` instead of the first prefix. Typed characters and pastes extend the query, which matches case sensitively, `backspace` shortens it, `up` and `down` go to an older or newer match. `return` submits the match. Ctrl-C and `escape` restore the line from before the search. Any other key keeps the match and then does what it always does.
+
+Completion: set `complete` to `(text, pos) => ({ suggestion, range: [start, end] })` or `null`; `tab` replaces the range with the suggestion. `ghost` is a text the caller may set, `layout()` returns it split into `ghostLines`.
 
 ### ScrollView
 
@@ -365,9 +416,13 @@ Generated by `utilities/doc-api.js` from the `terminal_capabilities` dump of `ut
 
 Generated by `utilities/doc-api.js` from the `terminal_core` dump of `utilities/api-surface.sh`: 82 members. Edit the text above this block, not the block.
 
-**Functions:** `alternateScreen()`, `bracketedPasteDisable()`, `bracketedPasteEnable()`, `cells()`, `charWidth()`, `cursorBackward()`, `cursorDown()`, `cursorForward()`, `cursorHide()`, `cursorHome()`, `cursorHorizontalAbsolute()`, `cursorNextLine()`, `cursorOrigin()`, `cursorPosition()`, `cursorPreviousLine()`, `cursorQuery()`, `cursorRestore()`, `cursorSave()`, `cursorShow()`, `cursorUp()`, `deleteLines()`, `deviceReset()`, `devicecodeQuery()`, `devicestatusQuery()`, `disableRawMode()`, `enableRawMode()`, `eraseInDisplay()`, `eraseInLine()`, `fitTable()`, `focusEventsDisable()`, `focusEventsEnable()`, `graphemeClustersDisable()`, `graphemeClustersEnable()`, `hslToRgb()`, `insertLines()`, `kittyKeyboardDisable()`, `kittyKeyboardEnable()`, `layoutInput()`, `linewrapDisable()`, `linewrapEnable()`, `mouseDisable()`, `mouseEnable()`, `mousetrackingDisable()`, `mousetrackingEnable()`, `nextCluster()`, `pad()`, `prevCluster()`, `resetScrollRegion()`, `reverseVideoOff()`, `reverseVideoOn()`, `rewrapRows()`, `rewrapRowsJs()`, `rgbBackground()`, `rgbForeground()`, `scrollDown()`, `scrollUp()`, `setAlternateScreen()`, `setNormalScreen()`, `setScreen()`, `setScrollRegion()`, `sgr()`, `sgrAfter()`, `sgrAfterJs()`, `stringWidth()`, `stripAnsi()`, `syncOutput()`, `tabClear()`, `tabSet()`, `tabsClearall()`, `truncate()`, `truncateLines()`, `ttyGetWinSize()`, `ttyRead()`, `ttySetRaw()`, `ttyWrite()`, `windowSize()`, `wrap()`, `wrapCells()`, `wrapCellsJs()`
+**Functions:** `alternateScreen()`, `bracketedPasteDisable()`, `bracketedPasteEnable()`, `cells()`, `charWidth()`, `cursorBackward()`, `cursorDown()`, `cursorForward()`, `cursorHide()`, `cursorHome()`, `cursorHorizontalAbsolute()`, `cursorNextLine()`, `cursorOrigin()`, `cursorPosition()`, `cursorPreviousLine()`, `cursorQuery()`, `cursorRestore()`, `cursorSave()`, `cursorShow()`, `cursorUp()`, `deleteLines()`, `deviceReset()`, `devicecodeQuery()`, `devicestatusQuery()`, `disableRawMode()`, `enableRawMode()`, `eraseInDisplay()`, `eraseInLine()`, `fitTable()`, `focusEventsDisable()`, `focusEventsEnable()`, `graphemeClustersDisable()`, `graphemeClustersEnable()`, `hslToRgb()`, `insertLines()`, `kittyKeyboardDisable()`, `kittyKeyboardEnable()`, `layoutInput()`, `linewrapDisable()`, `linewrapEnable()`, `mouseDisable()`, `mouseEnable()`, `mousetrackingDisable()`, `mousetrackingEnable()`, `nextCluster()`, `pad()`, `prevCluster()`, `resetScrollRegion()`, `reverseVideoOff()`, `reverseVideoOn()`, `rewrapRows()`, `rewrapRowsJs()`, `rgbBackground()`, `rgbForeground()`, `scrollDown()`, `scrollUp()`, `setAlternateScreen()`, `setNormalScreen()`, `setScreen()`, `setScrollRegion()`, `sgr()`, `sgrAfter()`, `sgrAfterJs()`, `stringWidth()`, `stripAnsi()`, `syncOutput()`, `tabClear()`, `tabSet()`, `tabsClearall()`, `truncate()`, `truncateLines()`, `ttyGetWinSize()`, `ttyRead()`, `ttySetRaw()`, `ttyWrite()`, `typedText()`, `windowSize()`, `wrap()`, `wrapCells()`, `wrapCellsJs()`
 
 **Values:** `EAGAIN = 11`, `SYNC_BEGIN`, `SYNC_END`
+
+### `terminal/form`
+
+**Functions:** `form()`, `formKey()`
 
 ### `terminal/keys`
 

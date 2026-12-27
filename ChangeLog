@@ -1,3 +1,30 @@
+2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/terminal/form.js: new, a form of choice, list and text fields
+	as the pure functions form() and formKey().  Exported by
+	lib/terminal.js and built into qjsm (cmake/qjsm.cmake).
+	* tests/unittests/test-terminal-form.js: new, portable.
+	* tests/deno-import-map.json: terminal/form.
+	* doc/js/terminal.md: Form section.
+
+	* lib/terminal/lineeditor.js: Ctrl-R from a terminal starts the
+	reverse search, again goes to an older match.  In a search space and
+	capitals extend the query, Return submits the match, Escape and
+	Ctrl-C restore the typed line, other keys keep the match and act on
+	it, layout() shows the prompt.  Typed capitals are no longer
+	lowercased.  Tab leaves no ghost text behind.
+	* lib/terminal/core.js (typedText): new, taken from form.js.
+	* tests/unittests/test-terminal-lineeditor-search.js: tests for the
+	above.
+	* tests/unittests/test-terminal-lineeditor.js, test-completion.js:
+	fix expectations.  Reverse search is case sensitive, as in the Node
+	REPL.
+	* tests/unittests/test-path-win32.js: build the golden table from the
+	cwd, run it under qjsm, which defines a Bun global.
+	* tests/unittests/test-repl-paste.js: not @portable.
+	* tests/unittests/test-readline-terminal.js: skip the 8 undo, redo
+	and meta-y scenarios under deno, whose node:readline differs.
+
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
 	* cmake/Checks.cmake (check_cflag): cache the probe result per flag.

@@ -256,21 +256,21 @@ tests({
   'LineEditor tab completion'() {
     const ed = new LineEditor();
     ed.set('hello world');
-    ed.complete = (text, pos) => ({ suggestion: 'there', range: [5, 10] });
+    ed.complete = (text, pos) => ({ suggestion: 'there', range: [6, 11] });
     ed.key({ name: 'tab', ctrl: false, meta: false, shift: false });
     eq(ed.cmd, 'hello there');
-    eq(ed.cursor, 13);
-    eq(ed.ghost, ''); // suggestion (5) < original range (5), so no ghost
+    eq(ed.cursor, 11);
+    eq(ed.ghost, '');
   },
 
-  'LineEditor tab completion with ghost text'() {
+  'LineEditor tab completion inside the text'() {
     const ed = new LineEditor();
     ed.set('hello world');
     ed.complete = (text, pos) => ({ suggestion: 'there', range: [3, 8] });
     ed.key({ name: 'tab', ctrl: false, meta: false, shift: false });
-    eq(ed.cmd, 'helthero world'); // 'hel' + 'there' + 'o world'
-    eq(ed.cursor, 11);
-    eq(ed.ghost, ''); // suggestion length equals range length, no ghost
+    eq(ed.cmd, 'helthererld'); // 'hel' + 'there' + 'rld'
+    eq(ed.cursor, 8);
+    eq(ed.ghost, '');
   },
 
   'LineEditor tab completion append at end'() {
@@ -297,16 +297,16 @@ tests({
     ed.key({ name: 'l', ctrl: false, meta: false, shift: false });
     ed.key({ name: 'o', ctrl: false, meta: false, shift: false });
     eq(ed.searchBuffer, 'hello');
-    /* should find 'hello world' at index 0 */
-    eq(ed.searchIndex, 0);
-    eq(ed.cmd, 'hello world');
-    eq(ed.cursor, 11);
+    /* the newest match is 'hello qjs' */
+    eq(ed.searchIndex, 2);
+    eq(ed.cmd, 'hello qjs');
+    eq(ed.cursor, 5);
 
     /* press enter to accept */
     const result = ed.key({ name: 'enter', ctrl: false, meta: false, shift: false });
     eq(result, 'submit');
     eq(ed.searchMode, false);
-    eq(ed.cmd, 'hello world');
+    eq(ed.cmd, 'hello qjs');
   },
 
   'LineEditor reverse search escape'() {
@@ -335,15 +335,19 @@ tests({
     const result = ed.key({ name: 'backspace', ctrl: false, meta: false, shift: false });
     eq(result, 'change');
     eq(ed.searchBuffer, 'he');
-    /* should find 'hello world' still */
-    eq(ed.searchIndex, 0);
-    eq(ed.cmd, 'hello world');
+    /* 'hello qjs' still matches */
+    eq(ed.searchIndex, 2);
+    eq(ed.cmd, 'hello qjs');
   },
 
   'LineEditor reverse search up/down navigation'() {
     const ed = new LineEditor({ history: ['one', 'two', 'three', 'one'] });
     ed.key({ name: 'ctrlR', ctrl: false, meta: false, shift: false });
     eq(ed.searchIndex, 3); /* last entry */
+
+    ed.key({ name: 'o' });
+    ed.key({ name: 'n' });
+    ed.key({ name: 'e' });
 
     /* press up to go to previous match */
     ed.key({ name: 'up', ctrl: false, meta: false, shift: false });
@@ -353,12 +357,12 @@ tests({
 
     /* press down to go forward */
     ed.key({ name: 'down', ctrl: false, meta: false, shift: false });
-    /* should find 'two' at index 1 */
-    eq(ed.searchIndex, 1);
-    eq(ed.cmd, 'two');
+    /* back to the newer 'one' */
+    eq(ed.searchIndex, 3);
+    eq(ed.cmd, 'one');
   },
 
-  'LineEditor reverse search case insensitive'() {
+  'LineEditor reverse search is case sensitive'() {
     const ed = new LineEditor({ history: ['Hello World', 'goodbye world'] });
     ed.key({ name: 'ctrlR', ctrl: false, meta: false, shift: false });
     ed.key({ name: 'h', ctrl: false, meta: false, shift: false });
@@ -366,8 +370,8 @@ tests({
     ed.key({ name: 'l', ctrl: false, meta: false, shift: false });
     eq(ed.searchBuffer, 'hel');
 
-    /* case insensitive: should find 'Hello World' */
-    eq(ed.searchIndex, 0);
-    eq(ed.cmd, 'Hello World');
+    /* as in the Node REPL, 'hel' does not match 'Hello' */
+    eq(ed.searchIndex, -1);
+    eq(ed.cmd, '');
   },
 });

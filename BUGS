@@ -308,17 +308,6 @@
     // a.js:    import { f } from './lib.js'; function f() { return 'a'; }
     // main.js: import './a.js'; import { f } from './lib.js'; f()  // 'a'
 
-terminal-lineeditor-tests-fail
-  tests/unittests/test-terminal-lineeditor.js and
-  test-terminal-lineeditor-search.js: 6 of 27 tests fail on qjsm, node and
-  bun. Under node they fail the same with lib/terminal/core.js and
-  internal.js at HEAD (checked with git stash). First one: "LineEditor reverse search case insensitive"
-  (line 370).
-
-    // node --import ./tests/node-terminal-register.mjs \
-    //   tests/unittests/test-terminal-lineeditor.js
-    // -> 6 out of 27 tests failed.
-
 cosmo-misc-lacks-inotify-exports
   On cosmocc quickjs-misc.c has no sys/inotify.h, so misc exports no
   IN_* constants, but lib/fs.js and lib/inotify.js import them by name.
@@ -337,3 +326,18 @@ extract-c-browse-signal-leaves-tty-raw
 
     qjsm utilities/extract-c.js . main    # in one terminal
     pkill -f '^qjsm utilities/extract-c'  # from another
+
+pointer-index-segfault: qjsm crashes (exit 139) on an index lookup of a
+Pointer with the installed pointer.so (2026-12-24). The same .so returns "a"
+through the js-engines N-API adapter.
+
+    import { Pointer } from 'pointer';
+    const p = new Pointer('a.b[2].c');
+    p[0];       // or: 1 in p
+
+urlsearchparams-tostring-replace-undefined (lib/url.js:69): toString() of a
+URLSearchParams, and so URL#search, throws ReferenceError replace is not
+defined for a value holding a space or another of the characters it rewrites
+(2026-12-27).
+
+    new URL("http://h/?a=%20b").search;

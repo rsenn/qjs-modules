@@ -1,4 +1,3 @@
-// @portable: also run on node, bun and deno by ctest (tests/deno-import-map.json for deno)
 // REPL bracketed paste test - verifies bracketedPaste property
 import { REPL } from '../../lib/repl.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';

@@ -17,6 +17,7 @@
     "string_decoder": "node:string_decoder",
     "terminal": "../lib/terminal.js",
     "terminal/capabilities": "../lib/terminal/capabilities.js",
+    "terminal/form": "../lib/terminal/form.js",
     "terminal/internal": "../lib/terminal/internal.js",
     "terminal/keys": "../lib/terminal/keys.js",
     "terminal/lineeditor": "../lib/terminal/lineeditor.js",

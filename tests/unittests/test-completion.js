@@ -37,7 +37,7 @@ tests({
       if (text.endsWith('hel')) {
         return {
           suggestion: 'hello world',
-          range: [pos, pos + 3]
+          range: [0, 3]
         };
       }
       return null;
@@ -46,31 +46,21 @@ tests({
     ed.set('hel');
     ed.cursor = 3;
     
-    // Trigger tab completion - should insert 'lo world' and set ghost
+    // Trigger tab completion - the whole suggestion goes into the text
     const result = ed.key({ name: 'tab', ctrl: false, meta: false, shift: false });
     eq(result, 'change');
     eq(ed.cmd, 'hello world');
     eq(ed.cursor, 11); // cursor at end
-    eq(ed.ghost, ' world'); // ghost should have remaining text
+    eq(ed.ghost, ''); // nothing is left to show
   },
   
   'LineEditor layout returns ghostLines'() {
     const ed = new LineEditor();
-    ed.complete = (text, pos) => {
-      if (text.endsWith('hel')) {
-        return {
-          suggestion: 'hello world',
-          range: [pos, pos + 3]
-        };
-      }
-      return null;
-    };
-    
     ed.set('hel');
     ed.cursor = 3;
     
-    // Trigger tab completion
-    ed.key({ name: 'tab', ctrl: false, meta: false, shift: false });
+    // a ghost is what the caller puts there
+    ed.ghost = ' world';
     
     // Now test layout returns ghostLines
     const { lines, row, col, ghostLines } = ed.layout(['> ', '. '], 80);
@@ -81,21 +71,11 @@ tests({
   
   'LineEditor layout ghostLines alignment'() {
     const ed = new LineEditor();
-    ed.complete = (text, pos) => {
-      if (text.endsWith('hel')) {
-        return {
-          suggestion: 'hello world',
-          range: [pos, pos + 3]
-        };
-      }
-      return null;
-    };
-    
     ed.set('hel');
     ed.cursor = 3;
     
-    // Trigger tab completion
-    ed.key({ name: 'tab', ctrl: false, meta: false, shift: false });
+    // a ghost is what the caller puts there
+    ed.ghost = ' world';
     
     const { lines, row, col, ghostLines } = ed.layout(['> ', '. '], 80);
     // The ghost line should start at the correct cell position

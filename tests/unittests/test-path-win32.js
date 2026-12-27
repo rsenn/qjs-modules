@@ -7,8 +7,13 @@ import { assert, eq, tests } from '../../lib/tinytest.js';
 
 const { win32 } = path;
 
-/* Bun's and Deno's own win32 have other Function.length values and device-path results */
-const other = typeof Bun != 'undefined' || typeof Deno != 'undefined';
+/* Bun's and Deno's own win32 have other Function.length values and device-path results,
+ * qjsm defines a Bun global too, so ask the versions */
+const other = !!process.versions?.bun || typeof Deno != 'undefined';
+
+/* what relative paths resolve against, as win32 writes it */
+const cwd = process.cwd().replace(/\//g, '\\'),
+  parent = cwd.slice(0, cwd.lastIndexOf('\\'));
 
 /* [function, arguments, result] */
 const golden = [
@@ -32,14 +37,14 @@ const golden = [
   [ "normalize", [ "C:" ], "C:." ],
   [ "isAbsolute", [ "C:" ], false ],
   [ "parse", [ "C:" ], { "root": "C:", "dir": "C:", "base": "", "ext": "", "name": "" } ],
-  [ "toNamespacedPath", [ "C:" ], "\\\\?\\C:\\home\\roman\\Sources\\quickjs\\qjs-modules" ],
+  [ "toNamespacedPath", [ "C:" ], `\\\\?\\C:${cwd}` ],
   [ "basename", [ "C:x" ], "x" ],
   [ "dirname", [ "C:x" ], "C:" ],
   [ "extname", [ "C:x" ], "" ],
   [ "normalize", [ "C:x" ], "C:x" ],
   [ "isAbsolute", [ "C:x" ], false ],
   [ "parse", [ "C:x" ], { "root": "C:", "dir": "C:", "base": "x", "ext": "", "name": "x" } ],
-  [ "toNamespacedPath", [ "C:x" ], "\\\\?\\C:\\home\\roman\\Sources\\quickjs\\qjs-modules\\x" ],
+  [ "toNamespacedPath", [ "C:x" ], `\\\\?\\C:${cwd}\\x` ],
   [ "basename", [ "C:\\" ], "" ],
   [ "dirname", [ "C:\\" ], "C:\\" ],
   [ "extname", [ "C:\\" ], "" ],
@@ -88,14 +93,14 @@ const golden = [
   [ "normalize", [ "a\\b\\..\\c" ], "a\\c" ],
   [ "isAbsolute", [ "a\\b\\..\\c" ], false ],
   [ "parse", [ "a\\b\\..\\c" ], { "root": "", "dir": "a\\b\\..", "base": "c", "ext": "", "name": "c" } ],
-  [ "toNamespacedPath", [ "a\\b\\..\\c" ], "\\home\\roman\\Sources\\quickjs\\qjs-modules\\a\\c" ],
+  [ "toNamespacedPath", [ "a\\b\\..\\c" ], `${cwd}\\a\\c` ],
   [ "basename", [ "a/b//c/" ], "c" ],
   [ "dirname", [ "a/b//c/" ], "a/b/" ],
   [ "extname", [ "a/b//c/" ], "" ],
   [ "normalize", [ "a/b//c/" ], "a\\b\\c\\" ],
   [ "isAbsolute", [ "a/b//c/" ], false ],
   [ "parse", [ "a/b//c/" ], { "root": "", "dir": "a/b/", "base": "c", "ext": "", "name": "c" } ],
-  [ "toNamespacedPath", [ "a/b//c/" ], "\\home\\roman\\Sources\\quickjs\\qjs-modules\\a\\b\\c" ],
+  [ "toNamespacedPath", [ "a/b//c/" ], `${cwd}\\a\\b\\c` ],
   [ "basename", [ "C:\\a\\..\\..\\b" ], "b" ],
   [ "dirname", [ "C:\\a\\..\\..\\b" ], "C:\\a\\..\\.." ],
   [ "extname", [ "C:\\a\\..\\..\\b" ], "" ],
@@ -116,14 +121,14 @@ const golden = [
   [ "normalize", [ "." ], "." ],
   [ "isAbsolute", [ "." ], false ],
   [ "parse", [ "." ], { "root": "", "dir": "", "base": ".", "ext": "", "name": "." } ],
-  [ "toNamespacedPath", [ "." ], "\\home\\roman\\Sources\\quickjs\\qjs-modules" ],
+  [ "toNamespacedPath", [ "." ], cwd ],
   [ "basename", [ "..\\x" ], "x" ],
   [ "dirname", [ "..\\x" ], ".." ],
   [ "extname", [ "..\\x" ], "" ],
   [ "normalize", [ "..\\x" ], "..\\x" ],
   [ "isAbsolute", [ "..\\x" ], false ],
   [ "parse", [ "..\\x" ], { "root": "", "dir": "..", "base": "x", "ext": "", "name": "x" } ],
-  [ "toNamespacedPath", [ "..\\x" ], "\\home\\roman\\Sources\\quickjs\\x" ],
+  [ "toNamespacedPath", [ "..\\x" ], `${parent}\\x` ],
   [ "basename", [ "\\a" ], "a" ],
   [ "dirname", [ "\\a" ], "\\" ],
   [ "extname", [ "\\a" ], "" ],
@@ -137,7 +142,7 @@ const golden = [
   [ "normalize", [ "file.tar.gz" ], "file.tar.gz" ],
   [ "isAbsolute", [ "file.tar.gz" ], false ],
   [ "parse", [ "file.tar.gz" ], { "root": "", "dir": "", "base": "file.tar.gz", "ext": ".gz", "name": "file.tar" } ],
-  [ "toNamespacedPath", [ "file.tar.gz" ], "\\home\\roman\\Sources\\quickjs\\qjs-modules\\file.tar.gz" ],
+  [ "toNamespacedPath", [ "file.tar.gz" ], `${cwd}\\file.tar.gz` ],
   [ "basename", [ "C:\\dir\\.hidden" ], ".hidden" ],
   [ "dirname", [ "C:\\dir\\.hidden" ], "C:\\dir" ],
   [ "extname", [ "C:\\dir\\.hidden" ], "" ],

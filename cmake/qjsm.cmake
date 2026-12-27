@@ -728,6 +728,7 @@ macro(qjsm_init_builtins)
           terminal
           terminal/capabilities
           terminal/core
+          terminal/form
           terminal/internal
           terminal/keys
           terminal/lineeditor
@@ -959,9 +960,10 @@ macro(qjsm_declare_imports)
   set(simple_queue_MODULES assert)
   set(stream_MODULES abort assert simple-queue util)
   set(streams_MODULES fs stream util std textcode)
-  set(terminal_MODULES terminal/core terminal/keys terminal/capabilities terminal/style terminal/sgr terminal/screen terminal/widgets terminal/scrollview terminal/lineeditor)
+  set(terminal_MODULES terminal/core terminal/keys terminal/capabilities terminal/style terminal/sgr terminal/screen terminal/widgets terminal/scrollview terminal/lineeditor terminal/form)
   set(terminal_capabilities_MODULES terminal/core terminal/internal)
   set(terminal_core_MODULES terminal/internal)
+  set(terminal_form_MODULES terminal/core terminal/style)
   set(terminal_internal_MODULES misc os std textcode)
   set(terminal_keys_MODULES terminal/core terminal/internal)
   set(terminal_lineeditor_MODULES terminal/core)

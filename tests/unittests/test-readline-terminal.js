@@ -199,9 +199,23 @@ const EXPECTED = {
   "a new edit keeps the redo stack": {"events":["pause","close"],"rows":[["ab","ab","ab",2],["\u001f","\\e[1G\\e[0J> a\\e[4G","a",1],["c","c","ac",2],["\u001e","\\e[1G\\e[0J> ab\\e[5G","ab",2]]},
 };
 
+/* deno's node:readline has no undo and redo, and its meta-y differs from Node */
+const NOT_IN_DENO = [
+  'kill ring: ctrl-y yanks the newest, meta-y rotates',
+  'kill ring: ctrl-k and ctrl-u share it',
+  'the same kill twice is one entry',
+  'meta-y without a yank does nothing',
+  'meta-y only follows a yank',
+  'undo and redo',
+  'undo after history navigation',
+  'a new edit keeps the redo stack',
+];
+
+const scenarios = Object.entries(SCENARIOS).filter(([name]) => typeof Deno == 'undefined' || !NOT_IN_DENO.includes(name));
+
 tests({
   ...Object.fromEntries(
-    Object.entries(SCENARIOS).map(([name, scenario]) => [
+    scenarios.map(([name, scenario]) => [
       name,
       async () => {
         const got = await play(scenario);

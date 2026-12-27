@@ -3100,12 +3100,6 @@ tests/bun-tsconfig.json (paths), decodeKeys fixed (params scope, mouse branch, k
 test-terminal-portable.js 19/19 on qjsm, node, bun.
 
 Still open:
-- 10 LineEditor tests whose expectations conflict with the code and with each other, a contract decision:
-  test-terminal-lineeditor.js 'tab completion' (cursor 13 in an 11 char text), 'tab completion with ghost
-  text' (range replace vs insert), four 'reverse search' tests (which entry Ctrl-R finds first: tests expect
-  index 0 'hello world', code finds index 2 'hello qjs'; case insensitive returns -1),
-  test-completion.js 'partial ghost', 'layout returns ghostLines', 'ghostLines alignment',
-  test-terminal-lineeditor-search.js 'layout shows prompt in search mode'.
 - tell the ollama-repl session when the build is installed (user decides the install).
 - BUILTIN_MODULES of an existing build dir must list the new terminal/* names (the cached value pins it).
 
