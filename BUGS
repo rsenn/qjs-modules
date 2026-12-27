@@ -341,3 +341,12 @@ defined for a value holding a space or another of the characters it rewrites
 (2026-12-27).
 
     new URL("http://h/?a=%20b").search;
+
+- terminal-gradient-named-color: gradient() throws "cannot read property 'map' of
+null" for a stop given as a color name, which style() accepts. parseColor()
+returns null for the name and colorAt() maps it unchecked (lib/terminal/style.js,
+2026-12-27).
+
+    import { gradient } from 'terminal';
+    gradient('abc', ['red', 'blue']);
+
