@@ -156,6 +156,35 @@ tests({
     eq(replay.text({ ansi: true }), rec.screenshot({ ansi: true }));
   },
 
+  'screenshots between writes, and after stop'() {
+    const f = sink(),
+      rec = record(f, { columns: 10, rows: 2 });
+
+    ttyWrite(f, 'one');
+    eq(rec.screenshot(), 'one\n');
+    ttyWrite(f, '\ntwo');
+    eq(rec.screenshot(), 'one\ntwo');
+    ttyWrite(f, '!');
+    rec.stop();
+    eq(rec.screenshot(), 'one\ntwo!');
+    eq(rec.screenshot(), 'one\ntwo!');
+  },
+
+  'the size of the terminal is followed'() {
+    /* windowSize() falls back to 80x24 for a sink, which has no terminal */
+    const f = sink(),
+      rec = record(f);
+
+    ttyWrite(f, 'x');
+    rec.stop();
+
+    const [header, ...events] = rec.cast().trimEnd().split('\n').map(line => JSON.parse(line));
+
+    eq(header.width, 80);
+    eq(events.map(e => e[1]).join(''), 'o');
+    eq(rec.screenshot().split('\n').length, 24);
+  },
+
   'console.log is recorded once'() {
     /* bun and deno print it without going through process.stdout */
     if(typeof Bun != 'undefined' || typeof Deno != 'undefined') return;

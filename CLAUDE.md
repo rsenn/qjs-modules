@@ -387,7 +387,8 @@ qjsm tests/unittests/test-stream.js
 
 ### After every task or fix
 Without being asked, after each one and before starting the next:
-1. write a test for it and run it, then the whole `ctest` (under the limits above)
+1. write a test for it and run it, then the whole `ctest` (under the limits above). If a test file for the same
+   facility already exists, add the test there, otherwise create a new one
 2. re-install: `cmake --install build/$(cc -dumpmachine)`
 3. commit, only the files of that task
 4. push to `origin`

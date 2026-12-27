@@ -1,5 +1,10 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/terminal/capture.js (Recorder): the virtual screen is brought up
+	to date by screenshot(), a write only stores the event.  A redraw
+	while recording no longer pays for VirtualScreen.
+	* tests/unittests/test-terminal-capture.js: screenshots between writes.
+	* CLAUDE.md: tests of one facility go into its existing test file.
 	* lib/terminal/capture.js: new, record() returns a Recorder of the
 	program's own output with screenshot({ ansi }) and an asciinema v2
 	cast(), VirtualScreen is the screen behind it.  Exported by
