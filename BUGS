@@ -372,3 +372,21 @@ returns null for the name and colorAt() maps it unchecked (lib/terminal/style.js
 
       await Promise.reject(new Error('x'));
       console.log('not reached');
+
+- private-field-division-syntax-error: `qjsm` prints "SyntaxError:
+  unexpected line terminator in regexp" after running a script that imports
+  a file (not a builtin) where `/` follows a private field. The module still
+  runs and the exit status is 0; `qjs` prints nothing. Found loading
+  lib/terminal/capture.js by path; the cause is not known, a lexer in qjsm
+  that reads the `/` as the start of a regexp is a guess.
+
+      // m.js
+      export class A {
+        #s = 0;
+        f() {
+          return Math.floor(this.#s / 1000);
+        }
+      }
+      // r.mjs
+      import { A } from './m.js';
+      console.log(new A().f());
