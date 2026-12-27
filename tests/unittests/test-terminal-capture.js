@@ -63,6 +63,15 @@ tests({
     eq(v.text({ ansi: true }), '\x1b[0;1;38;2;1;2;3ma\x1b[0;38;2;1;2;3mb\x1b[0;44m   \x1b[0m');
   },
 
+  /* blanks of one background share a cell */
+  'blanks keep their background when the pen changes'() {
+    const v = new VirtualScreen({ columns: 3, rows: 3 });
+
+    v.write('\x1b[41m\x1b[K\x1b[2;1H\x1b[44m\x1b[K\x1b[0m\x1b[1;2Hx');
+
+    eq(v.text({ ansi: true }), '\x1b[0;41m \x1b[0mx\x1b[0;41m \x1b[0m\n\x1b[0;44m   \x1b[0m\n');
+  },
+
   'a cursor saved on the alternate screen stays there'() {
     eq(screen('main\x1b[?1049h\x1b[2;3H\x1b7\x1b[?1049l!'), 'main!\n\n');
   },
