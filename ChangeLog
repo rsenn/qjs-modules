@@ -1,5 +1,13 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/terminal/pty.js (Discipline): a read pending or made after the
+	slave closed returns the end of input, it waited for ever.  A cc[] of 0
+	turns its key off.  Input typed in raw mode is one read in canonical
+	mode, not one for every byte.
+	* tests/unittests/test-terminal-pty.js: these.
+	* doc/js/terminal.md: the export list of terminal/pty, VirtualScreen's
+	newline, the example's keys.
+	* utilities/doc-api.js (SPECIAL): terminal/pty is in terminal.md.
 	* lib/terminal/pty.js (Pty, PtySlave, termios): a pseudo terminal inside
 	the process, a master and a slave with a termios line discipline, the
 	output kept on a VirtualScreen.

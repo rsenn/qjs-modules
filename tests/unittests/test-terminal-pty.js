@@ -3,7 +3,7 @@
 import { tests, eq } from '../../lib/tinytest.js';
 import { Pty, termios } from '../../lib/terminal.js';
 
-const { ICANON, ECHO, VMIN, VTIME } = termios;
+const { ICANON, ECHO, VINTR, VQUIT, VERASE, VKILL, VEOF, VTIME, VMIN, VSUSP, VWERASE } = termios;
 
 const str = bytes => (bytes === null ? null : String.fromCharCode(...bytes));
 const utf8 = bytes => new TextDecoder().decode(bytes);
@@ -216,6 +216,54 @@ tests({
 
     eq(screen(pty), 'é漢😀');
     eq(utf8(new Uint8Array(pty.read())), 'é漢😀');
+  },
+
+  async 'closing the slave ends pending and later reads'() {
+    const pty = new Pty(),
+      pending = pty.slave.readAsync();
+
+    pty.slave.close();
+    eq(str(await pending), '');
+    eq(str(pty.slave.read()), '');
+    eq(str(await pty.slave.readAsync()), '');
+  },
+
+  async 'the program may close its end from inside its read loop'() {
+    const pty = new Pty(),
+      got = [];
+    const program = (async () => {
+      for await(const line of pty.slave) {
+        got.push(str(line));
+        pty.slave.close();
+      }
+    })();
+
+    pty.write('exit\r');
+    await program;
+    eq(got.join(), 'exit\n');
+  },
+
+  'a control character of 0 is off'() {
+    const pty = new Pty(),
+      attr = pty.slave.getAttr(),
+      signals = [];
+
+    for(const i of [VINTR, VQUIT, VSUSP, VERASE, VKILL, VEOF, VWERASE]) attr.cc[i] = 0;
+
+    pty.slave.setAttr(attr);
+    pty.slave.onSignal = name => signals.push(name);
+    pty.write('a\0b\r');
+    eq(str(pty.slave.read()), 'a\0b\n');
+    eq(signals.length, 0);
+  },
+
+  'what was typed in raw mode is one read after setRaw(false)'() {
+    const pty = new Pty();
+
+    pty.slave.setRaw();
+    pty.write('ls\r');
+    pty.slave.setRaw(false);
+    eq(str(pty.slave.read()), 'ls\r');
   },
 
   'unread output is bounded'() {

@@ -26,6 +26,7 @@ const SPECIAL = {
   terminal_form: 'js/terminal',
   terminal_keys: 'js/terminal',
   terminal_lineeditor: 'js/terminal',
+  terminal_pty: 'js/terminal',
   terminal_screen: 'js/terminal',
   terminal_scrollview: 'js/terminal',
   terminal_style: 'js/terminal',
