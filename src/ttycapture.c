@@ -58,6 +58,7 @@ struct TtyCapture {
   pthread_mutex_t mutex; /* log, seen, busy and progress */
   pthread_cond_t cond;
   unsigned long sent, seen, progress;
+  unsigned long long bytes; /* read from the capture */
   int busy;       /* the thread is writing to the real descriptor */
   size_t matched; /* bytes of the marker held back */
 #ifdef TIOCGWINSZ
@@ -79,6 +80,7 @@ ttycapture_emit(TtyCapture* cap, const char* data, size_t len) {
 
   pthread_mutex_lock(&cap->mutex);
   ttylog_add(&cap->log, data, len);
+  cap->bytes += len;
   cap->busy = 1;
   pthread_mutex_unlock(&cap->mutex);
 
@@ -349,35 +351,74 @@ fail:
   return NULL;
 }
 
+/* more than a pipe or pseudo-terminal holds: a marker is lost when this much
+ * came after it */
+#define MARKER_AHEAD (1024 * 1024)
+
+/* writes the marker.  the program may have set O_NONBLOCK, then this waits as
+ * long as the thread is at work */
+static int
+ttycapture_mark(TtyCapture* cap) {
+  size_t done = 0;
+  ssize_t r;
+  int busy;
+
+  while(done < MARKER_LEN) {
+    /* not through fd, the program may have redirected it */
+    if((r = write(cap->wr, marker + done, MARKER_LEN - done)) >= 0) {
+      done += r;
+    } else if(errno == EAGAIN) {
+      struct pollfd p = {cap->wr, POLLOUT, 0};
+
+      if(poll(&p, 1, 1000) != 0)
+        continue;
+
+      pthread_mutex_lock(&cap->mutex);
+      busy = cap->busy;
+      pthread_mutex_unlock(&cap->mutex);
+
+      if(!busy)
+        return 0;
+    } else if(errno != EINTR) {
+      return 0;
+    }
+  }
+
+  return 1;
+}
+
 /* waits for the thread to get to the end of what was written, for as long as
- * the real descriptor takes it.  gives up when the thread was idle for a
- * second: a child writing at the same time could have split the marker */
+ * the real descriptor takes it.  gives the marker up when the thread was idle
+ * for a second, or read far more than can be ahead of it: a child writing at
+ * the same time could have split it */
 static void
 ttycapture_sync(TtyCapture* cap) {
   struct timespec until;
   unsigned long progress;
+  unsigned long long start;
+  int sent;
 
   fflush(NULL);
 
   pthread_mutex_lock(&cap->mutex);
   cap->sent++;
+  start = cap->bytes;
   pthread_mutex_unlock(&cap->mutex);
 
-  /* not through fd, the program may have redirected it */
-  if(write(cap->wr, marker, MARKER_LEN) != (ssize_t)MARKER_LEN)
-    return;
+  sent = ttycapture_mark(cap);
 
   pthread_mutex_lock(&cap->mutex);
+
+  if(!sent)
+    cap->sent = cap->seen;
 
   while(cap->seen < cap->sent) {
     progress = cap->progress;
     clock_gettime(CLOCK_REALTIME, &until);
     until.tv_sec++;
 
-    if(pthread_cond_timedwait(&cap->cond, &cap->mutex, &until) && !cap->busy && progress == cap->progress) {
+    if((pthread_cond_timedwait(&cap->cond, &cap->mutex, &until) && !cap->busy && progress == cap->progress) || cap->bytes - start > MARKER_AHEAD)
       cap->sent = cap->seen;
-      break;
-    }
   }
 
   pthread_mutex_unlock(&cap->mutex);

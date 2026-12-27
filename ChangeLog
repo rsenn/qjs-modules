@@ -1,5 +1,11 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* src/ttycapture.c (ttycapture_mark): retry the marker on a fd the
+	program made non-blocking, a failed write left a later read waiting.
+	(ttycapture_sync): give a marker up also when a megabyte came after it,
+	a child writing all the time could keep the wait from ending.
+	* tests/unittests/test-terminal-capture.js: this, a run on a terminal,
+	writes from an offset.
 	* src/ttycapture.c (ttycapture_sync): wait as long as the real
 	descriptor takes the output, a reader stalled for a second lost the
 	tail of the recording.  Write the marker to a descriptor of its own, it

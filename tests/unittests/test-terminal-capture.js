@@ -201,7 +201,7 @@ tests({
     f.puts('b ');
     /* past the tap of lib/terminal.js, only misc's log sees this */
     misc.ttyWrite(f.fileno(), 'c ');
-    f.write(new Uint8Array([100, 32]).buffer, 0, 2);
+    f.write(new Uint8Array([0, 0, 0, 100, 32, 0]).buffer, 3, 2);
     misc.clearLine(f, 0);
     misc.setCursorPosition(f, 8, 0);
     ttyWrite(f, 'e');
@@ -228,12 +228,12 @@ tests({
       log = misc.ttyRecord(f.fileno());
 
     ttyWrite(f, 'x\n');
-    log.push('y');
+    log.push(new Uint8Array([0, 0, 0, 'y'.charCodeAt(0), 0]).subarray(3, 4));
 
     const entries = log.read();
 
     eq(entries.length, 2);
-    eq(new Uint8Array(entries[1][1])[0], 'y'.charCodeAt(0));
+    eq([...new Uint8Array(entries[1][1])].join(), String('y'.charCodeAt(0)));
     eq(entries[0][2], 0);
     eq(log.read().length, 0);
     log.close();
@@ -339,6 +339,79 @@ tests({
     f.seek(0);
     eq(f.readAsString(), 'at exit');
     f.close();
+  },
+
+  'all: a non-blocking fd with a stalled reader loses nothing'() {
+    if(typeof scriptArgs == 'undefined') return;
+
+    const [rd, wr] = os.pipe(),
+      pid = os.exec(['sh', '-c', 'sleep 2; cat >/dev/null'], { stdin: rd, block: false }),
+      rec = record(wr, { all: true, columns: 20, rows: 4 });
+
+    os.close(rd);
+    /* F_SETFL, O_NONBLOCK */
+    misc.fcntl(wr, 4, 0o4000);
+
+    /* more than both pipes hold, the marker finds no room */
+    const data = new Uint8Array(400000).fill('y'.charCodeAt(0)),
+      written = os.write(wr, data.buffer, 0, data.length);
+
+    eq(rec.cast().split('y').length - 1, written);
+    rec.stop();
+    os.close(wr);
+    os.waitpid(pid, 0);
+  },
+
+  'all: on a terminal isatty, the text and a resize'() {
+    if(typeof scriptArgs == 'undefined') return;
+
+    const base = `${std.getenv('TMPDIR') || '/tmp'}/qjs-capture-${misc.getpid()}`,
+      lib = import.meta.url.replace(/^file:\/\//, '').replace(/tests\/unittests\/[^/]*$/, 'lib/terminal.js'),
+      out = std.open(base + '.js', 'w');
+
+    /* stty on fd 0 resizes the real terminal, which the capture follows */
+    out.puts(`import { record } from '${lib.startsWith('/') ? lib : os.getcwd()[0] + '/' + lib}';
+import * as std from 'std';
+import * as os from 'os';
+const rec = record(std.out, { all: true });
+std.out.printf('a\\n');
+std.out.flush();
+os.exec(['stty', 'cols', '50', 'rows', '12'], { stdin: 0 });
+os.sleep(500);
+std.out.puts('b\\n');
+const tty = os.isatty(1);
+rec.stop();
+const f = std.open('${base}.json', 'w');
+f.puts(JSON.stringify({ tty, screen: rec.screenshot().trim(), cast: rec.cast() }));
+f.close();
+`);
+    out.close();
+
+    const nul = os.open('/dev/null', os.O_RDWR),
+      command = `stty cols 40 rows 10; exec '${os.readlink('/proc/self/exe')[0]}' '${base}.js'`,
+      status = os.exec(['script', '-qec', command, '/dev/null'], { stdin: nul, stdout: nul });
+
+    os.close(nul);
+
+    const result = std.loadFile(base + '.json');
+
+    os.remove(base + '.js');
+    os.remove(base + '.json');
+
+    /* no script(1) here */
+    if(status == 127) return;
+
+    const { tty, screen, cast } = JSON.parse(result),
+      [header, ...events] = cast.trimEnd().split('\n').map(line => JSON.parse(line));
+
+    eq(tty, true);
+    eq(screen, 'a\nb');
+    eq(`${header.width}x${header.height}`, '40x10');
+
+    /* other programs may write to a new terminal too (seen: mouse off) */
+    const own = events.map(e => e[1] + ':' + e[2]).filter(e => /^(r:|o:[ab])/.test(e));
+
+    eq(own.join(' '), 'o:a\r\n r:50x12 o:b\r\n');
   },
 
   'console.log is recorded once'() {
