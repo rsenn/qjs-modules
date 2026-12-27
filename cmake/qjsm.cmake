@@ -703,6 +703,8 @@ macro(qjsm_init_builtins)
           node/events
           node/os
           node/util
+          node/v8
+          structured-data
           node/worker_threads
           path/win32
           fs
@@ -993,6 +995,7 @@ macro(qjsm_declare_imports)
   set(node_os_MODULES misc node/buffer process)
   set(node_worker_threads_MODULES events node/events)
   set(node_util_MODULES assert misc textcode)
+  set(node_v8_MODULES bjson node/buffer structured-data)
   set(inspect_MODULES pointer)
 endmacro(qjsm_declare_imports)
 
@@ -1402,7 +1405,7 @@ macro(qjsm_report_compat)
 
   # Node.js
   set(_node_builtins "")
-  foreach(_m loaders/node loaders/packages node/buffer node/child_process node/crypto node/events node/os node/util node/worker_threads module process
+  foreach(_m loaders/node loaders/packages node/buffer node/child_process node/crypto node/events node/os node/util node/v8 node/worker_threads module process
              fsPromises timersPromises assertStrict readlinePromises string_decoder)
     if(_m IN_LIST _cb)
       list(APPEND _node_builtins "${_m}")

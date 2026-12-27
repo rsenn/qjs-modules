@@ -609,3 +609,13 @@
 	and sgrCells() parse styled strings into cells.
 	* doc/js/terminal.md, tests/unittests/test-terminal-sgr.js: docs and
 	tests for them.
+
+2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/structured-data.js: encode() and decode() carry any value over
+	JSON, bjson and postMessage(), custom classes through register().
+	* lib/node/v8.js, lib/loaders/node.js: node:v8 serialize() and
+	deserialize().
+	* cmake/qjsm.cmake: both built into qjsm.
+	* doc/js/structured-data.md, doc/js/node-v8.md, tests/unittests/:
+	docs and tests.

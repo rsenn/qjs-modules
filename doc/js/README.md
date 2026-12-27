@@ -70,6 +70,8 @@ Pure JavaScript modules (`lib/*.js`) providing polyfills for standard APIs, wrap
 - [node:events](node-events.md) — `node:events` (`EventEmitter`, `once`, `on`)
 - [node:os](node-os.md) — `node:os`
 - [node:util](node-util.md) — `node:util`
+- [node:v8](node-v8.md) — `node:v8`, `serialize()` and `deserialize()`
+- [structured-data](structured-data.md) — `structured-data`, any value through JSON, bjson or postMessage
 - [assertStrict](assertStrict.md) — `assert/strict`
 - [bun-util](bun-util.md) — the `Bun.*` utility functions
 - [webcrypto](webcrypto.md) — `crypto.subtle` (digest, HMAC, ECDSA) over the `lws` crypto engines
