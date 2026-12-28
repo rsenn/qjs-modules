@@ -48,6 +48,12 @@ await tests({
     eq(missing.status, 1);
     assert(missing.output.includes("no node matches 'nothing'"), missing.output);
   },
+  async '--help lists the options and exits'() {
+    const { status, output } = await shell('--help', '');
+
+    eq(status, 0);
+    assert(output.includes('--selector SELECTOR'), output);
+  },
   async 'fails on an HTTP error status'() {
     const { status, output } = await shell(`${base}/missing.xml`, '\\q\n');
 

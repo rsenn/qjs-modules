@@ -2,7 +2,7 @@
 import * as std from 'std';
 import { readFileSync, writeFileSync } from 'fs';
 import { basename } from 'path';
-import { getOpt } from 'util';
+import { getOptHelp } from 'util';
 import Console from 'console';
 import { Attr, Comment, CSSStyleDeclaration, Document, Element, Entities, Factory, GetType, Interface, NamedNodeMap, Node, NodeList, nodeTypes, Parser, Prototypes, Serializer, Text, TokenList } from 'dom';
 import { REPL } from 'repl';
@@ -24,13 +24,13 @@ async function main(...args) {
     },
   });
 
-  let params = getOpt(
+  let params = getOptHelp(
     {
-      output: [true, null, 'o'],
-      interactive: [true, null, 'i'],
-      eval: [true, null, 'e'],
-      selector: [true, null, 's'],
-      '@': 'xml',
+      output: [true, null, 'o', 'ignored'],
+      interactive: [true, null, 'i', 'ignored'],
+      eval: ['EXPR', null, 'e', 'print the value of EXPR and exit'],
+      selector: ['SELECTOR', null, 's', 'print the text of the node SELECTOR matches and exit'],
+      '@': '*file|url',
     },
     args,
   );
