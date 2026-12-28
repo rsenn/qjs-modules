@@ -68,6 +68,15 @@ tests({
     assert(r.getCompletions('.', 1).tab.includes('nodes'));
   },
 
+  'a failing directive is reported and the REPL goes on'() {
+    const out = session('.i no-such-module\\n.load /no/such/file\\n6*7\\n');
+
+    assert(/\.i: \w*Error: could not load/.test(out), out);
+    assert(out.includes('.load: '), out);
+    assert(out.includes('42'), out);
+    assert(!out.includes('unhandled'), out);
+  },
+
   'extractDirective strips the backslash'() {
     eq('i', repl.extractDirective('\\i path'));
   },

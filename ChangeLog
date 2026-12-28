@@ -1,6 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/repl.js: tab completes the name of a directive: .br gives .break.
+	* lib/repl.js: a directive that throws or rejects prints one line; a
+	failing .i no longer ends qjsm.
 	* tests/unittests/test-repl.js: directive name completion.
 
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
