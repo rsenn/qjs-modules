@@ -649,7 +649,7 @@ fix and worth doing either way.
 
 ### D4: compare the old and new finders
 
-- [ ] done (needs D1, D3)
+- [x] done (needs D1, D3)
 
 **Files:** new `tests/unittests/test-lang-c-finders.js`.
 

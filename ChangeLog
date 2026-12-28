@@ -1,3 +1,10 @@
+2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
+
+	* tests/unittests/test-lang-c-finders.js: new comparison test, lang/c.js
+	findFunctions()/findPrototypes() find the same definitions and
+	prototypes as c-functions.js on every quickjs-*.c in the repo; no
+	known differences.
+
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/lang/c.js, doc/js/lang.md, tests/unittests/test-extract-c.js:
