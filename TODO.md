@@ -8,6 +8,29 @@ the code (and, where noted, by actually running it) — not just grepped.
 This supersedes the sparse root-level `TODO` file; its four items are folded in below (marked
 *(pre-existing)*).
 
+## Utilities refactoring (2026-12-28)
+
+Duplicated code in `utilities/` and `examples/`. Files, steps and checks per task are in
+[doc/UTILITIES-REFACTOR.md](doc/UTILITIES-REFACTOR.md). A: same behaviour. B: share copies. C: behaviour changes, only if wanted.
+
+- [ ] [A1](doc/UTILITIES-REFACTOR.md#a1-isfile-in-move-modulesjs) `isFile` in `move-modules.js`
+- [ ] [A2](doc/UTILITIES-REFACTOR.md#a2-base64-in-extract-cjs) `base64` in `extract-c.js`
+- [ ] [A3](doc/UTILITIES-REFACTOR.md#a3-visiblelength-and-plainlen-in-extract-cjs) `visibleLength` and `plainLen` in `extract-c.js`
+- [ ] [B1](doc/UTILITIES-REFACTOR.md#b1-skipparens-and-skipqualifiers) `skipParens` and `skipQualifiers`
+- [ ] [B2](doc/UTILITIES-REFACTOR.md#b2-helper-for-atomic-file-replacement) helper for atomic file replacement
+- [ ] [B3](doc/UTILITIES-REFACTOR.md#b3-jsonppjs-uses-the-helper) `jsonpp.js` uses the helper (needs B2)
+- [ ] [B4](doc/UTILITIES-REFACTOR.md#b4-move-modulesjs-uses-the-helper) `move-modules.js` uses the helper (needs A1, B2)
+- [ ] [B5](doc/UTILITIES-REFACTOR.md#b5-resolve-importsjs-uses-the-helper) `resolve-imports.js` uses the helper (needs B2)
+- [ ] [B6](doc/UTILITIES-REFACTOR.md#b6-offset-to-line-and-column) offset to line and column
+- [ ] [B7](doc/UTILITIES-REFACTOR.md#b7-use-line-tablejs) use `line-table.js` (needs B6)
+- [ ] [B8](doc/UTILITIES-REFACTOR.md#b8-hex-in-the-terminal-widgets) `hex` in the terminal widgets
+- [ ] [B9](doc/UTILITIES-REFACTOR.md#b9-one-clamp-for-the-terminal-code) one `clamp` for the terminal code
+- [ ] [B10](doc/UTILITIES-REFACTOR.md#b10-one-whitespace-test-in-resolve-importsjs) one whitespace test in `resolve-imports.js`
+- [ ] [C1](doc/UTILITIES-REFACTOR.md#c1-clipansi-in-extract-cjs) `clipAnsi` in `extract-c.js` (behaviour change)
+- [ ] [C2](doc/UTILITIES-REFACTOR.md#c2-pad-in-unused-functionsjs) `pad` in `unused-functions.js` (behaviour change)
+- [ ] [C3](doc/UTILITIES-REFACTOR.md#c3-findexe-in-extract-cjs) `findExe` in `extract-c.js` (behaviour change)
+- [ ] [C4](doc/UTILITIES-REFACTOR.md#c4-escapehtml-in-highlightjs) `escapeHtml` in `highlight.js` (behaviour change)
+
 ## `terminal/pty`
 
 - [ ] live `shish-web.wasm` in a `Pty`: `new WASI({ tty: pty.slave })` runs it with preloaded keys, but `start()` is
