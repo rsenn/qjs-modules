@@ -16,7 +16,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [x] [A1](doc/UTILITIES-REFACTOR.md#a1-isfile-in-move-modulesjs) `isFile` in `move-modules.js`
 - [x] [A2](doc/UTILITIES-REFACTOR.md#a2-base64-in-extract-cjs) `base64` in `extract-c.js`
 - [x] [A3](doc/UTILITIES-REFACTOR.md#a3-visiblelength-and-plainlen-in-extract-cjs) `visibleLength` and `plainLen` in `extract-c.js`
-- [ ] [B1](doc/UTILITIES-REFACTOR.md#b1-skipparens-and-skipqualifiers) `skipParens` and `skipQualifiers` (left: the local `skipQualifiers` in `source-scanner.js`)
+- [x] [B1](doc/UTILITIES-REFACTOR.md#b1-skipparens-and-skipqualifiers) `skipParens` and `skipQualifiers`
 - [x] [B2](doc/UTILITIES-REFACTOR.md#b2-helper-for-atomic-file-replacement) helper for atomic file replacement
 - [x] [B3](doc/UTILITIES-REFACTOR.md#b3-jsonppjs-uses-the-helper) `jsonpp.js` uses the helper (needs B2)
 - [x] [B4](doc/UTILITIES-REFACTOR.md#b4-move-modulesjs-uses-the-helper) `move-modules.js` uses the helper (needs A1, B2)

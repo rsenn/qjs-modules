@@ -177,7 +177,7 @@ The browser only writes SGR, so lengths are equal.
 
 ### B1: `skipParens` and `skipQualifiers`
 
-- [ ] done
+- [x] done
 
 **Files:** `lib/c-functions.js`, `utilities/source-scanner.js`,
 `tests/unittests/test-lang-c-functions.js`.

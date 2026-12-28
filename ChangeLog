@@ -1,13 +1,13 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
 	* doc/api-compatibility.md: lib/password.js is not bcrypt-only.
-	* TODO.md, doc/UTILITIES-REFACTOR.md: A1-A3 and B2 ticked, Bun.password
-	rows done. Left open: B1, B5. Left unfixed, in BUGS: source-scanner.js
-	declares skipQualifiers twice.
+	* TODO.md, doc/UTILITIES-REFACTOR.md: A1-A3, B1 and B2 ticked,
+	Bun.password rows done. Left open: B5.
 	* tests/unittests/test-resolve-imports.js: --merge asserts that no
 	temporary file is left.
 	* lib/c-functions.js: skipParens() and skipQualifiers() are exported,
-	utilities/source-scanner.js uses them.
+	utilities/source-scanner.js uses them and has no copy left.
+	* tests/unittests/test-lang-c-functions.js: test both.
 	* utilities/lib/line-table.js: new, offset to line and column, used by
 	extract-comments.js, parse-ast.js and remove-dead-functions.js.
 	* utilities/lib/write-atomic.js: new, atomic file replacement, used by

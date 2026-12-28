@@ -83,30 +83,6 @@ function tokenize(source, filename) {
   return foldDirectives(toks, source, filename);
 }
 
-/**
- * Skips trailing attribute-like annotations between a function's ')' and its
- * body/';', e.g. `__attribute__((noreturn))` - same as lib/c-functions.js.
- */
-function skipQualifiers(toks, i) {
-  for(;;) {
-    if(toks[i]?.type === 'const') {
-      i++;
-      continue;
-    }
-
-    if(toks[i]?.type === 'identifier' && toks[i + 1]?.type === 'lparen') {
-      const j = skipParens(toks, i + 1);
-      if(j === -1) break;
-      i = j;
-      continue;
-    }
-
-    break;
-  }
-
-  return i;
-}
-
 /** Finds the line of the '}' matching the '{' at toks[openIndex], without consuming. */
 function matchingBraceLine(toks, openIndex) {
   let depth = 1,

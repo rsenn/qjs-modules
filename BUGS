@@ -425,8 +425,6 @@ extract-structs-macro-tables:
     Bun.password.hashSync('x', { cost: 4 })
     // bun: Expected options.algorithm to be a string for 'hash'.
     // qjsm: an argon2id hash, cost is ignored
-
-- source-scanner-skipqualifiers-declared-twice: utilities/source-scanner.js
   imports skipQualifiers from c-functions and declares it again. qjsm takes the
   local one, an ES module must reject this.
     grep -n skipQualifiers utilities/source-scanner.js

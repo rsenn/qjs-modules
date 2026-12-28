@@ -1,8 +1,18 @@
 import { eq, tests } from '../../lib/tinytest.js';
 import { findDirectives, findFunctions, findIdentifiers } from '../../lib/lang/c.js';
-import { findFunctionDefinitions, findFunctionPrototypes } from '../../lib/c-functions.js';
+import { findFunctionDefinitions, findFunctionPrototypes, skipParens, skipQualifiers } from '../../lib/c-functions.js';
+import CLexer from '../../lib/lexer/c.js';
 
 const spans = src => findFunctions(src, 'f.c').map(f => `${f.name}:${src.slice(f.start, f.end).trim().replace(/\s+/g, ' ')}`);
+
+const tokens = src => {
+  const lexer = new CLexer(src, undefined, 'f.c'),
+    out = [];
+
+  let tok;
+  while((tok = lexer.nextToken())) if(tok.type !== 'whitespace') out.push(tok);
+  return out;
+};
 
 /* outside the BMP: one code point, two UTF-16 units */
 const EMOJI = '\u{1f600}'.repeat(4);
@@ -52,5 +62,13 @@ tests({
   },
   'an unterminated body gives no function and no hang'() {
     eq(findFunctions('int f(void) {\n  return 1;\n', 'f.c').length, 0);
+  },
+  'skipParens and skipQualifiers return the index past what they skip'() {
+    const toks = tokens('f(a(b)) __attribute__((x)) const {'),
+      after = toks.findIndex(t => t.lexeme === '__attribute__');
+
+    eq(skipParens(toks, 1), after);
+    eq(skipQualifiers(toks, after), toks.length - 1);
+    eq(skipParens(tokens('f(('), 1), -1);
   },
 });
