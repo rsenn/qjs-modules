@@ -30,7 +30,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [x] [C2](doc/UTILITIES-REFACTOR.md#c2-pad-in-unused-functionsjs) `pad` in `unused-functions.js` (behaviour change)
 - [x] [C3](doc/UTILITIES-REFACTOR.md#c3-findexe-in-extract-cjs) `findExe` in `extract-c.js` (behaviour change)
 - [x] [C4](doc/UTILITIES-REFACTOR.md#c4-escapehtml-in-highlightjs) `escapeHtml` in `highlight.js` (behaviour change)
-- [ ] [D1](doc/UTILITIES-REFACTOR.md#d1-findfunctions-skips-trailing-attributes) `findFunctions` skips trailing attributes (behaviour change)
+- [x] [D1](doc/UTILITIES-REFACTOR.md#d1-findfunctions-skips-trailing-attributes) `findFunctions` skips trailing attributes (behaviour change)
 - [ ] [D2](doc/UTILITIES-REFACTOR.md#d2-name-offset-declaration-start-and-lines-in-findfunctions) name offset, declaration start and lines in `findFunctions`
 - [ ] [D3](doc/UTILITIES-REFACTOR.md#d3-prototype-finder) prototype finder (needs D2)
 - [ ] [D4](doc/UTILITIES-REFACTOR.md#d4-compare-the-old-and-new-finders) compare the old and new finders (needs D1, D3)

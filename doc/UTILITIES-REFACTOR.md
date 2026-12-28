@@ -594,7 +594,7 @@ fix and worth doing either way.
 
 ### D1: `findFunctions` skips trailing attributes
 
-- [ ] done (**behaviour change**)
+- [x] done (**behaviour change**)
 
 **Files:** `lib/lang/c.js`, `tests/unittests/test-extract-c.js`, `BUGS`.
 

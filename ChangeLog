@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/lang/c.js, tests/unittests/test-extract-c.js: findFunctions()
+	now looks past trailing __attribute__((...)) / __declspec(...) and
+	qualifiers such as const / noexcept, so
+	`int f(void) __attribute__((unused)) { ... }` is named f, not
+	__attribute__. BUGS: drop c-findfunctions-attribute-name.
 	* utilities/extract-c.js, tests/unittests/test-extract-c.js: the click
 	area of a call after wide characters sits on its name.
 	* utilities/extract-c.js, tests/unittests/test-extract-c.js: the
