@@ -4,25 +4,26 @@ import { readFileSync, writeFileSync } from 'fs';
 import { basename } from 'path';
 import { getOptHelp } from 'util';
 import Console from 'console';
+import inspect from 'inspect';
 import { Attr, Comment, CSSStyleDeclaration, Document, Element, Entities, Factory, GetType, Interface, NamedNodeMap, Node, NodeList, nodeTypes, Parser, Prototypes, Serializer, Text, TokenList } from 'dom';
 import { REPL } from 'repl';
 import { read , write } from 'xml';
 
 let repl;
 
+const inspectOptions = {
+  colors: true,
+  depth: 10,
+  stringBreakNewline: false,
+  maxArrayLength: 10000,
+  compact: false,
+  maxStringLength: Infinity,
+  customInspect: true /*,
+  hideKeys: [Symbol.iterator, Symbol.for('quickjs.inspect.custom'), Symbol.inspect]*/,
+};
+
 async function main(...args) {
-  globalThis.console = new Console(process.stdout, {
-    inspectOptions: {
-      colors: true,
-      depth: 10,
-      stringBreakNewline: false,
-      maxArrayLength: 10000,
-      compact: false,
-      maxStringLength: Infinity,
-      customInspect: true /*,
-      hideKeys: [Symbol.iterator, Symbol.for('quickjs.inspect.custom'), Symbol.inspect]*/,
-    },
-  });
+  globalThis.console = new Console(process.stdout, { inspectOptions });
 
   let params = getOptHelp(
     {
@@ -104,7 +105,8 @@ async function main(...args) {
       globalThis.document = isURL(arg) ? parser.parseFromString(await download(arg), arg) : parser.parseFromFile(arg);
       documents.push(document);
 
-      if(batch) await query(params);
+      /* several documents: every line says which one it is from */
+      if(batch) await query(params, params['@'].length > 1 ? (isURL(arg) ? `${arg} ` : `${arg}: `) : '');
     } catch(error) {
       if(!batch) throw error;
 
@@ -131,16 +133,25 @@ main(...scriptArgs.slice(1)).catch(error => {
 });
 
 /* prints what -e and -s ask of the current document */
-async function query({ eval: expr, selector }) {
-  if(expr !== undefined) console.log(await (0, eval)(expr));
+async function query({ eval: expr, selector }, prefix = '') {
+  if(expr !== undefined) print(await (0, eval)(expr), prefix);
 
   if(selector !== undefined) {
     const node = document.querySelector(selector);
 
     if(!node) throw new Error(`no node matches '${selector}'`);
 
-    console.log(node.innerText);
+    print(node.innerText, prefix);
   }
+}
+
+/* console.log with prefix before each line, outer blank lines dropped */
+function print(value, prefix) {
+  if(!prefix) return console.log(value);
+
+  const text = typeof value == 'string' ? value : inspect(value, inspectOptions);
+
+  console.log(text.replace(/^\n+|\n+$/g, '').replace(/^/gm, () => prefix));
 }
 
 function isURL(arg) {

@@ -58,7 +58,8 @@ await tests({
     const all = await shell(url, '', url, '-s', 'item', '-e', 'documents.length');
 
     eq(all.status, 0);
-    eq(all.output, '1\ntext of item\n2\ntext of item\n');
+    /* -e values are coloured */
+    eq(all.output.replace(/\x1b\[[\d;]*m/g, ''), `${url} 1\n${url} text of item\n${url} 2\n${url} text of item\n`);
 
     const some = await shell(`${base}/missing.xml`, '', url, '-s', 'item');
 
@@ -71,7 +72,14 @@ await tests({
     const { status, output } = await shell(url, '', url, url, '-s', 'item');
 
     eq(status, 0);
-    eq(output, 'zipped text\n'.repeat(3));
+    eq(output, `${url} zipped text\n`.repeat(3));
+  },
+  async 'prefixes each line with the file name when there are several'() {
+    const file = 'tests/fixtures/xml-shell-lines.xml';
+    const { status, output } = await shell(file, '', file, '-e', '["one", "two"].join(String.fromCharCode(10))');
+
+    eq(status, 0);
+    eq(output, `${file}: one\n${file}: two\n`.repeat(2));
   },
   async '--help lists the options and exits'() {
     const { status, output } = await shell('--help', '');
