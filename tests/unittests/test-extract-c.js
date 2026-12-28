@@ -1,9 +1,10 @@
 import { callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
-import { browserEvent, callTree, format, formatRows, placedIdentifier, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64 } from '../../utilities/extract-c.js';
+import { browserEvent, callTree, format, formatRows, placedIdentifier, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64, defaultEditor } from '../../utilities/extract-c.js';
 import { truncate } from '../../lib/terminal/core.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 import { tmpfile, SEEK_SET, getenv } from 'std';
-import { mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { mkdtempSync, writeFileSync, rmSync, chmodSync } from 'fs';
+import process from 'process';
 
 const byName = (list, name) => list.find(d => d.name == name);
 const layoutOf = d => d.fields.map(f => [f.name, f.offset, f.size]);
@@ -78,6 +79,24 @@ int use(void) {
 const depRead = () => DEP_SRC.split('\n');
 
 tests({
+  'defaultEditor() takes only an executable subl'() {
+    const dir = mkdtempSync((getenv('TMPDIR') || '/tmp') + '/editor-'),
+      { PATH, EXTRACT_C_EDITOR } = process.env;
+
+    try {
+      delete process.env.EXTRACT_C_EDITOR;
+      process.env.PATH = dir;
+      writeFileSync(dir + '/subl', '#!/bin/sh\n');
+      chmodSync(dir + '/subl', 0o644);
+      eq(defaultEditor(), null);
+      chmodSync(dir + '/subl', 0o755);
+      eq(defaultEditor(), 'subl {loc}');
+    } finally {
+      process.env.PATH = PATH;
+      if(EXTRACT_C_EDITOR !== undefined) process.env.EXTRACT_C_EDITOR = EXTRACT_C_EDITOR;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
   'dependencies() lists what struct, enum, typedef, initializer and function bodies use'() {
     const ids = findIdentifiers(DEP_SRC, 'd.c');
     const names = n => dependencies(ids, n).map(d => d.name).join();

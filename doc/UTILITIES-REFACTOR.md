@@ -544,7 +544,7 @@ and the columns line up.
 
 ### C3: `findExe` in `extract-c.js`
 
-- [ ] done (**behaviour change**)
+- [x] done (**behaviour change**)
 
 **Files:** `utilities/extract-c.js`, `tests/unittests/test-extract-c.js`.
 

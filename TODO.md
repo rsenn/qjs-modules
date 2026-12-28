@@ -28,7 +28,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [ ] [B10](doc/UTILITIES-REFACTOR.md#b10-one-whitespace-test-in-resolve-importsjs) one whitespace test in `resolve-imports.js`
 - [x] [C1](doc/UTILITIES-REFACTOR.md#c1-clipansi-in-extract-cjs) `clipAnsi` in `extract-c.js` (behaviour change)
 - [x] [C2](doc/UTILITIES-REFACTOR.md#c2-pad-in-unused-functionsjs) `pad` in `unused-functions.js` (behaviour change)
-- [ ] [C3](doc/UTILITIES-REFACTOR.md#c3-findexe-in-extract-cjs) `findExe` in `extract-c.js` (behaviour change)
+- [x] [C3](doc/UTILITIES-REFACTOR.md#c3-findexe-in-extract-cjs) `findExe` in `extract-c.js` (behaviour change)
 - [ ] [C4](doc/UTILITIES-REFACTOR.md#c4-escapehtml-in-highlightjs) `escapeHtml` in `highlight.js` (behaviour change)
 - [ ] [D1](doc/UTILITIES-REFACTOR.md#d1-findfunctions-skips-trailing-attributes) `findFunctions` skips trailing attributes (behaviour change)
 - [ ] [D2](doc/UTILITIES-REFACTOR.md#d2-name-offset-declaration-start-and-lines-in-findfunctions) name offset, declaration start and lines in `findFunctions`

@@ -14,6 +14,7 @@ import { exec, clearTimeout, setTimeout as os_setTimeout } from 'os';
 import { isatty, read, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
 import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule, btoa } from 'util';
+import { which } from 'bun/util';
 import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { stripAnsi, truncate } from 'terminal/core';
@@ -2211,7 +2212,6 @@ export function pagerEvent(p, ev) {
 /** Base64 of the UTF-8 bytes of `s`. */
 export const base64 = s => btoa(s);
 
-const findExe = name => (process.env.PATH ?? '').split(':').some(d => d && existsSync(`${d}/${name}`));
 const absolute = file => (file.startsWith('/') ? file : path.resolve(file));
 
 /** Writes `text` to the stdin of shell command `cmd`; returns true if it exited with 0. */
@@ -2238,7 +2238,7 @@ function copyText(cmd, text) {
 }
 
 /** The default editor command template: sublime if it is on PATH (`subl file:line:col` jumps to the location). */
-const defaultEditor = () => process.env.EXTRACT_C_EDITOR ?? (findExe('subl') ? 'subl {loc}' : findExe('sublime_text') ? 'sublime_text {loc}' : null);
+export const defaultEditor = () => process.env.EXTRACT_C_EDITOR ?? (which('subl') ? 'subl {loc}' : which('sublime_text') ? 'sublime_text {loc}' : null);
 
 /** Starts the editor template `tpl` ({loc} {file} {line} {column}) on `src` without waiting; returns an error text or null. */
 function openInEditor(tpl, src) {
