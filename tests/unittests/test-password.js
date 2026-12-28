@@ -1,15 +1,24 @@
 import password, { hash, hashSync, verify, verifySync } from 'password';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
+/* argon2id comes from the lws module, without it the default is bcrypt */
+const argon = (() => {
+  try {
+    return !!hashSync('x', 'argon2id');
+  } catch(e) {
+    return false;
+  }
+})();
+
 await tests({
   async 'hashSync() then verifySync() round-trips'() {
-    const h = hashSync('hunter2', { cost: 4 });
+    const h = hashSync('hunter2', { algorithm: 'bcrypt', cost: 4 });
     assert(verifySync('hunter2', h), 'expected the same password to verify');
     assert(!verifySync('wrong', h), 'expected a different password to fail verification');
   },
 
   async 'hash()/verify() (async) round-trip'() {
-    const h = await hash('hunter2', { cost: 4 });
+    const h = await hash('hunter2', { algorithm: 'bcrypt', cost: 4 });
     assert(await verify('hunter2', h), 'expected the same password to verify');
     assert(!(await verify('wrong', h)), 'expected a different password to fail verification');
   },
@@ -21,25 +30,26 @@ await tests({
     eq(password.verifySync, verifySync);
   },
 
-  'defaults to bcrypt when no options given'() {
+  'defaults to argon2id, to bcrypt without lws'() {
     const h = hashSync('hunter2');
-    assert(h.startsWith('$2a$') || h.startsWith('$2b$'), `expected a bcrypt hash, got: ${h}`);
+
+    assert(argon ? h.startsWith('$argon2id$') : h.startsWith('$2b$'), `unexpected default hash: ${h}`);
   },
 
-  'rejects algorithms other than bcrypt'() {
+  'rejects an unknown algorithm'() {
     let threw = false;
     try {
-      hashSync('x', { algorithm: 'argon2id' });
+      hashSync('x', { algorithm: 'md5' });
     } catch(e) {
       threw = true;
     }
-    assert(threw, 'expected hashSync() to throw for algorithm: "argon2id"');
+    assert(threw, 'expected hashSync() to throw for algorithm: "md5"');
   },
 
   'rejects an out-of-range cost'() {
     let threw = false;
     try {
-      hashSync('x', { cost: 2 });
+      hashSync('x', { algorithm: 'bcrypt', cost: 2 });
     } catch(e) {
       threw = true;
     }

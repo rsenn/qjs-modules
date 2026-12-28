@@ -418,3 +418,10 @@ extract-structs-macro-tables:
     printf 'static int h(void) { return 1; }\nint main(void) { return h(); }\n' > p.c
     printf 'static int h(void) { return 2; }\n' > q.c
     // unusedFunctions(scan(['p.c', 'q.c'])) -> [], expected h of q.c
+
+- password-options-without-algorithm: lib/password.js accepts an options
+  object with no algorithm, Bun throws.
+
+    Bun.password.hashSync('x', { cost: 4 })
+    // bun: Expected options.algorithm to be a string for 'hash'.
+    // qjsm: an argon2id hash, cost is ignored

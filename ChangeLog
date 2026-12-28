@@ -10,6 +10,9 @@
 
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/unittests/test-password.js: argon2id is the default when the
+	lws module loads. Left unfixed, in BUGS: options without an algorithm
+	are accepted.
 	* tests/unittests/test-write-atomic.js: load the helper from its real
 	path and use tinytest, it could not run before.
 	* utilities/extract-c.js (base64): util.btoa() encodes UTF-8 itself,
