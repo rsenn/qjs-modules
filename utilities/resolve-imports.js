@@ -228,8 +228,6 @@ const PutsFunction = outFn => str => {
   return outFn(b, b.byteLength);
 };
 
-const IsWhiteSpace = str => /^\s*$/.test(str) || str.trim() == '';
-
 const debugLog = (str, ...args) => {
   const pred = arg => isObject(arg) && 'compact' in arg;
   let opts = args.filter(pred);
@@ -714,11 +712,11 @@ class FileMap extends Array {
   }
 
   firstChunk() {
-    return this.findIndex(([range, buf], i) => range && buf && !IsWhiteSpace(toString(buf.slice(...range))));
+    return this.findIndex(([range, buf], i) => range && buf && !IsWhitespace(toString(buf.slice(...range))));
   }
 
   lastChunk() {
-    return this.findLastIndex(([range, buf], i) => range && buf && !IsWhiteSpace(toString(buf.slice(...range))));
+    return this.findLastIndex(([range, buf], i) => range && buf && !IsWhitespace(toString(buf.slice(...range))));
   }
 
   write(out, depth = 0, serial) {
