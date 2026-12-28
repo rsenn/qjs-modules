@@ -23,6 +23,12 @@
 
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* utilities/remove-dead-functions.js: the port to lang/c.js,
+	findFunctionDefinitions()/findFunctionPrototypes() from
+	c-functions.js become findFunctions()/findPrototypes() from
+	lang/c.js, the record fields startOffset/startLine/declStartOffset
+	become nameStart/line/declStart (endOffset becomes end); the
+	input entries keep startLine/startOffset.
 	* lib/lang/c.js, tests/unittests/test-extract-c.js: findFunctions()
 	now looks past trailing __attribute__((...)) / __declspec(...) and
 	qualifiers such as const / noexcept, so

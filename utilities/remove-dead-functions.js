@@ -4,7 +4,7 @@
    for how the report is produced) or the identifier list `extract-c.js -i -L start,end`
    / `-L range` writes (dead = a function with no references) - by surgically deleting each listed function - and, for
    functions defined in a .c file, its matching header prototype - via the same
-   paren/brace-balancing token scan lib/c-functions.js uses for detection.
+   paren/brace-balancing token scan lib/lang/c.js uses for detection.
 
    The report is meant to be reviewed/trimmed by hand first: this script does no
    judgment of its own about what's safe to remove, it just removes whatever the
@@ -13,7 +13,7 @@
 
 import { puts, loadFile, open, exit, err } from 'std';
 import { getOpt, isMainModule } from 'util';
-import { findFunctionDefinitions, findFunctionPrototypes } from 'c-functions';
+import { findFunctions, findPrototypes } from 'lang/c.js';
 import { lineTable } from './lib/line-table.js';
 
 const OPTIONS = {
@@ -94,10 +94,10 @@ function lineEndInclusive(source, offset) {
 function removeSpans(source, spans) {
   let result = source;
 
-  for(const { declStartOffset, endOffset } of [...spans].sort((a, b) => b.declStartOffset - a.declStartOffset)) {
-    const start = lineStart(result, declStartOffset);
-    const end = lineEndInclusive(result, endOffset);
-    result = result.slice(0, start) + result.slice(end);
+  for(const { declStart, end } of [...spans].sort((a, b) => b.declStart - a.declStart)) {
+    const s = lineStart(result, declStart);
+    const e = lineEndInclusive(result, end);
+    result = result.slice(0, s) + result.slice(e);
   }
 
   return result;
@@ -120,7 +120,7 @@ export function removeDeadFunctions(entries, { apply = false, log = puts, script
   const byFile = new Map();
   for(const e of entries) (byFile.get(e.file) ?? byFile.set(e.file, []).get(e.file)).push(e);
 
-  /* fileName -> Map(declStartOffset -> def), for the .c/.h files named directly in the
+  /* fileName -> Map(declStart -> def), for the .c/.h files named directly in the
      report, plus any paired headers accumulated as their .c files are processed. */
   const plan = new Map();
   let skipped = 0;
@@ -136,11 +136,11 @@ export function removeDeadFunctions(entries, { apply = false, log = puts, script
       continue;
     }
 
-    const defs = findFunctionDefinitions(source, file);
+    const defs = findFunctions(source, file);
     const matched = [];
 
     for(const w of wanted) {
-      const def = defs.find(d => d.name == w.name && (w.startOffset != null ? d.startOffset == w.startOffset : d.startLine == w.startLine));
+      const def = defs.find(d => d.name == w.name && (w.startOffset != null ? d.nameStart == w.startOffset : d.line == w.startLine));
 
       if(!def) {
         log(`SKIP ${file}:${w.startLine ?? "@" + w.startOffset} ${w.name}: no longer matches current source (edited since the report was generated?)\n`);
@@ -153,7 +153,7 @@ export function removeDeadFunctions(entries, { apply = false, log = puts, script
 
     if(matched.length == 0) continue;
 
-    for(const def of matched) planFor(file).set(def.declStartOffset, def);
+    for(const def of matched) planFor(file).set(def.declStart, def);
 
     const header = headerFor(file);
     if(!header) continue;
@@ -161,11 +161,11 @@ export function removeDeadFunctions(entries, { apply = false, log = puts, script
     const headerSource = loadFile(header);
     if(headerSource == null) continue;
 
-    const protos = findFunctionPrototypes(headerSource, header);
+    const protos = findPrototypes(headerSource, header);
 
     for(const def of matched) {
       const proto = protos.find(p => p.name == def.name);
-      if(proto) planFor(header).set(proto.declStartOffset, proto);
+      if(proto) planFor(header).set(proto.declStart, proto);
     }
   }
 
@@ -185,10 +185,10 @@ export function removeDeadFunctions(entries, { apply = false, log = puts, script
     if(script && !apply) {
       const quoted = `'${file.replace(/'/g, "'\\''")}'`,
         at = lineTable(source);
-      for(const { declStartOffset, endOffset } of [...spans].sort((a, b) => b.declStartOffset - a.declStartOffset)) {
-        const start = at(lineStart(source, declStartOffset)).line;
-        const end = at(lineEndInclusive(source, endOffset) - 1).line;
-        script(`sed -i '${start},${end}d' ${quoted}  # ${spans.find(x => x.declStartOffset == declStartOffset).name}\n`);
+      for(const { declStart, end } of [...spans].sort((a, b) => b.declStart - a.declStart)) {
+        const s = at(lineStart(source, declStart)).line;
+        const e = at(lineEndInclusive(source, end) - 1).line;
+        script(`sed -i '${s},${e}d' ${quoted}  # ${spans.find(x => x.declStart == declStart).name}\n`);
       }
     }
 

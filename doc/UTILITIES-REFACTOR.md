@@ -667,7 +667,7 @@ fix and worth doing either way.
 
 ### D5: port `remove-dead-functions.js`
 
-- [ ] done (needs D4)
+- [x] done (needs D4)
 
 **Files:** `utilities/remove-dead-functions.js`, `tests/unittests/test-remove-dead-functions.js`.
 
