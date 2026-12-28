@@ -288,6 +288,23 @@ tests({
     assert(/keeping '\* as os'.*line 3/.test(r.stdout), r.stdout);
   },
 
+  '-N keeps a namespace with a member its module lacks'() {
+    write('lib.js', "export const a = 1;\nexport * from './more.js';\n");
+    write('more.js', 'export function b() {}\nexport default 2;\n');
+
+    const text = "import * as os from 'os';\nimport * as m from './lib.js';\nimport * as n from './lib.js';\nimport * as x from 'nope';\nos.getuid?.();\nx.y();\nm.a + m.b;\nn.default;\n";
+
+    write('miss.js', text);
+
+    const r = run('-N', 'miss.js');
+
+    eq(r.status, 0);
+    eq(read('miss.js'), text.replace('* as m', '{ a, b }').replace('m.a + m.b', 'a + b'));
+    assert(/keeping '\* as os': 'os' has no export getuid/.test(r.stdout), r.stdout);
+    assert(/keeping '\* as n': '\.\/lib\.js' has no export default/.test(r.stdout), r.stdout);
+    assert(/keeping '\* as x': the exports of 'nope' cannot be told/.test(r.stdout), r.stdout);
+  },
+
   '--help describes every option'() {
     const r = run('--help'),
       options = fs.readFileSync(script, 'utf-8').matchAll(/^      '?([a-z-]+)'?: \[(?:false|true|'NAME=PATH'), .*, (?:'(\w)'|null)\],$/gm);

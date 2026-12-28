@@ -406,10 +406,3 @@ extract-structs-macro-tables:
   -c sees only tables written out as JSCFunctionListEntry name[], so the
   ones quickjs-misc.c builds with JS_MISC_TABLE are missing.
     qjsm utilities/extract-structs.js -c -S quickjs-misc.c
-
-resolve-imports-named-missing-export:
-  -N turns ns.name into a named import even when the module has no such
-  export, so os.getuid?.() or std.remove?.() no longer link.
-    import * as os from 'os';
-    os.getuid?.();
-    # SyntaxError: Could not find export 'getuid' in module 'os'

@@ -875,14 +875,55 @@ const RESERVED = new Set(
     'if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield').split(' '),
 );
 
+/* the names that `spec`, imported by `file`, exports. A file is parsed, a
+ * builtin or search path module is loaded.
+ *
+ *   returns Promise<Set|null>   null when they cannot be told
+ */
+async function ExportNames(spec, file, seen = new Set()) {
+  try {
+    const url = import.meta.resolve(spec, path.resolve(file));
+
+    if(!url.startsWith('file://')) return new Set(Object.keys(await import(url)));
+
+    const source = decodeURIComponent(url.slice(7)),
+      names = new Set();
+
+    if(seen.has(source)) return names;
+    seen.add(source);
+
+    const { exports, format, error: failed } = parse(toString(BufferFile(source)));
+
+    if(failed || format != 'module') return null;
+
+    for(const { name, path: from } of exports) {
+      if(name != '*') {
+        names.add(name);
+        continue;
+      }
+
+      const more = await ExportNames(from, source, seen);
+
+      if(!more) return null;
+
+      for(const n of more) if(n != 'default') names.add(n);
+    }
+
+    return names;
+  } catch(e) {
+    return null;
+  }
+}
+
 /* -N: the source of `file` with import * as ns rewritten to import { a, b },
  * and ns.a, ns?.a replaced by a. A member whose name the file already uses
  * is imported as ns_a. A namespace used any other way (ns[x], f(ns), a
- * variable also called ns) stays as it is, with a warning on stderr.
+ * variable also called ns) stays as it is, with a warning on stderr. So does
+ * one with a member its module does not export.
  *
- *   returns string|null   null when there is nothing to rewrite
+ *   returns Promise<string|null>   null when there is nothing to rewrite
  */
-function NamedImports(file) {
+async function NamedImports(file) {
   const bytebuf = BufferFile(file),
     text = toString(bytebuf),
     toByte = ByteOffsets(text, bytebuf.byteLength);
@@ -895,7 +936,7 @@ function NamedImports(file) {
   for(const r of imports) {
     if(r.kind != 'import-statement') continue;
 
-    for(const { imported, local } of r.bindings) if(imported == '*') namespaces.set(local, { start: toByte(r.range[0]), end: toByte(r.range[1]), members: new Map(), edits: [] });
+    for(const { imported, local } of r.bindings) if(imported == '*') namespaces.set(local, { spec: r.path, start: toByte(r.range[0]), end: toByte(r.range[1]), members: new Map(), edits: [] });
   }
 
   if(!namespaces.size) return null;
@@ -939,8 +980,20 @@ function NamedImports(file) {
   const edits = [];
 
   for(const [name, ns] of namespaces) {
-    if(ns.other || !ns.edits.length) {
-      console.error(`${file}: keeping '* as ${name}': ` + (ns.other ? `'${name}' is used without .member on line ${toString(bytebuf.slice(0, ns.other.byteRange[0])).split('\n').length}` : 'no member is used'));
+    let reason;
+
+    if(ns.other) reason = `'${name}' is used without .member on line ${toString(bytebuf.slice(0, ns.other.byteRange[0])).split('\n').length}`;
+    else if(!ns.edits.length) reason = 'no member is used';
+    else {
+      const exported = await ExportNames(ns.spec, file),
+        missing = exported && unique(ns.edits.map(e => e.member).filter(m => !exported.has(m)));
+
+      if(!exported) reason = `the exports of '${ns.spec}' cannot be told`;
+      else if(missing.length) reason = `'${ns.spec}' has no export ${missing.join(', ')}`;
+    }
+
+    if(reason) {
+      console.error(`${file}: keeping '* as ${name}': ${reason}`);
       continue;
     }
 
@@ -1020,9 +1073,11 @@ Merge (-m):
 
 Named imports (-N):
   A member whose name FILE already uses is imported as ns_name. A namespace
-  used in any other way (ns[x], f(ns), a variable also called ns) is kept, with
-  a warning. Members are not checked against the module: a missing ns.a was
-  undefined, import { a } of it fails to load.
+  is kept, with a warning, when it is used in any other way (ns[x], f(ns), a
+  variable also called ns), when its module lacks a member (a missing ns.a is
+  undefined, import { a } of it fails to load) or when its exports cannot be
+  told. To tell them, a builtin or search path module is loaded, a file is
+  only read. -M and -p do not apply.
 
 Reports, next to any mode that follows imports:
   -d, --show-dependencies
@@ -1058,7 +1113,7 @@ Examples:
   list-imports.js -q src/*.js
 `;
 
-function main(...args) {
+async function main(...args) {
   Object.assign(globalThis, {
     ProcessFile,
     IsBuiltin,
@@ -1227,7 +1282,7 @@ function main(...args) {
   /* rewrites only the named files, in place unless -o or standard input */
   if(params['named-imports']) {
     for(const file of files) {
-      const str = NamedImports(file);
+      const str = await NamedImports(file);
 
       if(outputFile || file == STDIN_NAME) {
         out ??= FdWriter(1, 'stdout');
@@ -1381,7 +1436,7 @@ function main(...args) {
 }
 
 try {
-  main(...scriptArgs.slice(1));
+  await main(...scriptArgs.slice(1));
 } catch(error) {
   if(error instanceof ArgumentError || error instanceof ResolveError) {
     console.error(error instanceof ResolveError ? `error: ${error.message}` : `${error.constructor.name}: ${error.message}`);
