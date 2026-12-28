@@ -14,6 +14,20 @@ This supersedes the sparse root-level `TODO` file; its four items are folded in 
   synchronous, so typing needs a `tty.read` that blocks on the real terminal, or the guest in a Worker (unverified on
   qjsm: wasm in a Worker, `Atomics.wait`)
 
+## terminal: performance, seen from the phalanx TUI (2026-12-27)
+
+Numbers: `~/Sources/phalanx/doc/21_TUI-PERF.md`. None of these needs new C.
+
+- [ ] `terminal/style.js` `gradient()`: an array and a string per cell, 0.7 ms per 160 columns; phalanx calls it
+  on every status redraw (caching there is the first fix)
+- [ ] `terminal/widgets.js` `panel()`: with `max`, strips and splits the whole text (regexp and `split` over
+  781k chars to show 18 lines)
+- [ ] `quickjs-textcode.c` `rewrapRows`: about 38% of a phalanx resize, self time in `cells_wrapline` ->
+  `dbuf_put`; only worth it after the JS causes
+- [ ] offered, not decided: a dropped-row callback on `VirtualScreen`, for phalanx's shell-output panel
+- [ ] engine note: a `splice` that grows an array in the middle, or an `unshift`, leaves it slow (22 -> 458 us for push +
+  `splice(0, 1)` on 10000 elements); relevant to scrollback code here as well
+
 ## From qjs-flow (2026-11-27): terminal lib as the TUI backend of an immediate-mode UI
 
 - [ ] `terminal/screen`: take a whole frame as a cell array and flush the diff

@@ -1,0 +1,6 @@
+/home/roman/Sources/quickjs/qjs-modules/quickjs-misc.c:4900:36: error: ‘js_misc_setpriority’ undeclared here (not in a function); did you mean ‘js_misc_ttywrite’?
+/home/roman/Sources/quickjs/qjs-modules/quickjs-misc.c:4901:33: error: ‘js_misc_getpwuid’ undeclared here (not in a function); did you mean ‘js_misc_getx’?
+/home/roman/Sources/quickjs/qjs-modules/quickjs-misc.c:4900:36: error: ‘js_misc_setpriority’ undeclared here (not in a function); did you mean ‘js_misc_ttywrite’?
+/home/roman/Sources/quickjs/qjs-modules/quickjs-misc.c:4901:33: error: ‘js_misc_getpwuid’ undeclared here (not in a function); did you mean ‘js_misc_getx’?
+/home/roman/Sources/quickjs/qjs-modules/quickjs-misc.c:4900:36: error: ‘js_misc_setpriority’ undeclared here (not in a function); did you mean ‘js_misc_ttywrite’?
+/home/roman/Sources/quickjs/qjs-modules/quickjs-misc.c:4901:33: error: ‘js_misc_getpwuid’ undeclared here (not in a function); did you mean ‘js_misc_getx’?

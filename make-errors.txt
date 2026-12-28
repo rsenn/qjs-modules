@@ -1,0 +1,508 @@
+build/cosmopolitan/make.log-make[5]: Entering directory '/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2-shared'
+build/cosmopolitan/make.log-[ 20%] Building C object CMakeFiles/b2.dir/src/blake2b-ref.c.o
+build/cosmopolitan/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2b-ref.c:19:
+build/cosmopolitan/make.log-/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h: In function 'secure_zero_memory':
+build/cosmopolitan/make.log:/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h:149:3: error: implicit declaration of function 'explicit_bzero' [-Wimplicit-function-declaration]
+build/cosmopolitan/make.log-  149 |   explicit_bzero(v, n);
+build/cosmopolitan/make.log-      |   ^~~~~~~~~~~~~~
+build/cosmopolitan/make.log-[ 40%] Building C object CMakeFiles/b2.dir/src/blake2s-ref.c.o
+build/cosmopolitan/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2s-ref.c:19:
+build/cosmopolitan/make.log-/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h: In function 'secure_zero_memory':
+build/cosmopolitan/make.log:/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h:149:3: error: implicit declaration of function 'explicit_bzero' [-Wimplicit-function-declaration]
+build/cosmopolitan/make.log-  149 |   explicit_bzero(v, n);
+build/cosmopolitan/make.log-      |   ^~~~~~~~~~~~~~
+build/cosmopolitan/make.log-[ 60%] Building C object CMakeFiles/b2.dir/src/blake2bp.c.o
+build/cosmopolitan/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2bp.c:24:
+build/cosmopolitan/make.log-/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h: In function 'secure_zero_memory':
+build/cosmopolitan/make.log:/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h:149:3: error: implicit declaration of function 'explicit_bzero' [-Wimplicit-function-declaration]
+build/cosmopolitan/make.log-  149 |   explicit_bzero(v, n);
+build/cosmopolitan/make.log-      |   ^~~~~~~~~~~~~~
+build/cosmopolitan/make.log-[ 80%] Building C object CMakeFiles/b2.dir/src/blake2sp.c.o
+build/cosmopolitan/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2sp.c:23:
+build/cosmopolitan/make.log-/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h: In function 'secure_zero_memory':
+build/cosmopolitan/make.log:/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h:149:3: error: implicit declaration of function 'explicit_bzero' [-Wimplicit-function-declaration]
+build/cosmopolitan/make.log-  149 |   explicit_bzero(v, n);
+build/cosmopolitan/make.log-      |   ^~~~~~~~~~~~~~
+build/cosmopolitan/make.log-[100%] Linking C static library libb2.a
+build/cosmopolitan/make.log-/opt/cosmopolitan/cosmocc/bin/x86_64-unknown-cosmo-ar: CMakeFiles/b2.dir/src/blake2b-ref.c.o: No such file or directory
+--
+build/cosmopolitan/make.log-make[5]: Entering directory '/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2-shared'
+build/cosmopolitan/make.log-[ 20%] Building C object CMakeFiles/b2.dir/src/blake2b-ref.c.o
+build/cosmopolitan/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2b-ref.c:19:
+build/cosmopolitan/make.log-/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h: In function 'secure_zero_memory':
+build/cosmopolitan/make.log:/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h:149:3: error: implicit declaration of function 'explicit_bzero' [-Wimplicit-function-declaration]
+build/cosmopolitan/make.log-  149 |   explicit_bzero(v, n);
+build/cosmopolitan/make.log-      |   ^~~~~~~~~~~~~~
+build/cosmopolitan/make.log-[ 40%] Building C object CMakeFiles/b2.dir/src/blake2s-ref.c.o
+build/cosmopolitan/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2s-ref.c:19:
+build/cosmopolitan/make.log-/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h: In function 'secure_zero_memory':
+build/cosmopolitan/make.log:/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h:149:3: error: implicit declaration of function 'explicit_bzero' [-Wimplicit-function-declaration]
+build/cosmopolitan/make.log-  149 |   explicit_bzero(v, n);
+build/cosmopolitan/make.log-      |   ^~~~~~~~~~~~~~
+build/cosmopolitan/make.log-[ 60%] Building C object CMakeFiles/b2.dir/src/blake2bp.c.o
+build/cosmopolitan/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2bp.c:24:
+build/cosmopolitan/make.log-/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h: In function 'secure_zero_memory':
+build/cosmopolitan/make.log:/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h:149:3: error: implicit declaration of function 'explicit_bzero' [-Wimplicit-function-declaration]
+build/cosmopolitan/make.log-  149 |   explicit_bzero(v, n);
+build/cosmopolitan/make.log-      |   ^~~~~~~~~~~~~~
+build/cosmopolitan/make.log-[ 80%] Building C object CMakeFiles/b2.dir/src/blake2sp.c.o
+build/cosmopolitan/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2sp.c:23:
+build/cosmopolitan/make.log-/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h: In function 'secure_zero_memory':
+build/cosmopolitan/make.log:/home/roman/Sources/quickjs/qjs-modules/build/cosmopolitan/libb2_shared-prefix/src/libb2_shared/src/blake2-impl.h:149:3: error: implicit declaration of function 'explicit_bzero' [-Wimplicit-function-declaration]
+build/cosmopolitan/make.log-  149 |   explicit_bzero(v, n);
+build/cosmopolitan/make.log-      |   ^~~~~~~~~~~~~~
+build/cosmopolitan/make.log-[100%] Linking C static library libb2.a
+build/cosmopolitan/make.log-/opt/cosmopolitan/cosmocc/bin/x86_64-unknown-cosmo-ar: CMakeFiles/b2.dir/src/blake2b-ref.c.o: No such file or directory
+--
+build/x86_64-linux-diet/make.log-[ 83%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/platform/linux/platform_init.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_api_vmcore.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_init.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 84%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/platform/common/posix/posix_blocking_op.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_api_extension.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_blocking_op.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 84%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/platform/common/posix/posix_malloc.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_api_vmcore.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_malloc.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 84%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/platform/common/posix/posix_memmap.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_api_vmcore.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_memmap.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_memmap.c: In function ‘os_mmap’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_memmap.c:70:37: error: ‘UINT32_MAX’ undeclared (first use in this function)
+build/x86_64-linux-diet/make.log-   70 |     if (request_size > 16 * (uint64)UINT32_MAX) {
+build/x86_64-linux-diet/make.log-      |                                     ^~~~~~~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_memmap.c:7:1: note: ‘UINT32_MAX’ is defined in header ‘<stdint.h>’; this is probably fixable by adding ‘#include <stdint.h>’
+build/x86_64-linux-diet/make.log-    6 | #include "platform_api_vmcore.h"
+--
+build/x86_64-linux-diet/make.log-    7 | 
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_memmap.c:70:37: note: each undeclared identifier is reported only once for each function it appears in
+build/x86_64-linux-diet/make.log-   70 |     if (request_size > 16 * (uint64)UINT32_MAX) {
+build/x86_64-linux-diet/make.log-      |                                     ^~~~~~~~~~
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_memmap.c:88:22: error: ‘MAP_32BIT’ undeclared (first use in this function); did you mean ‘MMAP_MAP_32BIT’?
+build/x86_64-linux-diet/make.log-   88 |         map_flags |= MAP_32BIT;
+build/x86_64-linux-diet/make.log-      |                      ^~~~~~~~~
+build/x86_64-linux-diet/make.log-      |                      MMAP_MAP_32BIT
+build/x86_64-linux-diet/make.log-[ 84%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/platform/common/posix/posix_sleep.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_api_extension.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_sleep.c:8:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 84%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/platform/common/posix/posix_thread.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_api_vmcore.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:11:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c: In function ‘os_thread_wrapper’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:56:5: error: implicit declaration of function ‘pthread_setname_np’ [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-   56 |     pthread_setname_np(pthread_self(), "wamr");
+build/x86_64-linux-diet/make.log-      |     ^~~~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c: In function ‘os_thread_create_with_prio’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:82:45: error: ‘PTHREAD_STACK_MIN’ undeclared (first use in this function); did you mean ‘PTHREAD_STACK_SIZE’?
+build/x86_64-linux-diet/make.log-   82 |                   stack_size, (unsigned int)PTHREAD_STACK_MIN);
+build/x86_64-linux-diet/make.log-      |                                             ^~~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |                                             PTHREAD_STACK_SIZE
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:82:45: note: each undeclared identifier is reported only once for each function it appears in
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c: In function ‘os_recursive_mutex_init’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:141:39: error: ‘PTHREAD_MUTEX_RECURSIVE’ undeclared (first use in this function); did you mean ‘PTHREAD_MUTEX_RECURSIVE_NP’?
+build/x86_64-linux-diet/make.log-  141 |     pthread_mutexattr_settype(&mattr, PTHREAD_MUTEX_RECURSIVE);
+build/x86_64-linux-diet/make.log-      |                                       ^~~~~~~~~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |                                       PTHREAD_MUTEX_RECURSIVE_NP
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c: In function ‘os_rwlock_init’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:350:9: error: implicit declaration of function ‘pthread_rwlock_init’; did you mean ‘pthread_cond_init’? [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-  350 |     if (pthread_rwlock_init(lock, NULL) != BHT_OK)
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_cond_init
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c: In function ‘os_rwlock_rdlock’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:361:9: error: implicit declaration of function ‘pthread_rwlock_rdlock’; did you mean ‘os_rwlock_rdlock’? [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-  361 |     if (pthread_rwlock_rdlock(lock) != BHT_OK)
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         os_rwlock_rdlock
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c: In function ‘os_rwlock_wrlock’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:372:9: error: implicit declaration of function ‘pthread_rwlock_wrlock’; did you mean ‘os_rwlock_wrlock’? [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-  372 |     if (pthread_rwlock_wrlock(lock) != BHT_OK)
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         os_rwlock_wrlock
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c: In function ‘os_rwlock_unlock’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:383:9: error: implicit declaration of function ‘pthread_rwlock_unlock’; did you mean ‘pthread_mutex_unlock’? [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-  383 |     if (pthread_rwlock_unlock(lock) != BHT_OK)
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_mutex_unlock
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c: In function ‘os_rwlock_destroy’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:394:9: error: implicit declaration of function ‘pthread_rwlock_destroy’; did you mean ‘pthread_cond_destroy’? [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-  394 |     if (pthread_rwlock_destroy(lock) != BHT_OK)
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_cond_destroy
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c: In function ‘os_thread_get_stack_boundary’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:451:9: error: implicit declaration of function ‘pthread_getattr_np’; did you mean ‘pthread_attr_init’? [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-  451 |     if (pthread_getattr_np(self, &attr) == 0) {
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_attr_init
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:452:9: error: implicit declaration of function ‘pthread_attr_getstack’; did you mean ‘pthread_attr_getstacksize’? [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-  452 |         pthread_attr_getstack(&attr, (void **)&addr, &stack_size);
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_attr_getstacksize
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_thread.c:453:9: error: implicit declaration of function ‘pthread_attr_getguardsize’; did you mean ‘pthread_attr_getstacksize’? [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-  453 |         pthread_attr_getguardsize(&attr, &guard_size);
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_attr_getstacksize
+build/x86_64-linux-diet/make.log-[ 85%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/platform/common/posix/posix_time.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_api_vmcore.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/common/posix/posix_time.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 85%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/mem-alloc/ems/ems_alloc.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/mem-alloc/ems/ems_gc_internal.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/mem-alloc/ems/ems_alloc.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 85%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/mem-alloc/ems/ems_gc.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/mem-alloc/ems/ems_gc.h:16,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/mem-alloc/ems/ems_gc.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 85%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/mem-alloc/ems/ems_hmu.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/mem-alloc/ems/ems_gc_internal.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/mem-alloc/ems/ems_hmu.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 85%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/mem-alloc/ems/ems_kfc.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/mem-alloc/ems/ems_gc_internal.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/mem-alloc/ems/ems_kfc.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 86%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/mem-alloc/mem_alloc.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/mem-alloc/mem_alloc.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/mem-alloc/mem_alloc.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 86%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/utils/bh_assert.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_assert.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_assert.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 86%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/utils/bh_bitmap.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_bitmap.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_bitmap.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 86%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/utils/bh_common.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_common.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_common.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 86%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/utils/bh_hashmap.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_hashmap.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_hashmap.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 87%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/utils/bh_leb128.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_leb128.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_leb128.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 87%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/utils/bh_list.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_list.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_list.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 87%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/utils/bh_log.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_log.h:24,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_log.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 87%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/utils/bh_queue.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_queue.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_queue.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 87%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/utils/bh_vector.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_vector.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_vector.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 88%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/shared/utils/runtime_timer.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/runtime_timer.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/runtime_timer.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 88%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/iwasm/libraries/libc-builtin/libc_builtin_wrapper.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_common.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/libraries/libc-builtin/libc_builtin_wrapper.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/libraries/libc-builtin/libc_builtin_wrapper.c: In function ‘strncasecmp_wrapper’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/libraries/libc-builtin/libc_builtin_wrapper.c:776:12: error: implicit declaration of function ‘strncasecmp’ [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-  776 |     return strncasecmp(s1, s2, n);
+build/x86_64-linux-diet/make.log-      |            ^~~~~~~~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/libraries/libc-builtin/libc_builtin_wrapper.c:776:32: warning: ‘strncasecmp’ argument 3 promotes to ‘uint32’ {aka ‘unsigned int’} where ‘long unsigned int’ is expected in a call to built-in function declared without prototype [-Wbuiltin-declaration-mismatch]
+build/x86_64-linux-diet/make.log-  776 |     return strncasecmp(s1, s2, n);
+--
+build/x86_64-linux-diet/make.log-[ 88%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/iwasm/common/wasm_application.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_application.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_application.c: In function ‘execute_func’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_application.c:558:21: error: implicit declaration of function ‘strncasecmp’ [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-  558 |                 if (strncasecmp(argv[i], "null", 4) == 0) {
+build/x86_64-linux-diet/make.log-      |                     ^~~~~~~~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_application.c:558:50: warning: ‘strncasecmp’ argument 3 type is ‘int’ where ‘long unsigned int’ is expected in a call to built-in function declared without prototype [-Wbuiltin-declaration-mismatch]
+build/x86_64-linux-diet/make.log-  558 |                 if (strncasecmp(argv[i], "null", 4) == 0) {
+--
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_runtime_common.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_blocking_op.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 88%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/iwasm/common/wasm_c_api.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_log.h:24,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_c_api.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_c_api_internal.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_c_api.c:7:
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/../include/wasm_c_api.h: In function ‘assertions’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/../include/wasm_c_api.h:53:3: error: implicit declaration of function ‘static_assert’; did you mean ‘bh_static_assert’? [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-   53 |   static_assert(sizeof(float) == sizeof(uint32_t), "incompatible float type");
+build/x86_64-linux-diet/make.log-      |   ^~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |   bh_static_assert
+build/x86_64-linux-diet/make.log-[ 89%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/iwasm/common/wasm_exec_env.c.o
+--
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_assert.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_exec_env.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_exec_env.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 89%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/iwasm/common/wasm_loader_common.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/../include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_loader_common.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_loader_common.c:5:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 89%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/iwasm/common/wasm_memory.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_runtime_common.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_memory.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 89%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/iwasm/common/wasm_native.c.o
+--
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_common.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_native.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_native.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 89%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/iwasm/common/wasm_runtime_common.c.o
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/../platform/include/platform_common.h:13,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_runtime_common.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-In file included from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/../common/wasm_c_api_internal.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/wasm_runtime_common.c:40:
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/../common/../include/wasm_c_api.h: In function ‘assertions’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/common/../common/../include/wasm_c_api.h:53:3: error: implicit declaration of function ‘static_assert’; did you mean ‘bh_static_assert’? [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log-   53 |   static_assert(sizeof(float) == sizeof(uint32_t), "incompatible float type");
+build/x86_64-linux-diet/make.log-      |   ^~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |   bh_static_assert
+build/x86_64-linux-diet/make.log-[ 90%] Building ASM object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/iwasm/common/arch/invokeNative_em64.s.o
+--
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c: In function ‘wasm_interp_call_func_bytecode’:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:5285:43: error: implicit declaration of function ‘fabsf’ [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log- 5285 |                 DEF_OP_MATH(float32, F32, fabsf);
+build/x86_64-linux-diet/make.log-      |                                           ^~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:466:44: note: in definition of macro ‘PUSH_F32’
+build/x86_64-linux-diet/make.log-  466 |         *(float32 *)frame_sp++ = (float32)(value); \
+--
+build/x86_64-linux-diet/make.log-      |                                            ^~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:5285:17: note: in expansion of macro ‘DEF_OP_MATH’
+build/x86_64-linux-diet/make.log- 5285 |                 DEF_OP_MATH(float32, F32, fabsf);
+build/x86_64-linux-diet/make.log-      |                 ^~~~~~~~~~~
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:5302:43: error: implicit declaration of function ‘ceilf’ [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log- 5302 |                 DEF_OP_MATH(float32, F32, ceilf);
+build/x86_64-linux-diet/make.log-      |                                           ^~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:466:44: note: in definition of macro ‘PUSH_F32’
+build/x86_64-linux-diet/make.log-  466 |         *(float32 *)frame_sp++ = (float32)(value); \
+--
+build/x86_64-linux-diet/make.log-      |                                            ^~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:5302:17: note: in expansion of macro ‘DEF_OP_MATH’
+build/x86_64-linux-diet/make.log- 5302 |                 DEF_OP_MATH(float32, F32, ceilf);
+build/x86_64-linux-diet/make.log-      |                 ^~~~~~~~~~~
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:5308:43: error: implicit declaration of function ‘floorf’ [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log- 5308 |                 DEF_OP_MATH(float32, F32, floorf);
+build/x86_64-linux-diet/make.log-      |                                           ^~~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:466:44: note: in definition of macro ‘PUSH_F32’
+build/x86_64-linux-diet/make.log-  466 |         *(float32 *)frame_sp++ = (float32)(value); \
+--
+build/x86_64-linux-diet/make.log-      |                                            ^~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:5308:17: note: in expansion of macro ‘DEF_OP_MATH’
+build/x86_64-linux-diet/make.log- 5308 |                 DEF_OP_MATH(float32, F32, floorf);
+build/x86_64-linux-diet/make.log-      |                 ^~~~~~~~~~~
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:5320:43: error: implicit declaration of function ‘rintf’ [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log- 5320 |                 DEF_OP_MATH(float32, F32, rintf);
+build/x86_64-linux-diet/make.log-      |                                           ^~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:466:44: note: in definition of macro ‘PUSH_F32’
+build/x86_64-linux-diet/make.log-  466 |         *(float32 *)frame_sp++ = (float32)(value); \
+--
+build/x86_64-linux-diet/make.log-      |                                            ^~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:5320:17: note: in expansion of macro ‘DEF_OP_MATH’
+build/x86_64-linux-diet/make.log- 5320 |                 DEF_OP_MATH(float32, F32, rintf);
+build/x86_64-linux-diet/make.log-      |                 ^~~~~~~~~~~
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:5326:43: error: implicit declaration of function ‘sqrtf’ [-Wimplicit-function-declaration]
+build/x86_64-linux-diet/make.log- 5326 |                 DEF_OP_MATH(float32, F32, sqrtf);
+build/x86_64-linux-diet/make.log-      |                                           ^~~~~
+build/x86_64-linux-diet/make.log-/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_interp_classic.c:466:44: note: in definition of macro ‘PUSH_F32’
+build/x86_64-linux-diet/make.log-  466 |         *(float32 *)frame_sp++ = (float32)(value); \
+--
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_loader.h:8,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_loader.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 90%] Building C object deps-wamr/CMakeFiles/wamr_vmlib.dir/__/__/third_party/wamr/core/iwasm/interpreter/wasm_runtime.c.o
+--
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/utils/bh_platform.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_runtime.h:9,
+build/x86_64-linux-diet/make.log-                 from /home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/iwasm/interpreter/wasm_runtime.c:6:
+build/x86_64-linux-diet/make.log:/home/roman/Sources/quickjs/qjs-modules/third_party/wamr/core/shared/platform/linux/platform_internal.h:58:9: error: unknown type name ‘pthread_rwlock_t’; did you mean ‘pthread_once_t’?
+build/x86_64-linux-diet/make.log-   58 | typedef pthread_rwlock_t korp_rwlock;
+build/x86_64-linux-diet/make.log-      |         ^~~~~~~~~~~~~~~~
+build/x86_64-linux-diet/make.log-      |         pthread_once_t
+build/x86_64-linux-diet/make.log-[ 90%] Linking C static library libwamr_vmlib.a
+--
+build/x86_64-linux-musl/make.log-/usr/bin/ld: fe-secure-openssl.c:(.text+0x191b): undefined reference to `OPENSSL_sk_pop_free'
+build/x86_64-linux-musl/make.log-/usr/bin/ld: fe-secure-openssl.c:(.text+0x1a47): undefined reference to `OPENSSL_sk_pop_free'
+build/x86_64-linux-musl/make.log-/usr/bin/ld: deps-libpq-static/lib/libpq.a(fe-secure-openssl.o): in function `open_client_SSL':
+build/x86_64-linux-musl/make.log-fe-secure-openssl.c:(.text+0x1c73): undefined reference to `SSL_get1_peer_certificate'
+build/x86_64-linux-musl/make.log:collect2: error: ld returned 1 exit status
+build/x86_64-linux-musl/make.log--- qjsm: 920.1 KiB (942250 bytes) of bytecode compiled in, from 66 JS modules
+build/x86_64-linux-musl/make.log-make[2]: Leaving directory '/home/roman/Sources/quickjs/qjs-modules/build/x86_64-linux-musl'
+build/x86_64-linux-musl/make.log-[100%] Built target qjsm
+build/x86_64-linux-musl/make.log-make[1]: Leaving directory '/home/roman/Sources/quickjs/qjs-modules/build/x86_64-linux-musl'
