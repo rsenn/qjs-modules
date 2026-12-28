@@ -9,7 +9,7 @@ import { fdopen, puts, exit, loadFile, open } from 'std';
 import * as os from 'os';
 import { exec, pipe, close, waitpid, readdir, isatty } from 'os';
 import { startInteractive, getOpt, isMainModule } from 'util';
-import { findFunctionDefinitions } from 'c-functions';
+import { findFunctions } from 'lang/c.js';
 import { Console } from 'console';
 import { walkFiles } from './lib/walk-files.js';
 
@@ -936,10 +936,10 @@ export function findDeadFunctions(sourceDirs, soPaths) {
     const macroNames = new Set([...source.matchAll(/^#define\s+(\w+)\b/gm)].map(m => m[1]));
     const guardedLines = findPlatformGuardedLines(source);
 
-    const defs = findFunctionDefinitions(source, file);
+    const defs = findFunctions(source, file);
     totalFunctions += defs.length;
 
-    for(const { name, startLine, endLine, declStartLine } of defs) {
+    for(const { name, line: startLine, endLine, declStartLine } of defs) {
       if(macroNames.has(name)) {
         skippedMacroAliases++;
         continue;

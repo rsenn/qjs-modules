@@ -29,6 +29,13 @@
 	lang/c.js, the record fields startOffset/startLine/declStartOffset
 	become nameStart/line/declStart (endOffset becomes end); the
 	input entries keep startLine/startOffset.
+	* utilities/nm-symbols.js, new tests/unittests/test-nm-symbols.js: the
+	port to lang/c.js, findFunctionDefinitions() from c-functions.js
+	becomes findFunctions() from lang/c.js with the record fields renamed
+	(startLine destructured from line); the dead-code report no longer
+	misnames `FORMAT_STRING(2, 3) jsm_trace_malloc_printf` as a dead
+	function FORMAT_STRING - the new finder names it and it is linked,
+	so deadFunctionCount drops by 1.
 	* lib/lang/c.js, tests/unittests/test-extract-c.js: findFunctions()
 	now looks past trailing __attribute__((...)) / __declspec(...) and
 	qualifiers such as const / noexcept, so

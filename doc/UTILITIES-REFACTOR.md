@@ -685,7 +685,7 @@ fix and worth doing either way.
 
 ### D6: port `nm-symbols.js`
 
-- [ ] done (needs D4)
+- [x] done (needs D4)
 
 **Files:** `utilities/nm-symbols.js`, new `tests/unittests/test-nm-symbols.js`.
 
