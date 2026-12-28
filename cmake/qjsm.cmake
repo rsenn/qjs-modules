@@ -762,10 +762,6 @@ macro(qjsm_init_builtins)
 
     if(NOT DEFINED BUILTINS_NATIVE)
       set(BUILTINS_NATIVE bjson blob child_process deep directory inspect json misc mmap path syscallerror textcode xml)
-      if(WASI)
-        # no sys/wait.h: there are no processes
-        list(REMOVE_ITEM BUILTINS_NATIVE child_process)
-      endif(WASI)
     endif(NOT DEFINED BUILTINS_NATIVE)
 
     set_init(BUILTIN_MODULES ${BUILTINS_NATIVE} ${BUILTINS_COMPILED})
@@ -801,6 +797,10 @@ macro(qjsm_resolve_builtins)
   #
   get_compiled_modules(COMPILED_MODULE_NAMES)
   get_native_modules(NATIVE_MODULES)
+  if(WASI)
+    # no processes: a BUILTIN_MODULES cached earlier may still name it
+    list(REMOVE_ITEM NATIVE_MODULES child_process)
+  endif(WASI)
 
   set_remove(COMPILED_MODULE_NAMES ${NATIVE_MODULES})
 

@@ -8,6 +8,8 @@
 	lacks, /proc/self/cmdline and environ come from the wasi calls.
 	* lib/worker.js: loads without os.Worker, the constructor throws.
 	* tests/unittests/test-wasi-build.js: new.
+	* cmake/qjsm.cmake: a BUILTIN_MODULES cached by an earlier configure no
+	longer compiles child_process on WASI.
 
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
