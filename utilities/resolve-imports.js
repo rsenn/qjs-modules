@@ -4,6 +4,7 @@
  *   default   bundle FILE and the files it imports into one module
  *   -m        merge the import statements of FILE
  *   -N        rewrite import * as ns to named imports
+ *   -S        the reverse, named imports to import * as ns
  *
  * run as list-imports.js or check-imports.js it lists or checks them. */
 import { chmodSync, closeSync, openSync, readFileSync, renameSync, sizeSync, statSync, unlinkSync, writeSync } from 'fs';
@@ -17,6 +18,7 @@ import inspect from 'inspect';
 import { Lexer, Token } from 'lexer';
 import ECMAScriptLexer from 'lexer/ecmascript.js';
 import { merge, parse, print } from 'module-lexer';
+import { findUses } from 'lang/js.js';
 import { legacyMainResolve, packageExportsResolve, readPackageJson } from 'loaders/packages';
 import { err as std_err, puts as std_puts, exit, in as std_in, gc } from 'std';
 
@@ -1025,8 +1027,98 @@ async function NamedImports(file, modules = []) {
     edits.push([[ns.start, ns.end], statement]);
   }
 
+  return edits.length ? ApplyEdits(bytebuf, edits) : null;
+}
+
+/* a name for the namespace of spec: node:fs is fs, lib/walk-files.js is
+ * walkFiles, one the file has gets Ns appended */
+function NamespaceName(spec, taken) {
+  const base = spec.replace(/\/+$/, '').replace(/^.*[/:]/, '').replace(/\.[cm]?[jt]sx?$|\.so$/, '');
+  let name = base.replace(/[^A-Za-z0-9_$]+(.)?/g, (m, c = '') => c.toUpperCase()).replace(/^(?=\d)/, '_') || 'ns';
+
+  if(taken.has(name)) name += 'Ns';
+  while(taken.has(name)) name += '_';
+
+  taken.add(name);
+  return name;
+}
+
+/* -S, the reverse of -N: the source of `file` with import { a, b as c }
+ * rewritten to import * as ns, and a, c replaced by ns.a, ns.b. An import
+ * with a name the file also exports or declares locally stays, with a
+ * warning on stderr. modules limits it to those specifiers, [] is all.
+ *
+ *   returns string|null   null when there is nothing to rewrite
+ */
+function StarImports(file, modules = []) {
+  const bytebuf = BufferFile(file),
+    text = toString(bytebuf),
+    toByte = ByteOffsets(text, bytebuf.byteLength);
+  const { imports, error: lexError } = parse(text);
+
+  if(lexError) throw new Error(`${file}:${lexError.line}:${lexError.column}: ${lexError.code}`);
+
+  const statements = imports.filter(r => r.kind == 'import-statement' && !r.reexport);
+  const { refs, exported, shadowed, toks } = findUses(text, file);
+  const taken = new Set(RESERVED),
+    /* specifier to namespace name, the ones the file already imports first */
+    namespaces = new Map(),
+    locals = new Map(),
+    edits = [];
+
+  for(const r of statements) for(const { imported, local } of r.bindings) if(imported == '*') namespaces.set(r.path, local);
+
+  for(let i = 0; i < toks.length; i++) if(toks[i].lexeme != '.' && toks[i - 1]?.lexeme != '.' && toks[i - 1]?.lexeme != '?.') taken.add(toks[i].lexeme);
+
+  for(const r of statements) {
+    /* bindings[0] is the default of import d, ... */
+    const hasDefault = /^import\s*[^\s{*'"]/.test(toString(bytebuf.slice(toByte(r.range[0]), toByte(r.range[1]))));
+    const named = r.bindings.slice(hasDefault ? 1 : 0).filter(b => b.imported != '*');
+
+    if(!named.length || (modules.length && !modules.includes(r.path))) continue;
+
+    const blocked = named.find(({ local }) => exported.has(local) || shadowed.has(local));
+
+    if(blocked) {
+      console.error(`${file}: keeping the import of '${r.path}': '${blocked.local}' is ${exported.has(blocked.local) ? 'exported' : 'also a local name'}`);
+      continue;
+    }
+
+    const start = toByte(r.range[0]);
+    let end = toByte(r.range[1]);
+    const statement = toString(bytebuf.slice(start, end)),
+      isNew = !namespaces.has(r.path);
+
+    if(isNew) namespaces.set(r.path, NamespaceName(r.path, taken));
+
+    const ns = namespaces.get(r.path),
+      withDefault = named.length < r.bindings.length;
+
+    for(const { imported, local } of named) locals.set(local, /^[A-Za-z_$][\w$]*$/.test(imported) ? `${ns}.${imported}` : `${ns}[${quote(imported, "'")}]`);
+
+    if(isNew) edits.push([[start, end], statement.replace(/\{[^}]*\}/, () => `* as ${ns}`)]);
+    else if(withDefault) edits.push([[start, end], statement.replace(/\s*,\s*\{[^}]*\}/, '')]);
+    else {
+      /* the whole statement goes, with its ; and newline */
+      const rest = toString(bytebuf.slice(end)).match(/^[ \t]*;?[ \t]*\r?\n?/)[0];
+
+      edits.push([[start, end + rest.length], '']);
+    }
+  }
+
   if(!edits.length) return null;
 
+  for(const { tok, shorthand } of refs) {
+    const member = locals.get(tok.lexeme);
+
+    if(member) edits.push([tok.byteRange, shorthand ? `${tok.lexeme}: ${member}` : member]);
+  }
+
+  return ApplyEdits(bytebuf, edits);
+}
+
+/* bytebuf as a string, each [[start, end], str] byte range replaced */
+function ApplyEdits(bytebuf, edits) {
   let result = '',
     pos = 0;
 
@@ -1059,6 +1151,9 @@ Modes (default: bundle):
   -N[MODULES], --named-imports[=MODULES]
                          rewrite each FILE in place: import * as ns becomes
                          import { a, b }, and ns.a, ns?.a become a
+  -S[MODULES], --star-imports[=MODULES]
+                         the reverse: import { a, b } becomes
+                         import * as ns, and a becomes ns.a
 
 Bundle:
   -o, --output FILE      write to FILE instead of stdout (also with -m and -N)
@@ -1090,6 +1185,12 @@ Named imports (-N):
   undefined, import { a } of it fails to load) or when its exports cannot be
   told. To tell them, a builtin or search path module is loaded, a file is
   only read. -M and -p do not apply.
+
+Star imports (-S):
+  MODULES as for -N. ns is named after the specifier, node:fs gives fs, with
+  Ns appended when FILE has that name already. A * as ns import of the same
+  module is used instead. A default import stays. An import is kept, with a
+  warning, when FILE exports one of its names or also declares it locally.
 
 Reports, next to any mode that follows imports:
   -d, --show-dependencies
@@ -1126,8 +1227,9 @@ Examples:
 `;
 
 async function main(...args) {
-  /* -NMODULES: empty is every module */
-  const namedModules = [];
+  /* -NMODULES, -SMODULES: empty is every module */
+  const namedModules = [],
+    starModules = [];
 
   Object.assign(globalThis, {
     ProcessFile,
@@ -1225,6 +1327,7 @@ async function main(...args) {
       userscript: [false, () => (userScript = true), 'U'],
       'remove-unused': [false, null, 'u'],
       'named-imports': ['[MODULES]', v => (typeof v == 'string' && namedModules.push(...v.split(',')), true), 'N'],
+      'star-imports': ['[MODULES]', v => (typeof v == 'string' && starModules.push(...v.split(',')), true), 'S'],
       time: [false, () => (showTiming = true), 't'],
       '@': 'files',
     }),
@@ -1295,9 +1398,11 @@ async function main(...args) {
   if(!files.length) throw new ArgumentError('Expecting argument <files...>');
 
   /* rewrites only the named files, in place unless -o or standard input */
-  if(params['named-imports']) {
+  if(params['named-imports'] && params['star-imports']) throw new ArgumentError('-N and -S exclude each other');
+
+  if(params['named-imports'] || params['star-imports']) {
     for(const file of files) {
-      const str = await NamedImports(file, namedModules);
+      const str = params['star-imports'] ? StarImports(file, starModules) : await NamedImports(file, namedModules);
 
       if(outputFile || file == STDIN_NAME) {
         out ??= FdWriter(1, 'stdout');

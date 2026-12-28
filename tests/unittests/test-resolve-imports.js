@@ -324,6 +324,55 @@ tests({
     }
   },
 
+  '-S rewrites named imports to a namespace'() {
+    write('lib.js', "export const a = 1, b = 2;\nexport default 3;\n");
+    write(
+      'st.js',
+      "import d, { a } from './lib.js';\nimport { b as c } from './lib.js';\nimport { basename } from 'path';\nimport { puts } from 'std';\nconst path = 1;\nconst o = { a, c: 2, x: [path, c] };\n// a b\nputs(`${a + c + d}${o.a}${o.c}${o.x} ${basename('/p/q')}\\n`);\n",
+    );
+
+    eq(run('-S', 'st.js').status, 0);
+    eq(
+      read('st.js'),
+      "import d, * as lib from './lib.js';\nimport * as pathNs from 'path';\nimport * as std from 'std';\nconst path = 1;\nconst o = { a: lib.a, c: 2, x: [path, lib.b] };\n// a b\nstd.puts(`${lib.a + lib.b + d}${o.a}${o.c}${o.x} ${pathNs.basename('/p/q')}\\n`);\n",
+    );
+
+    const log = join(dir, 'st.log');
+    const fd = open(log, O_WRONLY | O_CREAT | O_TRUNC, 0o644);
+
+    eq(exec([process.execPath, 'st.js'], { cwd: dir, stdout: fd, block: true }), 0);
+    close(fd);
+    eq(read('st.log'), '6121,2 q\n');
+  },
+
+  '-SMODULES limits it, exported and shadowed names keep their import'() {
+    const text = "import { getpid } from 'os';\nimport { puts } from 'std';\nimport { join } from 'path';\nexport { getpid };\nfunction f(join) { return join; }\nputs(f(join('a')));\n";
+
+    write('sk.js', text);
+
+    const r = run('-S', 'sk.js');
+
+    eq(r.status, 0);
+    eq(read('sk.js'), text.replace('{ puts }', '* as std').replace('puts(f', 'std.puts(f'));
+    assert(/keeping the import of 'os': 'getpid' is exported/.test(r.stdout), r.stdout);
+    assert(/keeping the import of 'path': 'join' is also a local name/.test(r.stdout), r.stdout);
+
+    write('sk.js', text);
+    eq(run('--star-imports=os', 'sk.js').status, 0);
+    eq(read('sk.js'), text);
+
+    assert(run('-S', '-N', 'sk.js').status != 0);
+  },
+
+  '-S then -N gets the named imports back'() {
+    const text = "import { getpid, exec } from 'os';\nimport { puts } from 'std';\nputs(typeof getpid + typeof exec);\n";
+
+    write('rt.js', text);
+    eq(run('-S', 'rt.js').status, 0);
+    eq(run('-N', 'rt.js').status, 0);
+    eq(read('rt.js'), text);
+  },
+
   '--help describes every option'() {
     const r = run('--help'),
       options = readFileSync(script, 'utf-8').matchAll(/^      '?([a-z-]+)'?: \[(?:false|true|'NAME=PATH'|'\[MODULES\]'), .*, (?:'(\w)'|null)\],$/gm);

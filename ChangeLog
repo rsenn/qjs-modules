@@ -1,5 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* utilities/resolve-imports.js: -S[MODULES], --star-imports[=MODULES]
+	rewrites named imports to * as ns, the reverse of -N.
+	* lib/lang/js.js: findUses() tells where module-scope names are used.
 	* utilities/resolve-imports.js: -N[MODULES], --named-imports[=MODULES]
 	limit the rewrite to imports of these modules.
 	* lib/, utilities/, tests/, examples/html2md.js: import the names used
