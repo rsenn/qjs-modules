@@ -39,6 +39,7 @@ import { isatty } from 'os';
 import { getOpt, isMainModule } from 'util';
 import { windowSize, enableRawMode, disableRawMode, setAlternateScreen, setNormalScreen, cursorHide, cursorShow, cursorPosition, eraseInLine, eraseInDisplay, reverseVideoOn, reverseVideoOff, rgbForeground, sgr } from 'terminal';
 import { pickList } from './lib/list-picker.js';
+import { pad } from 'terminal/core';
 
 const COLOR_UNUSED = [255, 85, 85]; // light red
 const COLOR_ONCE = [255, 255, 85]; // yellow
@@ -54,10 +55,7 @@ function colorForUsages(n) {
   return COLOR_WELL_USED;
 }
 
-function pad(s, w) {
-  if(s.length > w) return s.length > 1 ? s.slice(0, w - 1) + '…' : s.slice(0, w);
-  return s + ' '.repeat(w - s.length);
-}
+
 
 /* --- ingest -------------------------------------------------------------------- */
 

@@ -7,6 +7,9 @@
 	* utilities/extract-c.js, tests/unittests/test-extract-c.js: clipAnsi
 	is truncate() from terminal/core now, so CJK comments are cut at
 	the cell boundary and escapes stay balanced.
+	* utilities/unused-functions.js: the local pad() is the pad() from
+	terminal/core, so wide characters count two columns and width 0 gives
+	'' instead of an over-long string. Column alignment checked by hand.
 	* doc/api-compatibility.md: lib/password.js is not bcrypt-only.
 	* TODO.md, doc/UTILITIES-REFACTOR.md: A1-A3, B1 and B2 ticked,
 	Bun.password rows done. Left open: B5.

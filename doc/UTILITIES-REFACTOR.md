@@ -521,7 +521,7 @@ browser draws a file with non-ASCII comments without shifted borders.
 
 ### C2: `pad` in `unused-functions.js`
 
-- [ ] done (**behaviour change**)
+- [x] done (**behaviour change**)
 
 **Files:** `utilities/unused-functions.js`, new
 `tests/unittests/test-unused-functions.js`.
