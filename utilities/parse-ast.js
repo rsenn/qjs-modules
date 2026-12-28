@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from 'fs';
 import { Lexer } from 'lexer';
 import { getOpt } from 'util';
 import inspect from 'inspect';
-import * as std from 'std';
+import { err, out as std_out, exit, in as std_in } from 'std';
 import { Earley } from 'parser/earley.js';
 import { charItems, g4Lexer, lexItems } from 'parser/scan.js';
 import { parseBNF } from 'parser/bnf.js';
@@ -35,7 +35,7 @@ const extOf = file => file.slice(file.lastIndexOf('.') + 1).toLowerCase();
 const isGrammar = file => Object.prototype.hasOwnProperty.call(Grammars, extOf(file));
 
 function usage(exitCode) {
-  (exitCode ? std.err : std.out).puts(
+  (exitCode ? err : std_out).puts(
     `Usage: ${scriptArgs[0]} [OPTIONS] <grammar-files...> [--] [<sources...>]\n\n` +
       `Parses each source with the grammar and prints its syntax tree as JSON.\n` +
       `Without a source, or for the source \`-\`, standard input is read.\n\n` +
@@ -53,7 +53,7 @@ function usage(exitCode) {
       `  -o, --output FILE   write to FILE instead of stdout\n` +
       `  -h, --help          show this help\n`,
   );
-  std.exit(exitCode);
+  exit(exitCode);
 }
 
 /* offset -> {offset, line, column} */
@@ -127,8 +127,8 @@ function main(...args) {
   if(!files.length) usage(1);
 
   const fail = msg => {
-    std.err.puts(`${scriptArgs[0]}: ${msg}\n`);
-    std.exit(1);
+    err.puts(`${scriptArgs[0]}: ${msg}\n`);
+    exit(1);
   };
 
   const loaded = files.map(file => {
@@ -151,7 +151,7 @@ function main(...args) {
   const scannerless = rules.kind == 'bnf' || rules.kind == 'ebnf';
   const cfg = toCFG(rules.ast, rules.kind, { scannerless, start: params.start });
 
-  for(const w of cfg.warnings) std.err.puts(`${scriptArgs[0]}: warning: ${w}\n`);
+  for(const w of cfg.warnings) err.puts(`${scriptArgs[0]}: warning: ${w}\n`);
 
   /* jison matches the first rule that fits; flex, and jison with `%options flex`, the longest */
   const lexFile = loaded.find(g => g.kind == 'lex');
@@ -187,7 +187,7 @@ function main(...args) {
 
   for(const file of sources) {
     try {
-      const text = file == '-' ? std.in.readAsString() : readFileSync(file, 'utf-8');
+      const text = file == '-' ? std_in.readAsString() : readFileSync(file, 'utf-8');
       const items = tokenize(text, file == '-' ? '<stdin>' : file);
 
       if(cfg.usesEOF) items.push({ type: 'EOF', text: '', pos: text.length, end: text.length });
@@ -216,7 +216,7 @@ function main(...args) {
         throw new SyntaxError(`${line}:${column}: ${e.message.replace(/item \d+/, `'${shown}'`)}`);
       }
     } catch(e) {
-      std.err.puts(`${file == '-' ? '<stdin>' : file}:${/^\d+:\d+:/.test(e.message) ? '' : ' '}${e.message}\n`);
+      err.puts(`${file == '-' ? '<stdin>' : file}:${/^\d+:\d+:/.test(e.message) ? '' : ' '}${e.message}\n`);
       failed = true;
     }
   }
@@ -233,11 +233,11 @@ function main(...args) {
         : JSON.stringify(out, null, +(params.indent ?? 2)) + '\n';
 
     if(params.output) writeFileSync(params.output, json);
-    else std.out.puts(json);
+    else std_out.puts(json);
   }
 
-  std.out.flush();
-  if(failed) std.exit(1);
+  std_out.flush();
+  if(failed) exit(1);
 }
 
 main(...scriptArgs.slice(1));

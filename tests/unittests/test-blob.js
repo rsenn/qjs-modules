@@ -1,7 +1,7 @@
 import { ReadableStream } from 'stream';
 import { Blob } from 'blob';
-import * as os from 'os';
-import * as std from 'std';
+import { open, O_RDONLY, read, close } from 'os';
+import { gc } from 'std';
 import { TextEncoder } from 'textcode';
 import { assert, assertStrictEquals, tests } from '../../lib/tinytest.js';
 
@@ -10,14 +10,14 @@ const segments = Symbol.for('qjs.blob.segments');
 
 /* resident set size in bytes from /proc/self/statm, undefined without /proc */
 function rss() {
-  const fd = os.open('/proc/self/statm', os.O_RDONLY);
+  const fd = open('/proc/self/statm', O_RDONLY);
 
   if(fd < 0) return undefined;
 
   const buf = new ArrayBuffer(256),
-    n = os.read(fd, buf, 0, 256);
+    n = read(fd, buf, 0, 256);
 
-  os.close(fd);
+  close(fd);
   return String.fromCharCode(...new Uint8Array(buf, 0, n)).split(' ')[1] * 4096;
 }
 const isTrue = value => assert(value === true, `expected true, got ${value}`);
@@ -506,7 +506,7 @@ tests({
     const views = blob[segments]();
 
     blob = null;
-    std.gc();
+    gc();
 
     equals(views.length, 3);
     equals(views.map(v => String.fromCharCode(...v)).join('|'), 'ab|d|e');

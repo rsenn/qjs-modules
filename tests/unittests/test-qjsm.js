@@ -1,7 +1,7 @@
 /* the module globals installed by src/qjsm.c, qjsm only */
 import 'path';
-import * as os from 'os';
-import * as std from 'std';
+import { getpid, open, O_WRONLY, O_CREAT, O_TRUNC, exec, close, remove, mkdir, platform } from 'os';
+import { getenv, loadFile, open as std_open, setenv, unsetenv } from 'std';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
 /* the getters follow the running script, so read them while it is the top frame */
@@ -9,15 +9,15 @@ const [file, dir] = [__filename, __dirname];
 
 /* stdout of qjsm args -e code */
 function qjsm(args, code) {
-  const file = `${std.getenv('TMPDIR') ?? '/tmp'}/test-qjsm-${os.getpid()}.txt`;
-  const fd = os.open(file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644);
+  const file = `${getenv('TMPDIR') ?? '/tmp'}/test-qjsm-${getpid()}.txt`;
+  const fd = open(file, O_WRONLY | O_CREAT | O_TRUNC, 0o644);
 
-  os.exec([process.execPath, ...args, '-e', code], { stdout: fd, block: true });
-  os.close(fd);
+  exec([process.execPath, ...args, '-e', code], { stdout: fd, block: true });
+  close(fd);
 
-  const out = std.loadFile(file);
+  const out = loadFile(file);
 
-  os.remove(file);
+  remove(file);
   return out.trim();
 }
 
@@ -121,26 +121,26 @@ tests({
   },
 
   'QUICKJS_MODULE_PATH splits on ";" and, off Windows, on ":"'() {
-    const base = `${std.getenv('TMPDIR') ?? '/tmp'}/qjsm-test-mp-${os.getpid()}`;
-    const old = std.getenv('QUICKJS_MODULE_PATH');
+    const base = `${getenv('TMPDIR') ?? '/tmp'}/qjsm-test-mp-${getpid()}`;
+    const old = getenv('QUICKJS_MODULE_PATH');
 
-    os.mkdir(base);
-    os.mkdir(`${base}/a`);
-    os.mkdir(`${base}/b`);
-    std.open(`${base}/b/sepmod.js`, 'w').close();
+    mkdir(base);
+    mkdir(`${base}/a`);
+    mkdir(`${base}/b`);
+    std_open(`${base}/b/sepmod.js`, 'w').close();
 
     try {
-      std.setenv('QUICKJS_MODULE_PATH', `${base}/a;${base}/b`);
+      setenv('QUICKJS_MODULE_PATH', `${base}/a;${base}/b`);
       eq(`${base}/b/sepmod.js`, locateModule('sepmod'));
 
-      if(os.platform != 'win32') {
-        std.setenv('QUICKJS_MODULE_PATH', `${base}/a:${base}/b`);
+      if(platform != 'win32') {
+        setenv('QUICKJS_MODULE_PATH', `${base}/a:${base}/b`);
         eq(`${base}/b/sepmod.js`, locateModule('sepmod'));
       }
     } finally {
-      if(old === undefined) std.unsetenv('QUICKJS_MODULE_PATH');
-      else std.setenv('QUICKJS_MODULE_PATH', old);
-      os.exec(['rm', '-rf', base]);
+      if(old === undefined) unsetenv('QUICKJS_MODULE_PATH');
+      else setenv('QUICKJS_MODULE_PATH', old);
+      exec(['rm', '-rf', base]);
     }
   },
 

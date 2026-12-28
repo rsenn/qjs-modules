@@ -7,8 +7,8 @@
  *
  * run as list-imports.js or check-imports.js it lists or checks them. */
 import { chmodSync, closeSync, openSync, readFileSync, renameSync, sizeSync, statSync, unlinkSync, writeSync } from 'fs';
-import * as os from 'os';
-import * as path from 'path';
+import { isatty } from 'os';
+import { resolve, dirname, normalize, relative, getcwd, isAbsolute, exists, isDirectory, join, isFile, extname } from 'path';
 import { define, difference, error, getOpt, getTypeName, intersection, isObject, mapWrapper, memoize, nonenumerable, quote, randInt, toArrayBuffer, toString, types, unique, startInteractive } from 'util';
 import { Console } from 'console';
 import extendArray from 'extendArray';
@@ -18,7 +18,7 @@ import { Lexer, Token } from 'lexer';
 import ECMAScriptLexer from 'lexer/ecmascript.js';
 import { merge, parse, print } from 'module-lexer';
 import { legacyMainResolve, packageExportsResolve, readPackageJson } from 'loaders/packages';
-import * as std from 'std';
+import { err as std_err, puts as std_puts, exit, in as std_in, gc } from 'std';
 
 /* äöü */
 const inspectSymbol = Symbol.for('quickjs.inspect.custom');
@@ -119,12 +119,12 @@ const ReadPackageJSON = memoize(() => {
 /* the files that import `importFile`, by specifier or by the path it resolves to */
 function ImportedBy(importFile) {
   const r = [],
-    target = path.resolve(importFile);
+    target = resolve(importFile);
 
   for(let source in importsFor) {
-    const dir = path.dirname(source);
+    const dir = dirname(source);
 
-    if(importsFor[source].some(imp => typeof imp.file == 'string' && (imp.file == importFile || path.resolve(dir, imp.file) == target))) r.push(source);
+    if(importsFor[source].some(imp => typeof imp.file == 'string' && (imp.file == importFile || resolve(dir, imp.file) == target))) r.push(source);
   }
 
   return r;
@@ -132,7 +132,7 @@ function ImportedBy(importFile) {
 
 function ResolveAlias(filename) {
   if(typeof filename == 'string') {
-    let key = path.resolve(filename);
+    let key = resolve(filename);
     let { _moduleAliases } = ReadPackageJSON();
 
     if(key in _moduleAliases) return _moduleAliases[key];
@@ -147,12 +147,12 @@ function IsWhitespace(str) {
 }
 
 function NormalizePath(p) {
-  p = path.resolve(p);
-  p = path.normalize(p);
-  p = path.relative(path.getcwd(), p);
-  p = path.resolve(p);
+  p = resolve(p);
+  p = normalize(p);
+  p = relative(getcwd(), p);
+  p = resolve(p);
 
-  if(!path.isAbsolute(p)) if (!p.startsWith('./') && !p.startsWith('../') && p != '..') p = './' + p;
+  if(!isAbsolute(p)) if (!p.startsWith('./') && !p.startsWith('../') && p != '..') p = './' + p;
 
   return p;
 }
@@ -384,9 +384,9 @@ function AddModuleMap(spec) {
   if(eq <= 0 || eq == spec.length - 1) throw new ArgumentError(`--module-map expects NAME=PATH, got '${spec}'`);
 
   const name = spec.slice(0, eq),
-    file = path.resolve(spec.slice(eq + 1));
+    file = resolve(spec.slice(eq + 1));
 
-  if(!path.exists(file)) throw new ArgumentError(`--module-map ${name}: '${spec.slice(eq + 1)}' does not exist`);
+  if(!exists(file)) throw new ArgumentError(`--module-map ${name}: '${spec.slice(eq + 1)}' does not exist`);
 
   moduleMap.set(name, file);
 }
@@ -398,7 +398,7 @@ function RemapModule(name) {
 
   if(moduleMap.has(name)) return moduleMap.get(name);
 
-  for(const [from, to] of moduleMap) if(name.startsWith(from + '/') && path.isDirectory(to)) return path.join(to, name.slice(from.length + 1));
+  for(const [from, to] of moduleMap) if(name.startsWith(from + '/') && isDirectory(to)) return join(to, name.slice(from.length + 1));
 
   return name;
 }
@@ -406,7 +406,7 @@ function RemapModule(name) {
 /* the file a directory names through its package.json: "exports" '.'
    with the import condition, else "main", else index.js; undefined when none */
 function PackageDirectory(dir) {
-  const abs = path.resolve(dir),
+  const abs = resolve(dir),
     pjson = readPackageJson(abs);
 
   try {
@@ -536,7 +536,7 @@ class FileMap extends Array {
   }
 
   get buffer() {
-    return FileMap.buffers(path.resolve(this.file));
+    return FileMap.buffers(resolve(this.file));
   }
 
   static for(file, buf) {
@@ -557,7 +557,7 @@ class FileMap extends Array {
     }
 
     if(fileMaps.has(file)) return fileMaps.get(file);
-    buf ??= FileMap.buffers(path.resolve(file));
+    buf ??= FileMap.buffers(resolve(file));
     return new FileMap(file, buf);
   }
 
@@ -698,7 +698,7 @@ class FileMap extends Array {
     if(file === '') file = this.file;
 
     if(buf == null && typeof file == 'string') {
-      if(!path.isFile(file)) throw Error(`FileMap\x1b[1;35m<${this.file}>\x1b[0m Inexistent file '${file}'`);
+      if(!isFile(file)) throw Error(`FileMap\x1b[1;35m<${this.file}>\x1b[0m Inexistent file '${file}'`);
       return FileMap.for(file);
     }
   }
@@ -809,7 +809,7 @@ class FileMap extends Array {
 FileMap.prototype[Symbol.toStringTag] = 'FileMap';
 
 function BufferFile(file, buf) {
-  file = path.resolve(file);
+  file = resolve(file);
 
   if(!buf) buf = fileBuffers.get(file) ?? buffers[file];
 
@@ -889,7 +889,7 @@ const RESERVED = new Set(
  */
 async function ExportNames(spec, file, seen = new Set()) {
   try {
-    const url = import.meta.resolve(spec, path.resolve(file));
+    const url = import.meta.resolve(spec, resolve(file));
 
     if(!url.startsWith('file://')) return new Set(Object.keys(await import(url)));
 
@@ -1137,7 +1137,7 @@ async function main(...args) {
     Range,
   });
 
-  globalThis.console = new Console(std.err, {
+  globalThis.console = new Console(std_err, {
     inspectOptions: {
       colors: true,
       depth: 2,
@@ -1228,8 +1228,8 @@ async function main(...args) {
   if(!debug) if (process.env.DEBUG) debug = +process.env.DEBUG;
 
   if(params.help) {
-    std.puts(HELP);
-    std.exit(0);
+    std_puts(HELP);
+    exit(0);
   }
 
   /* validated here: an exception thrown from inside the option handler would be swallowed */
@@ -1240,12 +1240,12 @@ async function main(...args) {
   let files = params['@'];
 
   /* standard input: the file `-`, or no file at all when it is not a terminal; it is read as a script */
-  if(!files.length && !os.isatty(0)) files = ['-'];
+  if(!files.length && !isatty(0)) files = ['-'];
 
   files = files.map(file => {
     if(file != '-') return file;
 
-    buffers[path.resolve(STDIN_NAME)] = toArrayBuffer(std.in.readAsString());
+    buffers[resolve(STDIN_NAME)] = toArrayBuffer(std_in.readAsString());
     return STDIN_NAME;
   });
 
@@ -1447,7 +1447,7 @@ try {
 } catch(error) {
   if(error instanceof ArgumentError || error instanceof ResolveError) {
     console.error(error instanceof ResolveError ? `error: ${error.message}` : `${error.constructor.name}: ${error.message}`);
-    std.exit(1);
+    exit(1);
   }
 
   console.error(`${error.constructor.name}: ${error.message}${error.stack ? '\n' + error.stack : ''}`);
@@ -1458,16 +1458,16 @@ try {
 function ProcessFile(source, recursive, depth = 0) {
   if(modules[source]) return modules[source];
 
-  const log = (...args) => console.log(`[${depth}]\x1b[38;5;208m${path.relative(process.cwd(), source)}\x1b[0m:`, ...args);
+  const log = (...args) => console.log(`[${depth}]\x1b[38;5;208m${relative(process.cwd(), source)}\x1b[0m:`, ...args);
 
   if(debug >= 1) log('Processing...', compact(true), { recursive, depth });
   if(printFiles) process.stdout.write(`${source}\n`);
 
   let start = Date.now();
-  const dir = path.dirname(source);
+  const dir = dirname(source);
 
   const bytebuf = BufferFile(source),
-    type = path.extname(source).substring(1);
+    type = extname(source).substring(1);
 
   if(!['js', 'mjs', 'cjs', 'json'].includes(type)) throw new Error(`Error lexing: ${source}`);
 
@@ -1522,7 +1522,7 @@ function ProcessFile(source, recursive, depth = 0) {
       let url;
 
       try {
-        url = import.meta.resolve(spec, path.resolve(source));
+        url = import.meta.resolve(spec, resolve(source));
       } catch(e) {
         return IsBuiltin(spec) ? {} : undefined;
       }
@@ -1530,17 +1530,17 @@ function ProcessFile(source, recursive, depth = 0) {
       if(!url.startsWith('file://') || !url.includes('/node_modules/')) return {};
 
       j = decodeURIComponent(url.slice(7));
-    } else if(!path.isAbsolute(j)) {
-      j = path.normalize(path.join(dir, j));
+    } else if(!isAbsolute(j)) {
+      j = normalize(join(dir, j));
     }
 
-    if(!path.exists(j) && path.extname(j) === '' && path.isFile(j + '.js')) j += '.js';
-    if(path.isDirectory(j)) j = PackageDirectory(j);
-    if(!j || !path.isFile(j)) return undefined;
+    if(!exists(j) && extname(j) === '' && isFile(j + '.js')) j += '.js';
+    if(isDirectory(j)) j = PackageDirectory(j);
+    if(!j || !isFile(j)) return undefined;
 
     /* one spelling per file (relative to the cwd): FileMaps are keyed by the path string, so
        an absolute path (e.g. from --module-map) would get a second map for the same file */
-    return { file: path.isAbsolute(j) ? path.relative(process.cwd(), j) : j };
+    return { file: isAbsolute(j) ? relative(process.cwd(), j) : j };
   };
 
   const used = identifiersUsed ? identifiersUsed(source) : null;
@@ -1648,7 +1648,7 @@ function ProcessFile(source, recursive, depth = 0) {
 
       if(where?.file) name = where.file;
 
-      std.puts(source + ':' + name + ' ' + imp.bindings.map(b => b.local).join(' ') + `\n`);
+      std_puts(source + ':' + name + ' ' + imp.bindings.map(b => b.local).join(' ') + `\n`);
     }
   }
 
@@ -1693,7 +1693,7 @@ function ProcessFile(source, recursive, depth = 0) {
       if(debug >= 1) log(`Recursing`, compact(true), { source, file });
 
       if(/\.(so|dll)$/i.test(file)) {
-        if(printFiles) std.puts(`${path.resolve(file)}\n`);
+        if(printFiles) std_puts(`${resolve(file)}\n`);
       } else {
         try {
           ProcessFile(file, typeof recursive == 'number' ? recursive - 1 : recursive, depth + 1);
@@ -1705,7 +1705,7 @@ function ProcessFile(source, recursive, depth = 0) {
     }
   }
 
-  std.gc();
+  gc();
 
   if(showDeps) {
     let deps = [...DependencyTree(source, ' ', false, 0, '    ')];

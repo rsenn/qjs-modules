@@ -1,6 +1,6 @@
 import * as path from 'path';
-import * as std from 'std';
-import * as fs from 'fs';
+import { getenv } from 'std';
+import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, unlinkSync, rmdirSync } from 'fs';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
 tests({
@@ -71,7 +71,7 @@ tests({
     eq(path.getcwd(), path.resolve('.'));
   },
   'gethome()'() {
-    eq(std.getenv('HOME'), path.gethome());
+    eq(getenv('HOME'), path.gethome());
   },
   'isAbsolute()'() {
     assert(path.isAbsolute('/tmp/test/'));
@@ -90,15 +90,15 @@ tests({
     assert(!path.isSymlink('.'));
   },
   'type tests and exists() follow symlinks, only isSymlink() does not'() {
-    const dir = fs.mkdtempSync(path.join(std.getenv('TMPDIR') ?? '/tmp', 'qjs-path-'));
+    const dir = mkdtempSync(path.join(getenv('TMPDIR') ?? '/tmp', 'qjs-path-'));
     const [d, f, ld, lf, bad] = ['d', 'f', 'ld', 'lf', 'bad'].map(n => path.join(dir, n));
 
     try {
-      fs.mkdirSync(d);
-      fs.writeFileSync(f, 'x');
-      fs.symlinkSync(d, ld);
-      fs.symlinkSync(f, lf);
-      fs.symlinkSync(path.join(dir, 'missing'), bad);
+      mkdirSync(d);
+      writeFileSync(f, 'x');
+      symlinkSync(d, ld);
+      symlinkSync(f, lf);
+      symlinkSync(path.join(dir, 'missing'), bad);
 
       assert(path.isDirectory(d) && path.isDirectory(ld));
       assert(path.isFile(f) && path.isFile(lf));
@@ -118,9 +118,9 @@ tests({
         assert(err instanceof TypeError, n + '() without an argument throws TypeError');
       }
     } finally {
-      for(const n of [ld, lf, bad, f]) fs.unlinkSync(n);
-      fs.rmdirSync(d);
-      fs.rmdirSync(dir);
+      for(const n of [ld, lf, bad, f]) unlinkSync(n);
+      rmdirSync(d);
+      rmdirSync(dir);
     }
   },
   'skip()'() {

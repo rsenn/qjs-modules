@@ -4,8 +4,8 @@
  * prints to stdout or -o FILE, -w rewrites each file in place. bare keys,
  * single quotes and hex numbers give JSON5 output. */
 import { getOptHelp } from 'util';
-import * as std from 'std';
-import * as os from 'os';
+import { fdopen, open, out as std_out, err as std_err, exit } from 'std';
+import { open as os_open, O_RDONLY, read as os_read, close as os_close, stat, remove, rename } from 'os';
 import { JsonParser, JsonWriter } from 'json';
 import { toString, toArrayBuffer } from 'util';
 import { ArrayBufferSink } from 'arraybuffer_sink';
@@ -20,7 +20,7 @@ const { OBJECT, OBJECT_END, ARRAY, ARRAY_END, KEY, STRING, TRUE, FALSE, NULL, NU
  * beforeRead() runs just before each read(2), which may block: main() passes a
  * flush of the stdio buffer, so output reaches a pipe before waiting for input. */
 function fileReader(file, beforeRead) {
-  const fd = file === '-' ? 0 : os.open(file, os.O_RDONLY);
+  const fd = file === '-' ? 0 : os_open(file, O_RDONLY);
 
   if(fd < 0) throw new Error(`cannot open '${file}'`);
 
@@ -28,12 +28,12 @@ function fileReader(file, beforeRead) {
     read(buf, len) {
       beforeRead?.();
 
-      const n = os.read(fd, buf, 0, len);
+      const n = os_read(fd, buf, 0, len);
       if(n < 0) throw new Error(`read '${file}' failed`);
       return n;
     },
     close() {
-      if(file !== '-') os.close(fd);
+      if(file !== '-') os_close(fd);
     },
   };
 }
@@ -43,7 +43,7 @@ function fileReader(file, beforeRead) {
  * permission bits, then renamed over it. On any failure the temp file is removed and
  * the original is untouched. */
 function writeAtomic(file, text) {
-  const [st, err] = os.stat(file);
+  const [st, err] = stat(file);
 
   if(err) throw new Error(`cannot stat '${file}'`);
 
@@ -51,7 +51,7 @@ function writeAtomic(file, text) {
   const fd = mkstempSync((tmp = `${file}.jsonpp-XXXXXX`));
   if(fd < 0) throw new Error(`cannot create '${tmp}'`);
   else tmp = nameSync(fd);
-  const f = std.fdopen(fd, 'w');
+  const f = fdopen(fd, 'w');
 
   try {
     if(typeof text == 'string') f.puts(text);
@@ -60,12 +60,12 @@ function writeAtomic(file, text) {
     if(f.error()) throw new Error(`write '${tmp}' failed`);
   } catch(error) {
     f.close();
-    os.remove(tmp);
+    remove(tmp);
     throw error;
   }
 
-  if(f.close() !== 0 || os.rename(tmp, file) !== 0) {
-    os.remove(tmp);
+  if(f.close() !== 0 || rename(tmp, file) !== 0) {
+    remove(tmp);
     throw new Error(`cannot replace '${file}'`);
   }
 }
@@ -190,14 +190,14 @@ function main(...args) {
   );
 
   const files = params['@'].length ? params['@'] : ['-'];
-  const out = params.output ? std.open(params.output, 'w+') : std.out;
+  const out = params.output ? open(params.output, 'w+') : std_out;
 
   let failed = false;
 
   if(params.write && (params.output || files.includes('-'))) {
-    std.err.puts('--write needs file arguments and cannot be combined with --output\n');
-    std.err.flush();
-    std.exit(2);
+    std_err.puts('--write needs file arguments and cannot be combined with --output\n');
+    std_err.flush();
+    exit(2);
   }
 
   for(const file of files) {
@@ -225,14 +225,14 @@ function main(...args) {
         reader.close();
       }
     } catch(error) {
-      std.err.puts(`${file}: ${error.message}\n`);
+      std_err.puts(`${file}: ${error.message}\n`);
       failed = true;
     }
   }
 
   out.flush();
 
-  if(failed) std.exit(1);
+  if(failed) exit(1);
 }
 
 main(...scriptArgs.slice(1));

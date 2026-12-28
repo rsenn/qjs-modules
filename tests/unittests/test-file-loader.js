@@ -1,16 +1,16 @@
 /* lib/loaders/file.js: `with { type: 'file' }` imports, qjsm only */
 import installFileLoader from '../../lib/loaders/file.js';
-import * as os from 'os';
-import * as std from 'std';
+import { getpid, mkdir, exec } from 'os';
+import { open } from 'std';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
-const dir = `/tmp/qjsm-test-file-loader-${os.getpid()}`;
+const dir = `/tmp/qjsm-test-file-loader-${getpid()}`;
 let hooks;
 
 tests({
   'setup'() {
-    os.mkdir(dir);
-    const f = std.open(`${dir}/hello.c`, 'w');
+    mkdir(dir);
+    const f = open(`${dir}/hello.c`, 'w');
 
     f.puts('int main(void) { return +; }\n');
     f.close();
@@ -24,8 +24,8 @@ tests({
   },
 
   async 'a percent-encoded path (space) is decoded'() {
-    os.mkdir(`${dir}/a b`);
-    std.open(`${dir}/a b/x.txt`, 'w').close();
+    mkdir(`${dir}/a b`);
+    open(`${dir}/a b/x.txt`, 'w').close();
 
     const m = await import(`${dir}/a b/x.txt`, { with: { type: 'file' } });
 
@@ -33,7 +33,7 @@ tests({
   },
 
   async 'without the attribute the hook passes through'() {
-    const f = std.open(`${dir}/plain.js`, 'w');
+    const f = open(`${dir}/plain.js`, 'w');
 
     f.puts('export const v = 7;\n');
     f.close();
@@ -43,6 +43,6 @@ tests({
 
   'teardown'() {
     hooks.deregister();
-    os.exec(['rm', '-rf', dir]);
+    exec(['rm', '-rf', dir]);
   },
 });

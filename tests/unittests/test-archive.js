@@ -1,5 +1,5 @@
-import * as os from 'os';
-import * as std from 'std';
+import { remove, mkdir, getcwd, chdir } from 'os';
+import { open, SEEK_END, SEEK_SET } from 'std';
 import { Archive, ArchiveEntry, ArchiveMatch } from 'archive';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
@@ -7,10 +7,10 @@ const TAR = 'test_archive.tar';
 const TARGZ = 'test_archive.tar.gz';
 
 function readWhole(path) {
-  const f = std.open(path, 'r');
-  f.seek(0, std.SEEK_END);
+  const f = open(path, 'r');
+  f.seek(0, SEEK_END);
   const size = f.tell();
-  f.seek(0, std.SEEK_SET);
+  f.seek(0, SEEK_SET);
   const buf = new ArrayBuffer(size);
   f.read(buf, 0, size);
   f.close();
@@ -20,7 +20,7 @@ function readWhole(path) {
 function cleanup() {
   for(const f of [TAR, TARGZ]) {
     try {
-      os.remove(f);
+      remove(f);
     } catch(e) {}
   }
 }
@@ -185,15 +185,15 @@ tests({
     const dir = 'test_archive_extract_dir';
 
     try {
-      os.remove(dir + '/data.txt');
+      remove(dir + '/data.txt');
     } catch(e) {}
     try {
-      os.remove(dir);
+      remove(dir);
     } catch(e) {}
 
-    os.mkdir(dir);
-    const cwd = os.getcwd()[0];
-    os.chdir(dir);
+    mkdir(dir);
+    const cwd = getcwd()[0];
+    chdir(dir);
 
     try {
       const r = Archive.read('../' + TARGZ);
@@ -202,12 +202,12 @@ tests({
 
       r.close();
 
-      const content = std.open('data.txt', 'r').readAsString();
+      const content = open('data.txt', 'r').readAsString();
       eq(content, 'hello gzip!');
     } finally {
-      os.chdir(cwd);
-      os.remove(dir + '/data.txt');
-      os.remove(dir);
+      chdir(cwd);
+      remove(dir + '/data.txt');
+      remove(dir);
     }
   },
 

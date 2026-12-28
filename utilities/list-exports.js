@@ -3,15 +3,15 @@
  * import statement for each file.
  *
  * modules are read, not run. */
-import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
+import { readFileSync } from 'fs';
+import { isatty } from 'os';
+import { extname, basename, resolve, exists, isDirectory, dirname, relative, isAbsolute, normalize, join } from 'path';
 import { camelize, curry, define, getOpt, split, startInteractive, toString, unique } from 'util';
 import { Console } from 'console';
 import extendArray from 'extendArray';
 import { Lexer, Token } from 'lexer';
 import ECMAScriptLexer from 'lexer/ecmascript.js';
-import * as std from 'std';
+import { out, err, puts, exit, open, in as std_in } from 'std';
 import { toArrayBuffer } from 'misc';
 
 const buffers = {},
@@ -52,7 +52,7 @@ function compareFn() {
 function BufferFile(file) {
   if(buffers[file]) return buffers[file];
 
-  const b = (buffers[file] = fs.readFileSync(file, { flag: 'r' }));
+  const b = (buffers[file] = readFileSync(file, { flag: 'r' }));
 
   if(typeof b == 'object' && b !== null) bufferRef.set(b, file);
   return b;
@@ -262,16 +262,16 @@ function SortAndFilter(list, { sort, exclude, include, uppercase, 'case-sensitiv
 
 function ListExports(file, output, params) {
   if(printFiles) {
-    std.out.puts(`${file}\n`);
-    std.out.flush();
+    out.puts(`${file}\n`);
+    out.flush();
   }
 
   if(debug >= 3) log('ListExports', { file, output, log: log + '' });
 
   let str = file ? BufferFile(file) : code[1],
     len = str.length,
-    type = path.extname(file).substring(1),
-    base = camelize(path.basename(file, '.' + type).replace(/[^0-9A-Za-z_]/g, '_'));
+    type = extname(file).substring(1),
+    base = camelize(basename(file, '.' + type).replace(/[^0-9A-Za-z_]/g, '_'));
 
   let lex = {
     js: new ECMAScriptLexer(str, file),
@@ -298,7 +298,7 @@ function ListExports(file, output, params) {
       ? (tok, prefix) => {
           const range = tok.charRange;
           const cols = [prefix, `tok[${tok.byteLength}]`, tok.id, tok.type, tok.lexeme, tok.lexeme.length, tok.loc];
-          std.err.puts(cols.reduce((acc, col, i) => acc + (col + '').replaceAll('\n', '\\n').padEnd(colSizes[i]), '') + '\n');
+          err.puts(cols.reduce((acc, col, i) => acc + (col + '').replaceAll('\n', '\\n').padEnd(colSizes[i]), '') + '\n');
         }
       : () => {};
 
@@ -429,15 +429,15 @@ function ListExports(file, output, params) {
   let source = file;
 
   if(relativeTo) {
-    let rel = path.resolve(relativeTo);
-    source = path.resolve(source);
+    let rel = resolve(relativeTo);
+    source = resolve(source);
 
-    if(path.exists(rel) && !path.isDirectory(rel)) rel = path.dirname(rel);
+    if(exists(rel) && !isDirectory(rel)) rel = dirname(rel);
 
-    source = path.relative(source, rel);
+    source = relative(source, rel);
   }
 
-  if(!path.isAbsolute(source) && !/^(\.|\.\.)\//.test(source)) source = './' + source;
+  if(!isAbsolute(source) && !/^(\.|\.\.)\//.test(source)) source = './' + source;
 
   if(debug >= 3) log('exportNames', exportNames);
 
@@ -463,10 +463,10 @@ function ListExports(file, output, params) {
   let splitPoints = unique(fileImports.reduce((acc, imp) => [...acc, ...imp.range], []));
   buffers[source] = [...split(BufferFile(source), ...splitPoints)].map(b => b ?? toString(b, 0, b.byteLength));
 
-  let dir = path.dirname(source);
+  let dir = dirname(source);
 
   fileImports.forEach(imp => {
-    let p = path.normalize(path.join(dir, imp.file));
+    let p = normalize(join(dir, imp.file));
 
     AddUnique(files, p);
   });
@@ -548,7 +548,7 @@ function main(...args) {
     },
   });
 
-  let output = std.out,
+  let output = out,
     outputFile,
     params;
 
@@ -557,8 +557,8 @@ function main(...args) {
       help: [
         false,
         () => {
-          std.puts(HELP);
-          std.exit(0);
+          puts(HELP);
+          exit(0);
         },
         'h',
       ],
@@ -574,7 +574,7 @@ function main(...args) {
       for: [true, null, 'f'],
       'print-files': [false, () => (printFiles = true), 'p'],
       output: [true, filename => (outputFile = filename), 'o'],
-      'relative-to': [true, arg => (relativeTo = path.resolve(arg)), 'r'],
+      'relative-to': [true, arg => (relativeTo = resolve(arg)), 'r'],
       uppercase: [false, null, 'u'],
       interactive: [false, null, 'y'],
       '@': 'files',
@@ -584,19 +584,19 @@ function main(...args) {
   let files = params['@'];
 
   if(debug > 2) console.log('params', params);
-  if(outputFile) output = std.open(outputFile, 'w+');
+  if(outputFile) output = open(outputFile, 'w+');
 
-  const RelativePath = file => path.join(path.dirname(process.argv[1]), '..', file);
+  const RelativePath = file => join(dirname(process.argv[1]), '..', file);
 
   /* standard input: the file `-`, or no file at all when it is not a terminal; it is read as a script */
-  if(!files.length && !os.isatty(0)) files.push('-');
+  if(!files.length && !isatty(0)) files.push('-');
 
   files = files.map(file => {
     if(file != '-') return file;
 
     const stdin = '<stdin>.js';
 
-    buffers[stdin] = buffers['./' + stdin] = toArrayBuffer(std.in.readAsString());
+    buffers[stdin] = buffers['./' + stdin] = toArrayBuffer(std_in.readAsString());
     return stdin;
   });
 
@@ -644,5 +644,5 @@ try {
   main(...scriptArgs.slice(1));
 } catch(error) {
   console.log(`FAIL: ${error.message}\n${error.stack}`);
-  std.exit(1);
+  exit(1);
 }

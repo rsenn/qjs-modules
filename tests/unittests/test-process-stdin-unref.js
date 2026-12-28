@@ -2,12 +2,12 @@
  * Run in a child qjsm whose stdin is a pipe that stays open for 2 seconds (sleep).
  * qjsm only. The exit tests need an engine with os.unrefHandler(); without it unref() records the flag only. */
 import process from 'process';
-import * as os from 'os';
+import { unrefHandler } from 'os';
 import { Blob } from 'blob';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
 const Bun = globalThis.Bun ?? (await import('../../lib/bun.js')).default;
-const engine = typeof os.unrefHandler == 'function';
+const engine = typeof unrefHandler == 'function';
 
 /* the script's stdout and the ms it ran, with a stdin that closes after 2 s (and gets feed first) */
 async function run(script, feed = '') {

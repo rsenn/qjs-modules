@@ -1,5 +1,5 @@
 /* lib/terminal.js: every function writes to the std FILE it is given */
-import * as std from 'std';
+import { tmpfile, SEEK_SET } from 'std';
 import { close, pipe, write } from 'os';
 import * as terminal from '../../lib/terminal.js';
 import { layoutInput, alternateScreen, mouseDisable, mouseEnable, pad, stripAnsi, truncate, wrap, cursorPosition, cursorSave, cursorUp, devicecodeQuery, eraseInLine, mousetrackingEnable, setScrollRegion, stringWidth, ttyGetWinSize, ttyWrite, windowSize } from '../../lib/terminal.js';
@@ -15,11 +15,11 @@ const same = (a, b) => eq(JSON.stringify(a), JSON.stringify(b));
 
 /* what fn writes to a fresh tmpfile */
 function written(fn) {
-  const f = std.tmpfile();
+  const f = tmpfile();
 
   fn(f);
   f.flush();
-  f.seek(0, std.SEEK_SET);
+  f.seek(0, SEEK_SET);
 
   const s = f.readAsString();
 
@@ -61,7 +61,7 @@ tests({
   },
 
   'windowSize falls back to 80x24 for a file that is not a tty'() {
-    const f = std.tmpfile();
+    const f = tmpfile();
 
     eq('80,24', windowSize(f).join());
     eq('80,24', windowSize(f.fileno()).join());

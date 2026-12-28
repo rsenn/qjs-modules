@@ -1,13 +1,13 @@
 /* lib/loaders/commonjs.js: the 'commonjs' format loader, qjsm only */
 import installCommonJS from '../../lib/loaders/commonjs.js';
-import * as os from 'os';
-import * as std from 'std';
+import { getpid, mkdir, exec } from 'os';
+import { open } from 'std';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
-const dir = `/tmp/qjsm-test-commonjs-${os.getpid()}`;
+const dir = `/tmp/qjsm-test-commonjs-${getpid()}`;
 
 function write(name, text) {
-  const f = std.open(`${dir}/${name}`, 'w');
+  const f = open(`${dir}/${name}`, 'w');
 
   f.puts(text);
   f.close();
@@ -17,7 +17,7 @@ let hooks;
 
 tests({
   'setup'() {
-    os.mkdir(dir);
+    mkdir(dir);
     write('dep.cjs', 'module.exports = { v: 41 };\n');
     write('lib.cjs', "const dep = require('./dep.cjs');\nexports.sum = dep.v + 1;\nexports.file = __filename;\nexports.dir = __dirname;\n");
     write('fn.cjs', 'module.exports = function twice(n) { return n * 2; };\nmodule.exports.tag = "t";\n');
@@ -30,7 +30,7 @@ tests({
     write('builtin.cjs', "exports.readFileSync = typeof require('fs').readFileSync;\nexports.join = typeof require('path').join;\n");
 
     /* .js by package.json "type" and syntax, bare require() from node_modules */
-    for(const d of ['typeless', 'cjs', 'esm', 'node_modules', 'node_modules/pkg', 'node_modules/pkg/lib', 'node_modules/pkg/node_modules', 'node_modules/pkg/node_modules/dep']) os.mkdir(`${dir}/${d}`);
+    for(const d of ['typeless', 'cjs', 'esm', 'node_modules', 'node_modules/pkg', 'node_modules/pkg/lib', 'node_modules/pkg/node_modules', 'node_modules/pkg/node_modules/dep']) mkdir(`${dir}/${d}`);
     write('typeless/package.json', '{}');
     write('typeless/plain.js', "module.exports = { kind: 'cjs' };\n");
     write('typeless/esm.js', "export const kind = 'esm';\n");
@@ -169,7 +169,7 @@ tests({
   },
 
   async 'a relative require() made later from a getter resolves against its own module'() {
-    os.mkdir(`${dir}/sub`);
+    mkdir(`${dir}/sub`);
     write('sub/lib.cjs', "module.exports = { get y() { return require('./y.cjs'); }, resolve: () => require.resolve('./y.cjs') };\n");
     write('sub/y.cjs', 'module.exports = 1;\n');
 
@@ -182,6 +182,6 @@ tests({
   'teardown'() {
     hooks.deregister();
     eq('undefined', typeof globalThis.require);
-    os.exec(['rm', '-rf', dir]);
+    exec(['rm', '-rf', dir]);
   },
 });

@@ -33,9 +33,9 @@
    Colors (name column, only on non-cursor rows): 0 usages - light red. 1 usage -
    yellow. 2+ - light green. */
 
-import * as std from 'std';
+import { out, open, in as std_in } from 'std';
 import { puts, exit } from 'std';
-import * as os from 'os';
+import { isatty } from 'os';
 import { getOpt, isMainModule } from 'util';
 import { windowSize, enableRawMode, disableRawMode, setAlternateScreen, setNormalScreen, cursorHide, cursorShow, cursorPosition, eraseInLine, eraseInDisplay, reverseVideoOn, reverseVideoOff, rgbForeground, sgr } from 'terminal';
 import { pickList } from './lib/list-picker.js';
@@ -125,26 +125,26 @@ class FunctionTable {
 /* --- rendering ------------------------------------------------------------------- */
 
 function render(table, view, selected, cursor, scroll, visibleRows, cols, unusedOnly, status) {
-  cursorPosition(std.out, 1, 1);
+  cursorPosition(out, 1, 1);
 
-  std.out.puts(
+  out.puts(
     `unused-functions - ${table.items.length} read, ${view.length} shown, ${selected.size} selected` +
       `  (space:toggle a/n:all/none u:unused-only[${unusedOnly ? 'on' : 'off'}] enter:print q:quit)`,
   );
-  eraseInLine(std.out, 0);
-  std.out.puts('\r\n');
+  eraseInLine(out, 0);
+  out.puts('\r\n');
 
   const nameW = 32,
     usagesW = 7;
   const fileW = Math.max(10, cols - nameW - usagesW - 6);
 
-  std.out.puts(`   ${pad('NAME', nameW)} ${'USAGES'.padStart(usagesW)} ${pad('FILE:RANGE', fileW)}`);
-  eraseInLine(std.out, 0);
-  std.out.puts('\r\n');
+  out.puts(`   ${pad('NAME', nameW)} ${'USAGES'.padStart(usagesW)} ${pad('FILE:RANGE', fileW)}`);
+  eraseInLine(out, 0);
+  out.puts('\r\n');
 
-  std.out.puts('-'.repeat(Math.min(cols, 100)));
-  eraseInLine(std.out, 0);
-  std.out.puts('\r\n');
+  out.puts('-'.repeat(Math.min(cols, 100)));
+  eraseInLine(out, 0);
+  out.puts('\r\n');
 
   const end = Math.min(view.length, scroll + visibleRows);
 
@@ -156,25 +156,25 @@ function render(table, view, selected, cursor, scroll, visibleRows, cols, unused
     const usagesCell = String(n).padStart(usagesW);
     const active = i === cursor;
 
-    if(active) reverseVideoOn(std.out);
+    if(active) reverseVideoOn(out);
 
-    std.out.puts(`${mark} `);
+    out.puts(`${mark} `);
 
     const color = !active && colorForUsages(n);
-    if(color) rgbForeground(std.out, ...color);
-    std.out.puts(pad(it.name, nameW));
-    if(color) sgr(std.out, 0);
+    if(color) rgbForeground(out, ...color);
+    out.puts(pad(it.name, nameW));
+    if(color) sgr(out, 0);
 
-    std.out.puts(` ${usagesCell} ${fileCell}`);
+    out.puts(` ${usagesCell} ${fileCell}`);
 
-    if(active) reverseVideoOff(std.out);
-    eraseInLine(std.out, 0);
-    std.out.puts('\r\n');
+    if(active) reverseVideoOff(out);
+    eraseInLine(out, 0);
+    out.puts('\r\n');
   }
 
-  std.out.puts(status || '');
-  eraseInDisplay(std.out, 0);
-  std.out.flush();
+  out.puts(status || '');
+  eraseInDisplay(out, 0);
+  out.flush();
 }
 
 /* --- ingest phase (passive, no key reads - see file header) ---------------------- */
@@ -239,17 +239,17 @@ function main(...args) {
   const params = getOpt(OPTIONS, args);
   const inputPath = params['@'][0];
 
-  const input = inputPath ? std.open(inputPath, 'r') : std.in;
+  const input = inputPath ? open(inputPath, 'r') : std_in;
   if(!input) {
     puts(`cannot open ${inputPath}\n`);
     exit(1);
   }
 
   let ttyFile = null;
-  let fd = std.in.fileno();
+  let fd = std_in.fileno();
 
-  if(!os.isatty(fd)) {
-    ttyFile = std.open('/dev/tty', 'r+');
+  if(!isatty(fd)) {
+    ttyFile = open('/dev/tty', 'r+');
     if(!ttyFile) {
       puts('unused-functions.js needs an interactive terminal: stdin is piped and /dev/tty is unavailable\n');
       exit(1);
@@ -257,20 +257,20 @@ function main(...args) {
     fd = ttyFile.fileno();
   }
 
-  if(!os.isatty(std.out.fileno())) {
+  if(!isatty(out.fileno())) {
     puts('unused-functions.js needs an interactive terminal for its own output\n');
     exit(1);
   }
 
   const table = new FunctionTable();
 
-  setAlternateScreen(std.out);
-  cursorHide(std.out);
+  setAlternateScreen(out);
+  cursorHide(out);
 
   let picked = null;
 
   try {
-    const [cols0, rows0] = windowSize(std.out);
+    const [cols0, rows0] = windowSize(out);
     ingestAndShow(input, table, cols0, Math.max(1, rows0 - 4));
 
     if(inputPath) input.close();
@@ -282,8 +282,8 @@ function main(...args) {
       disableRawMode(fd);
     }
   } finally {
-    cursorShow(std.out);
-    setNormalScreen(std.out);
+    cursorShow(out);
+    setNormalScreen(out);
     if(ttyFile) ttyFile.close();
   }
 

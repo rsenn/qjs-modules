@@ -1,8 +1,8 @@
 import { callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
 import { browserEvent, callTree, format, formatRows, placedIdentifier, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, clipAnsi, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64 } from '../../utilities/extract-c.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
-import * as std from 'std';
-import * as fs from 'fs';
+import { tmpfile, SEEK_SET, getenv } from 'std';
+import { mkdtempSync, writeFileSync, rmSync } from 'fs';
 
 const byName = (list, name) => list.find(d => d.name == name);
 const layoutOf = d => d.fields.map(f => [f.name, f.offset, f.size]);
@@ -172,9 +172,9 @@ tests({
     assert(paneContent(recordInfo(ids, 'printf', cgRead))[0][0].includes('external or unknown'));
   },
   'drawPane() draws a titled box with the record data through terminal.js'() {
-    const f = std.tmpfile();
+    const f = tmpfile();
     drawPane(recordInfo(findIdentifiers(CG_SRC, 'cg.c'), 'mid', cgRead), 20, 1, 40, f);
-    f.seek(0, std.SEEK_SET);
+    f.seek(0, SEEK_SET);
     const raw = f.readAsString();
     f.close();
     const text = raw.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '|');
@@ -1173,22 +1173,22 @@ int add(int a, int b) {
     eq(classifyStatement('return a * b;'), 'other');
   },
   'unimplemented() flags header prototypes no .c file defines'() {
-    const dir = fs.mkdtempSync((std.getenv('TMPDIR') ?? '/tmp') + '/extract-c-');
-    fs.writeFileSync(dir + '/x.h', 'struct s;\nextern int data;\nint have(int);\nint gone(int);\n#define mac(a) a\nint mac(int);\nstatic inline int inl(void) { return 0; }\nint inl(void);\n');
-    fs.writeFileSync(dir + '/x.c', 'int have(int a) { return a; }\n');
+    const dir = mkdtempSync((getenv('TMPDIR') ?? '/tmp') + '/extract-c-');
+    writeFileSync(dir + '/x.h', 'struct s;\nextern int data;\nint have(int);\nint gone(int);\n#define mac(a) a\nint mac(int);\nstatic inline int inl(void) { return 0; }\nint inl(void);\n');
+    writeFileSync(dir + '/x.c', 'int have(int a) { return a; }\n');
     try {
       eq(unimplemented(scan([dir + '/x.h', dir + '/x.c']), dir + '/x.h').map(m => m.name).join(), 'gone');
     } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true });
     }
   },
   'unusedFunctions() lists functions nothing references, recursion excluded'() {
-    const dir = fs.mkdtempSync((std.getenv('TMPDIR') ?? '/tmp') + '/extract-c-');
-    fs.writeFileSync(dir + '/a.c', 'int used(void) { return 1; }\nint rec(int n) { return rec(n - 1); }\nint main(void) { return used(); }\n');
+    const dir = mkdtempSync((getenv('TMPDIR') ?? '/tmp') + '/extract-c-');
+    writeFileSync(dir + '/a.c', 'int used(void) { return 1; }\nint rec(int n) { return rec(n - 1); }\nint main(void) { return used(); }\n');
     try {
       eq(unusedFunctions(scan([dir + '/a.c'])).map(m => m.name).join(), 'rec');
     } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true });
     }
   },
 });

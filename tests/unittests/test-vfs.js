@@ -1,26 +1,26 @@
-import * as std from 'std';
-import * as path from 'path';
-import * as fs from 'fs';
+import { getenv } from 'std';
+import { join } from 'path';
+import { lstatSync, readdirSync as fs_readdirSync, rmdirSync, unlinkSync, mkdirSync, writeFileSync, Stats, constants, readFileSync as fs_readFileSync, statSync as fs_statSync, existsSync } from 'fs';
 import { Archive, ArchiveEntry } from 'archive';
 import { TextDecoder, TextEncoder } from 'textcode';
 import vfs, { ArchiveProvider, ComposableProvider, MemoryProvider, RealFSProvider, VirtualFileSystem, VirtualProvider, create } from '../../lib/vfs.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
-const TMPDIR = std.getenv('TMPDIR') ?? '/tmp';
-const ROOT = path.join(TMPDIR, `qjs-vfs-test-${Date.now()}-${Math.floor(Math.random() * 1e6)}`);
-const REAL = path.join(ROOT, 'real');
-const TAR_PATH = path.join(ROOT, 'test.tar');
+const TMPDIR = getenv('TMPDIR') ?? '/tmp';
+const ROOT = join(TMPDIR, `qjs-vfs-test-${Date.now()}-${Math.floor(Math.random() * 1e6)}`);
+const REAL = join(ROOT, 'real');
+const TAR_PATH = join(ROOT, 'test.tar');
 const json = JSON.stringify;
 
 function rmrf(p) {
   let st;
   try {
-    st = fs.lstatSync(p);
+    st = lstatSync(p);
   } catch(e) {
     return;
   }
-  if(st.isDirectory()) for(const name of fs.readdirSync(p)) if(name != '.' && name != '..') rmrf(path.join(p, name));
-  st.isDirectory() ? fs.rmdirSync(p) : fs.unlinkSync(p);
+  if(st.isDirectory()) for(const name of fs_readdirSync(p)) if(name != '.' && name != '..') rmrf(join(p, name));
+  st.isDirectory() ? rmdirSync(p) : unlinkSync(p);
 }
 
 function throws(fn, code) {
@@ -33,11 +33,11 @@ function throws(fn, code) {
   throw new Error(`expected ${code}, nothing thrown`);
 }
 
-fs.mkdirSync(ROOT);
-fs.mkdirSync(REAL);
-fs.mkdirSync(path.join(REAL, 'sub'));
-fs.writeFileSync(path.join(REAL, 'file1.txt'), 'real-file1');
-fs.writeFileSync(path.join(REAL, 'sub', 'nested.txt'), 'real-nested');
+mkdirSync(ROOT);
+mkdirSync(REAL);
+mkdirSync(join(REAL, 'sub'));
+writeFileSync(join(REAL, 'file1.txt'), 'real-file1');
+writeFileSync(join(REAL, 'sub', 'nested.txt'), 'real-nested');
 
 {
   const ar = Archive.write(TAR_PATH);
@@ -99,7 +99,7 @@ try {
       v.mkdirSync('/d');
       v.writeFileSync('/d/f', '12345');
       const st = v.statSync('/d/f');
-      assert(st instanceof fs.Stats);
+      assert(st instanceof Stats);
       assert(st.isFile() && !st.isDirectory());
       eq(st.size, 5);
       assert(v.statSync('/d').isDirectory());
@@ -178,7 +178,7 @@ try {
       v.writeFileSync('/a', 'abcdef');
       v.copyFileSync('/a', '/b');
       eq(v.readFileSync('/b', 'utf8'), 'abcdef');
-      throws(() => v.copyFileSync('/a', '/b', fs.constants.COPYFILE_EXCL), 'EEXIST');
+      throws(() => v.copyFileSync('/a', '/b', constants.COPYFILE_EXCL), 'EEXIST');
       v.truncateSync('/b', 3);
       eq(v.readFileSync('/b', 'utf8'), 'abc');
       v.truncateSync('/b', 5);
@@ -272,7 +272,7 @@ try {
       throws(() => v.openSync('/f', 'wx'), 'EEXIST');
       throws(() => v.openSync('/nope', 'r'), 'ENOENT');
       throws(() => v.openSync('/f', 'zz'), undefined);
-      fd = v.openSync('/num', fs.constants.O_CREAT | fs.constants.O_WRONLY);
+      fd = v.openSync('/num', constants.O_CREAT | constants.O_WRONLY);
       v.writeSync(fd, 'n');
       v.closeSync(fd);
       eq(v.readFileSync('/num', 'utf8'), 'n');
@@ -359,13 +359,13 @@ try {
       eq(v.readFileSync('/../../sub/nested.txt', 'utf8'), 'real-nested', '.. stops at the root');
       assert(v.statSync('/sub').isDirectory());
       v.writeFileSync('/new.txt', 'made-by-vfs');
-      eq(fs.readFileSync(path.join(REAL, 'new.txt'), 'utf-8'), 'made-by-vfs');
+      eq(fs_readFileSync(join(REAL, 'new.txt'), 'utf-8'), 'made-by-vfs');
       v.mkdirSync('/m/n', { recursive: true });
-      assert(fs.statSync(path.join(REAL, 'm', 'n')).isDirectory());
+      assert(fs_statSync(join(REAL, 'm', 'n')).isDirectory());
       v.renameSync('/new.txt', '/m/moved.txt');
       eq(v.readFileSync('/m/moved.txt', 'utf8'), 'made-by-vfs');
       v.rmSync('/m', { recursive: true });
-      assert(!fs.existsSync(path.join(REAL, 'm')));
+      assert(!existsSync(join(REAL, 'm')));
       eq(json(v.readdirSync('/').sort()), '["file1.txt","sub"]');
       throws(() => v.readFileSync('/nope'), 'ENOENT');
       throws(() => new RealFSProvider(''), undefined);
@@ -379,7 +379,7 @@ try {
       eq(v.readFileSync('/file1.txt', 'utf8'), 'real-file1');
       v.writeFileSync('/file1.txt', 'shadow');
       eq(v.readFileSync('/file1.txt', 'utf8'), 'shadow');
-      eq(fs.readFileSync(path.join(REAL, 'file1.txt'), 'utf-8'), 'real-file1', 'lower layer untouched');
+      eq(fs_readFileSync(join(REAL, 'file1.txt'), 'utf-8'), 'real-file1', 'lower layer untouched');
       v.writeFileSync('/only-top', 't');
       eq(json(v.readdirSync('/').sort()), '["file1.txt","only-top","sub"]');
       assert(v.statSync('/sub').isDirectory());
@@ -391,7 +391,7 @@ try {
       v.writeFileSync('/sub/added.txt', 'a');
       eq(json(v.readdirSync('/sub').sort()), '["added.txt","nested.txt"]');
       assert(top.existsSync('/sub/added.txt'));
-      assert(!fs.existsSync(path.join(REAL, 'sub', 'added.txt')));
+      assert(!existsSync(join(REAL, 'sub', 'added.txt')));
     },
 
     'ComposableProvider: removing hides lower copies, writing brings them back'() {
@@ -400,13 +400,13 @@ try {
       assert(!v.existsSync('/file1.txt'));
       throws(() => v.readFileSync('/file1.txt'), 'ENOENT');
       assert(!v.readdirSync('/').includes('file1.txt'));
-      assert(fs.existsSync(path.join(REAL, 'file1.txt')));
+      assert(existsSync(join(REAL, 'file1.txt')));
       v.writeFileSync('/file1.txt', 'again');
       eq(v.readFileSync('/file1.txt', 'utf8'), 'again');
       throws(() => v.rmdirSync('/sub'), 'ENOTEMPTY');
       v.rmSync('/sub', { recursive: true });
       assert(!v.existsSync('/sub') && !v.existsSync('/sub/nested.txt'));
-      assert(fs.existsSync(path.join(REAL, 'sub', 'nested.txt')));
+      assert(existsSync(join(REAL, 'sub', 'nested.txt')));
     },
 
     'ComposableProvider: rename copies up from a lower layer'() {
@@ -416,7 +416,7 @@ try {
       eq(v.readFileSync('/moved/nested.txt', 'utf8'), 'real-nested');
       assert(!v.existsSync('/sub'));
       assert(top.existsSync('/moved/nested.txt'));
-      assert(fs.existsSync(path.join(REAL, 'sub', 'nested.txt')));
+      assert(existsSync(join(REAL, 'sub', 'nested.txt')));
     },
 
     'ComposableProvider: argument checks and providers copy'() {

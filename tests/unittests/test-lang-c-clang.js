@@ -2,8 +2,8 @@ import { assert, eq, tests } from '../../lib/tinytest.js';
 import { scan as lexScan } from '../../lib/lang/c.js';
 import { dump, functions, memberReferences, redeclarations, references, scan, types, unusedTypes } from '../../lib/lang/c/clang.js';
 import { spawnSync } from 'child_process';
-import * as fs from 'fs';
-import * as std from 'std';
+import { mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { getenv } from 'std';
 
 const SRC = `struct pt { int x; int y; };
 typedef struct pt pt_t;
@@ -39,12 +39,12 @@ const haveClang = spawnSync('sh', ['-c', 'command -v clang >/dev/null']).status 
 const brief = ids => [...ids.values()].filter(e => e.declaration || e.prototype.length).map(e => `${e.name}:${e.declaration?.kind ?? '-'}@${e.declaration?.line ?? '-'}:p${e.prototype.length}:${e.references.map(r => r.in ?? '_').join()}`);
 
 function withSource(fn, text = SRC) {
-  const dir = fs.mkdtempSync((std.getenv('TMPDIR') ?? '/tmp') + '/lang-clang-');
-  fs.writeFileSync(dir + '/p.c', text);
+  const dir = mkdtempSync((getenv('TMPDIR') ?? '/tmp') + '/lang-clang-');
+  writeFileSync(dir + '/p.c', text);
   try {
     return fn(dir + '/p.c');
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
   }
 }
 

@@ -1,12 +1,12 @@
 /* lib/inotify.js: inotify(7) wrapper, Linux only */
 import { IN_ACCESS, IN_ALL_EVENTS, IN_CREATE, IN_DELETE, IN_MODIFY, IN_MOVED_FROM, IN_MOVED_TO, IN_NONBLOCK, inotify, inotify_add_watch, inotify_close, inotify_event_size, inotify_init, inotify_rm_watch } from '../../lib/inotify.js';
-import * as os from 'os';
-import * as std from 'std';
+import { getpid, setTimeout, mkdir, remove, exec } from 'os';
+import { open } from 'std';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
-const dir = `/tmp/qjsm-test-inotify-${os.getpid()}`;
+const dir = `/tmp/qjsm-test-inotify-${getpid()}`;
 
-const sleep = ms => new Promise(resolve => os.setTimeout(resolve, ms));
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function waitFor(predicate, ms = 2000) {
   for(let waited = 0; waited < ms; waited += 10) {
@@ -18,7 +18,7 @@ async function waitFor(predicate, ms = 2000) {
 }
 
 function write(name, text) {
-  const f = std.open(`${dir}/${name}`, 'w');
+  const f = open(`${dir}/${name}`, 'w');
 
   f.puts(text);
   f.close();
@@ -26,7 +26,7 @@ function write(name, text) {
 
 tests({
   'setup'() {
-    os.mkdir(dir);
+    mkdir(dir);
   },
 
   'event masks have the Linux values'() {
@@ -84,7 +84,7 @@ tests({
       write('a.txt', 'x');
       assert(await waitFor(() => events.some(e => e.mask & IN_CREATE) && events.some(e => e.mask & IN_MODIFY)), 'create/modify');
 
-      os.remove(`${dir}/a.txt`);
+      remove(`${dir}/a.txt`);
       assert(await waitFor(() => events.some(e => e.mask & IN_DELETE)), 'delete');
 
       for(const e of events) eq('a.txt', e.name);
@@ -111,7 +111,7 @@ tests({
       eq(IN_CREATE, record.mask);
     } finally {
       watcher.close();
-      os.remove(`${dir}/b.txt`);
+      remove(`${dir}/b.txt`);
     }
   },
 
@@ -136,6 +136,6 @@ tests({
   },
 
   'teardown'() {
-    os.exec(['rm', '-rf', dir]);
+    exec(['rm', '-rf', dir]);
   },
 });

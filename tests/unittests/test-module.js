@@ -1,14 +1,14 @@
 /* lib/module.js: Node's node:module subset */
 import module, { Module, SourceMap, builtinModules, constants, createRequire, findPackageJSON, getCompileCacheDir, getSourceMapsSupport, isBuiltin, registerHooks, setSourceMapsSupport } from 'module';
 import nodeModule from 'node:module';
-import * as os from 'os';
-import * as std from 'std';
+import { getpid, mkdir, exec } from 'os';
+import { open } from 'std';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
-const dir = `/tmp/qjsm-test-module-${os.getpid()}`;
+const dir = `/tmp/qjsm-test-module-${getpid()}`;
 
 function write(name, text) {
-  const f = std.open(`${dir}/${name}`, 'w');
+  const f = open(`${dir}/${name}`, 'w');
 
   f.puts(text);
   f.close();
@@ -16,16 +16,16 @@ function write(name, text) {
 
 tests({
   'setup'() {
-    os.mkdir(dir);
-    os.mkdir(`${dir}/sub`);
+    mkdir(dir);
+    mkdir(`${dir}/sub`);
     write('sub/a.cjs', "module.exports = require('./b.cjs') + 1;\n");
     write('sub/b.cjs', 'module.exports = 41;\n');
     write('sub/data.json', '{"j": 1}\n');
     write('sub/obj.cjs', 'exports.x = 1; exports.same = this === exports; exports.file = __filename;\n');
     write('sub/bad.cjs', "throw new Error('boom');\n");
     write('package.json', '{"name": "root"}\n');
-    os.mkdir(`${dir}/node_modules`);
-    os.mkdir(`${dir}/node_modules/pkg`);
+    mkdir(`${dir}/node_modules`);
+    mkdir(`${dir}/node_modules/pkg`);
     write('node_modules/pkg/package.json', '{"name": "pkg", "main": "main.js"}\n');
     write('node_modules/pkg/main.js', "module.exports = 'pkgmain';\n");
   },
@@ -261,6 +261,6 @@ tests({
   },
 
   'teardown'() {
-    os.exec(['rm', '-rf', dir]);
+    exec(['rm', '-rf', dir]);
   },
 });

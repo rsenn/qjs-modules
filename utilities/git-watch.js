@@ -3,8 +3,8 @@
  * depends on: inotify (lib/inotify.js), child_process, fs, git.
  * rule: a hunk is printed once, keyed by file and a checksum of its body.
  * quickjs and linux only, inotify is not portable. */
-import * as std from 'std';
-import * as os from 'os';
+import { open, exit } from 'std';
+import { lstat, S_IFMT, S_IFDIR, signal, SIGINT } from 'os';
 import { execSync } from 'child_process';
 import { existsSync, readdirSync, statSync, unlinkSync } from 'fs';
 import inotify, { IN_CLOSE_WRITE, IN_CREATE, IN_ISDIR, IN_MOVED_TO } from 'inotify';
@@ -44,7 +44,7 @@ function run(cmd, cwd = opts.dir) {
     execSync(`cd ${quote(cwd)} && { ${cmd}; } > ${tmp} 2>/dev/null`);
   } catch(e) {}
 
-  const f = std.open(tmp, 'r');
+  const f = open(tmp, 'r');
   const out = f ? f.readAsString() : '';
 
   f?.close();
@@ -71,7 +71,7 @@ function checksum(s) {
 /* ---- process filter ------------------------------------------------ */
 
 function readProc(pid, name) {
-  const f = std.open(`/proc/${pid}/${name}`, 'r');
+  const f = open(`/proc/${pid}/${name}`, 'r');
   const s = f ? f.readAsString() : '';
 
   f?.close();
@@ -241,9 +241,9 @@ function addTree(dir) {
     if(name == '.git') continue;
 
     const path = `${dir}/${name}`;
-    const st = os.lstat(path)[0];
+    const st = lstat(path)[0];
 
-    if(st && (st.mode & os.S_IFMT) == os.S_IFDIR) addTree(path);
+    if(st && (st.mode & S_IFMT) == S_IFDIR) addTree(path);
   }
 }
 
@@ -302,11 +302,11 @@ addTree(opts.dir);
 /* the current diff is the baseline, only later changes are shown */
 for(const f of run('git diff --name-only HEAD').split('\n').filter(Boolean)) seen.set(f, new Set(parseHunks(diffOf(f)).map(h => h.key)));
 
-os.signal(os.SIGINT, () => {
+signal(SIGINT, () => {
   try {
     unlinkSync(tmp);
   } catch(e) {}
-  std.exit(0);
+  exit(0);
 });
 
 process.stderr.write(`git-watch: watching ${opts.dir}${opts.filter ? ` for ${opts.filter}` : ''}\n`);

@@ -1,5 +1,5 @@
-import * as os from 'os';
-import * as std from 'std';
+import { remove, rename, stat, open, O_RDONLY, close } from 'os';
+import { open as std_open } from 'std';
 import { Magic } from 'magic';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
@@ -10,7 +10,7 @@ const DB = 'test_magic.mgc';
 const DATA = 'test_magic.dat';
 
 function writeFile(path, content) {
-  const f = std.open(path, 'w');
+  const f = std_open(path, 'w');
   f.puts(content);
   f.close();
 }
@@ -18,7 +18,7 @@ function writeFile(path, content) {
 function cleanup() {
   for(const f of [SRC, DB, DATA]) {
     try {
-      os.remove(f);
+      remove(f);
     } catch(e) {}
   }
 }
@@ -31,9 +31,9 @@ tests({
 
     const m = new Magic();
     m.compile(SRC); // produces test_magic.src.mgc
-    os.rename('test_magic.src.mgc', DB);
+    rename('test_magic.src.mgc', DB);
 
-    assert(os.stat(DB)[0].size > 0, 'compiled magic database should be non-empty');
+    assert(stat(DB)[0].size > 0, 'compiled magic database should be non-empty');
   },
 
   'new Magic()'() {
@@ -58,9 +58,9 @@ tests({
     const m = new Magic();
     m.load(DB);
 
-    const fd = os.open(DATA, os.O_RDONLY);
+    const fd = open(DATA, O_RDONLY);
     eq(m.descriptor(fd), 'test file type');
-    os.close(fd);
+    close(fd);
   },
 
   'callable instance'() {
@@ -101,7 +101,7 @@ tests({
     m.check(SRC);
     m.list(SRC);
     m.compile(SRC);
-    os.remove('test_magic.src.mgc');
+    remove('test_magic.src.mgc');
 
     // invalid/nonexistent source: should throw and populate error/errno
     const m2 = new Magic();

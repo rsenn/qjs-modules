@@ -1,5 +1,5 @@
 import { mkdirSync } from 'fs';
-import * as os from 'os';
+import { open, O_CREAT, O_WRONLY, O_TRUNC, write, close, O_RDONLY } from 'os';
 import { Directory } from 'directory';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
@@ -12,9 +12,9 @@ function ensureDir() {
 }
 
 function writeFile(path) {
-  const fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o644);
-  os.write(fd, new Uint8Array([1, 2, 3]).buffer, 0, 3);
-  os.close(fd);
+  const fd = open(path, O_CREAT | O_WRONLY | O_TRUNC, 0o644);
+  write(fd, new Uint8Array([1, 2, 3]).buffer, 0, 3);
+  close(fd);
 }
 
 ensureDir();
@@ -92,7 +92,7 @@ tests({
     assert(entries.some(e => e[0] === 'a.txt'));
   },
   'adopt() wraps an already-open directory file descriptor'() {
-    const fd = os.open(TMP, os.O_RDONLY);
+    const fd = open(TMP, O_RDONLY);
     const dir = new Directory();
     dir.adopt(fd);
     const entries = collect(dir);

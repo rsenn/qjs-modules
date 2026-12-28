@@ -58,7 +58,7 @@
    correctly as a 'ref' without it. */
 
 import { puts, loadFile, open, exit } from 'std';
-import * as std from 'std';
+import { in as std_in } from 'std';
 import { isatty } from 'os';
 import { getOpt, isMainModule } from 'util';
 import { dirname, join, normalize, exists } from 'path';
@@ -289,7 +289,7 @@ export function* scanFiles(entryFiles, includeDirs = ['include'], visited = new 
     if(visited.has(resolved)) continue;
     visited.add(resolved);
 
-    const source = file == '-' ? std.in.readAsString() : loadFile(resolved);
+    const source = file == '-' ? std_in.readAsString() : loadFile(resolved);
     if(source == null) continue;
 
     const toks = tokenize(source, resolved);

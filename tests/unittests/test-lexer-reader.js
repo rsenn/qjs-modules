@@ -1,6 +1,6 @@
 /* Lexer on a Reader: `new Lexer({ read(buf, len) })` scans the same tokens as the
  * in-memory input, however the stream is cut into reads. One Lexer is alive at a time. */
-import * as std from 'std';
+import { open, loadFile } from 'std';
 import { mkdirSync, writeFileSync } from 'fs';
 import { Lexer } from 'lexer';
 import { assert, eq, tests } from '../../lib/tinytest.js';
@@ -143,8 +143,8 @@ tests({
 
     writeFileSync(file, (TEXT + '\n').repeat(2000));
 
-    const f = std.open(file, 'r');
-    const want = scan(grammar(std.loadFile(file), Lexer.LONGEST));
+    const f = open(file, 'r');
+    const want = scan(grammar(loadFile(file), Lexer.LONGEST));
 
     eq(scan(grammar(f, Lexer.LONGEST)), want);
     f.close();

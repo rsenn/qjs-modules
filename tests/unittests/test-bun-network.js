@@ -1,6 +1,6 @@
 /* lib/bun.js and lib/node.js: the network globals from qjs-lws, only when it is installed, qjsm only */
-import * as os from 'os';
-import * as std from 'std';
+import { getpid, open, O_WRONLY, O_CREAT, O_TRUNC, exec, close, remove } from 'os';
+import { getenv, getenviron, loadFile } from 'std';
 import { eq, tests } from '../../lib/tinytest.js';
 
 /* only qjs-lws has these, URL and AbortController come from lib/node.js too */
@@ -8,17 +8,17 @@ const NAMES = ['fetch', 'Request', 'Response', 'Headers', 'FormData'];
 
 /* stdout of qjsm -e code, run with the default module path */
 function child(code) {
-  const file = `${std.getenv('TMPDIR') ?? '/tmp'}/bun-network-${os.getpid()}.txt`;
-  const fd = os.open(file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644);
-  const env = std.getenviron();
+  const file = `${getenv('TMPDIR') ?? '/tmp'}/bun-network-${getpid()}.txt`;
+  const fd = open(file, O_WRONLY | O_CREAT | O_TRUNC, 0o644);
+  const env = getenviron();
 
   delete env.QUICKJS_MODULE_PATH;
-  os.exec([process.execPath, '-e', code], { stdout: fd, env, block: true });
-  os.close(fd);
+  exec([process.execPath, '-e', code], { stdout: fd, env, block: true });
+  close(fd);
 
-  const out = std.loadFile(file);
+  const out = loadFile(file);
 
-  os.remove(file);
+  remove(file);
   return out.trim();
 }
 

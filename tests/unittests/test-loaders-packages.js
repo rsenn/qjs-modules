@@ -2,21 +2,21 @@
  * resolution on qjsm. The expected values are what Node 23.11's
  * import.meta.resolve() returns for the same fixture, Bun's resolveSync()
  * agrees on every package case. */
-import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
-import * as std from 'std';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'fs';
+import { open, O_WRONLY, O_CREAT, O_TRUNC, exec, close } from 'os';
+import { join, dirname } from 'path';
+import { getenv } from 'std';
 import { legacyMainResolve, packageExportsResolve, packageImportsResolve, packageResolve, readPackageJson } from 'loaders/packages';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
-const dir = fs.mkdtempSync(path.join(std.getenv('TMPDIR') || '/tmp', 'loaders-packages-'));
-const app = path.join(dir, 'app');
-const parent = path.join(app, 'src/main.js');
+const dir = mkdtempSync(join(getenv('TMPDIR') || '/tmp', 'loaders-packages-'));
+const app = join(dir, 'app');
+const parent = join(app, 'src/main.js');
 const nm = 'node_modules/';
 
 function write(name, text) {
-  fs.mkdirSync(path.dirname(path.join(app, name)), { recursive: true });
-  fs.writeFileSync(path.join(app, name), typeof text == 'string' ? text : JSON.stringify(text));
+  mkdirSync(dirname(join(app, name)), { recursive: true });
+  writeFileSync(join(app, name), typeof text == 'string' ? text : JSON.stringify(text));
 }
 
 /* specifier as resolved from app/src/main.js, app/ cut off, ERR <code> on a throw */
@@ -30,31 +30,31 @@ function resolve(specifier, from = parent) {
 
 /* runs qjsm on a script in app/src, returns its output */
 function run(args, script) {
-  const log = path.join(dir, 'run.log');
+  const log = join(dir, 'run.log');
 
   write('src/run.js', script);
 
-  const fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644);
+  const fd = open(log, O_WRONLY | O_CREAT | O_TRUNC, 0o644);
 
-  os.exec([process.execPath, ...args, 'run.js'], { cwd: path.join(app, 'src'), stdout: fd, stderr: fd, block: true });
-  os.close(fd);
+  exec([process.execPath, ...args, 'run.js'], { cwd: join(app, 'src'), stdout: fd, stderr: fd, block: true });
+  close(fd);
 
-  return fs.readFileSync(log, 'utf-8').trim();
+  return readFileSync(log, 'utf-8').trim();
 }
 
 /* runs a CommonJS script in app/cjs (no "type": "module"), returns its output as JSON */
 function runCjs(script) {
-  const log = path.join(dir, 'cjs.log');
+  const log = join(dir, 'cjs.log');
 
   write('cjs/package.json', {});
   write('cjs/run.js', script);
 
-  const fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644);
+  const fd = open(log, O_WRONLY | O_CREAT | O_TRUNC, 0o644);
 
-  os.exec([process.execPath, 'run.js'], { cwd: path.join(app, 'cjs'), stdout: fd, stderr: fd, block: true });
-  os.close(fd);
+  exec([process.execPath, 'run.js'], { cwd: join(app, 'cjs'), stdout: fd, stderr: fd, block: true });
+  close(fd);
 
-  return fs.readFileSync(log, 'utf-8').trim();
+  return readFileSync(log, 'utf-8').trim();
 }
 
 tests({
@@ -137,12 +137,12 @@ tests({
   },
 
   'the functions behind the hook take and give paths'() {
-    eq(path.join(app, nm + 'cond/node-import.js'), packageResolve('cond', parent));
-    eq(path.join(app, nm + 'cond/import.js'), packageResolve('cond', parent, ['import']));
+    eq(join(app, nm + 'cond/node-import.js'), packageResolve('cond', parent));
+    eq(join(app, nm + 'cond/import.js'), packageResolve('cond', parent, ['import']));
     eq(undefined, packageResolve('nope-x', parent));
-    eq(path.join(app, 'src/int.js'), packageImportsResolve('#int', parent));
-    eq(path.join(app, nm + '@sc/pkg/s.js'), packageExportsResolve(path.join(app, nm + '@sc/pkg'), './sub', readPackageJson(path.join(app, nm + '@sc/pkg')).exports));
-    eq(path.join(app, nm + 'legacy/lib/main.js'), legacyMainResolve(path.join(app, nm + 'legacy'), readPackageJson(path.join(app, nm + 'legacy'))));
+    eq(join(app, 'src/int.js'), packageImportsResolve('#int', parent));
+    eq(join(app, nm + '@sc/pkg/s.js'), packageExportsResolve(join(app, nm + '@sc/pkg'), './sub', readPackageJson(join(app, nm + '@sc/pkg')).exports));
+    eq(join(app, nm + 'legacy/lib/main.js'), legacyMainResolve(join(app, nm + 'legacy'), readPackageJson(join(app, nm + 'legacy'))));
   },
 
   'an import loads the resolved file, -C adds a condition, -N turns it off'() {
@@ -195,13 +195,13 @@ console.log(JSON.stringify(out));`),
     );
 
     eq('function', out.type);
-    eq(path.join(app, nm + 'reqexp/main.cjs'), out.file);
+    eq(join(app, nm + 'reqexp/main.cjs'), out.file);
     eq('fs', out.builtin);
     assert(out.paths, 'require.resolve.paths() lists the node_modules directories');
     eq('MODULE_NOT_FOUND', out.missing);
   },
 
   'cleanup'() {
-    fs.rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
   },
 });

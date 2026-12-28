@@ -1,7 +1,7 @@
-import * as os from 'os';
-import * as path from 'path';
-import * as fs from 'fs';
-import * as std from 'std';
+import { pipe, open, O_RDONLY, exec, close, read } from 'os';
+import { join, basename } from 'path';
+import { lstatSync, readdirSync, unlinkSync, mkdirSync, writeFileSync } from 'fs';
+import { getenv } from 'std';
 import { toString } from 'util';
 import { assert, tests } from '../../lib/tinytest.js';
 
@@ -13,49 +13,49 @@ import { assert, tests } from '../../lib/tinytest.js';
  * not just a bare filename.
  */
 
-const TMPDIR = std.getenv('TMPDIR') ?? '/tmp';
-const ROOT = path.join(TMPDIR, `qjs-exceptions-test-${Date.now()}-${Math.floor(Math.random() * 1e6)}`);
+const TMPDIR = getenv('TMPDIR') ?? '/tmp';
+const ROOT = join(TMPDIR, `qjs-exceptions-test-${Date.now()}-${Math.floor(Math.random() * 1e6)}`);
 
 function rmrf(p) {
   let st;
   try {
-    st = fs.lstatSync(p);
+    st = lstatSync(p);
   } catch(e) {
     return;
   }
   if(st.isDirectory()) {
-    for(const name of fs.readdirSync(p)) if(name != '.' && name != '..') rmrf(path.join(p, name));
+    for(const name of readdirSync(p)) if(name != '.' && name != '..') rmrf(join(p, name));
   }
-  fs.unlinkSync(p);
+  unlinkSync(p);
 }
 
-fs.mkdirSync(ROOT);
+mkdirSync(ROOT);
 
 function runScript(name, code) {
-  const file = path.join(ROOT, name + '.js');
-  fs.writeFileSync(file, code);
+  const file = join(ROOT, name + '.js');
+  writeFileSync(file, code);
 
-  const [rfd, wfd] = os.pipe();
-  const devnull = os.open('/dev/null', os.O_RDONLY);
+  const [rfd, wfd] = pipe();
+  const devnull = open('/dev/null', O_RDONLY);
 
-  const status = os.exec([process.execPath, file], {
+  const status = exec([process.execPath, file], {
     block: true,
     stdin: devnull,
     stdout: wfd,
     stderr: wfd,
   });
 
-  os.close(wfd);
-  os.close(devnull);
+  close(wfd);
+  close(devnull);
 
   let output = '';
   const buf = new ArrayBuffer(4096);
   for(;;) {
-    const n = os.read(rfd, buf, 0, buf.byteLength);
+    const n = read(rfd, buf, 0, buf.byteLength);
     if(n <= 0) break;
     output += toString(buf.slice(0, n));
   }
-  os.close(rfd);
+  close(rfd);
 
   return { status, output, file };
 }
@@ -242,7 +242,7 @@ try {
         `import "this_module_does_not_exist_xyz";\n`,
       );
       assert(output.includes('could not load module'), `bad-import: expected a module-load error\n--- output ---\n${output}`);
-      assert(output.includes(path.basename(file)), `bad-import: expected the failing file name in output\n--- output ---\n${output}`);
+      assert(output.includes(basename(file)), `bad-import: expected the failing file name in output\n--- output ---\n${output}`);
     },
   });
 } finally {

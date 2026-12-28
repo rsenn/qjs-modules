@@ -13,7 +13,7 @@
  *
  * a language is a key of lexers.js: c (also C++), js (also TypeScript),
  * sh, cmake, make, ini, xml, bnf (also EBNF, yacc), csv (no comments). */
-import * as std from 'std';
+import { err, puts, gc, in as std_in, open, out as std_out, exit } from 'std';
 import { readFileSync, writeFileSync } from 'fs';
 import { getOpt, isMainModule } from 'util';
 import { Lexers, languageFor, lexerFor } from 'lexers';
@@ -473,7 +473,7 @@ Convert (c and js, one FILE unless -w):
 `;
 
 function fail(message) {
-  std.err.puts(`extract-comments.js: ${message}\n`);
+  err.puts(`extract-comments.js: ${message}\n`);
   return 1;
 }
 
@@ -500,7 +500,7 @@ export function main(...args) {
     suffix = params.write;
 
   if(params.help) {
-    std.puts(HELP);
+    puts(HELP);
     return 0;
   }
 
@@ -531,7 +531,7 @@ export function main(...args) {
   const paths = params['@'];
 
   if(!paths.length) {
-    std.err.puts(HELP);
+    err.puts(HELP);
     return 1;
   }
 
@@ -575,7 +575,7 @@ export function main(...args) {
           status = fail(`${file}: ${String(e.message).split('\n')[0]}`);
         }
 
-      std.gc();
+      gc();
     }
 
     return status;
@@ -590,7 +590,7 @@ export function main(...args) {
     if(language != 'c' && language != 'js') return fail(`--to-block: ${file}: expected a c or js source`);
 
     try {
-      source = file == '-' ? std.in.readAsString() : readFileSync(file, 'utf-8');
+      source = file == '-' ? std_in.readAsString() : readFileSync(file, 'utf-8');
       if(typeof source != 'string') throw new Error(`${file}: cannot read`);
       source = toBlockComments(source, language, { ...opts, file: file == '-' ? '<stdin>' : file });
     } catch(e) {
@@ -598,7 +598,7 @@ export function main(...args) {
     }
 
     /* opened after reading, so -o may name the input */
-    const dest = params.output ? std.open(params.output, 'w+') : std.out;
+    const dest = params.output ? open(params.output, 'w+') : std_out;
 
     dest.puts(source);
     dest.flush();
@@ -606,7 +606,7 @@ export function main(...args) {
     return 0;
   }
 
-  const out = params.output ? std.open(params.output, 'w+') : std.out;
+  const out = params.output ? open(params.output, 'w+') : std_out;
   let status = 0,
     pending = null;
 
@@ -629,7 +629,7 @@ export function main(...args) {
     }
 
     try {
-      const source = file == '-' ? std.in.readAsString() : readFileSync(file, 'utf-8');
+      const source = file == '-' ? std_in.readAsString() : readFileSync(file, 'utf-8');
 
       if(typeof source != 'string') throw new Error(`${file}: cannot read`);
 
@@ -638,7 +638,7 @@ export function main(...args) {
       status = fail(String(e.message).split('\n')[0]);
     }
 
-    std.gc();
+    gc();
   }
 
   if(format == 'json') out.puts(pending ? JSON.stringify(pending) + '\n]\n' : '[]\n');
@@ -649,4 +649,4 @@ export function main(...args) {
   return status;
 }
 
-if(isMainModule(import.meta.url)) std.exit(main(...scriptArgs.slice(1)));
+if(isMainModule(import.meta.url)) exit(main(...scriptArgs.slice(1)));

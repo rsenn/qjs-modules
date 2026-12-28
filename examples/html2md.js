@@ -1,5 +1,5 @@
 #!/usr/bin/env qjsm
-import * as std from 'std';
+import { urlGet, loadFile, err, out as std_out, exit } from 'std';
 import { isMainModule } from 'util';
 import { XMLParser } from 'xml';
 
@@ -223,7 +223,7 @@ const BLOCK_TAGS = new Set(['article', 'blockquote', 'div', 'header', 'main', 'p
 const isUrl = arg => /^https?:\/\//i.test(arg);
 
 function load(arg) {
-  const html = isUrl(arg) ? std.urlGet(arg) : std.loadFile(arg);
+  const html = isUrl(arg) ? urlGet(arg) : loadFile(arg);
 
   if(html == null) throw new Error(`cannot ${isUrl(arg) ? 'fetch' : 'read'} '${arg}'`);
 
@@ -231,7 +231,7 @@ function load(arg) {
 }
 
 function usage() {
-  std.err.puts(`Usage: ${scriptArgs[0]} <file|URL>...\n\nConvert HTML files or http(s) URLs to Markdown on stdout.\n`);
+  err.puts(`Usage: ${scriptArgs[0]} <file|URL>...\n\nConvert HTML files or http(s) URLs to Markdown on stdout.\n`);
 }
 
 function main(...args) {
@@ -247,13 +247,13 @@ function main(...args) {
     try {
       out.push(html2md(load(arg)));
     } catch(e) {
-      std.err.puts(`${scriptArgs[0]}: ${arg}: ${e.message}\n`);
+      err.puts(`${scriptArgs[0]}: ${arg}: ${e.message}\n`);
       status = 1;
     }
   }
 
-  std.out.puts(out.join('\n'));
+  std_out.puts(out.join('\n'));
   return status;
 }
 
-if(isMainModule(import.meta.url)) std.exit(main(...scriptArgs.slice(1)));
+if(isMainModule(import.meta.url)) exit(main(...scriptArgs.slice(1)));

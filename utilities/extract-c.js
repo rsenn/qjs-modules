@@ -6,11 +6,11 @@
  *   editing   split into one file per function, amalgamate, sync a header
  *   shell     explore a whole project interactively
  */
-import * as fs from 'fs';
+import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'fs';
 import * as path from 'path';
 import { Pointer } from 'pointer';
-import * as std from 'std';
-import * as os from 'os';
+import { out as std_out, popen, err, exit, in as std_in } from 'std';
+import { exec, clearTimeout, setTimeout as os_setTimeout } from 'os';
 import { isatty, read, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
 import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule } from 'util';
@@ -58,7 +58,7 @@ const readLines = file => {
   if(!sourceCache.has(file)) {
     let lines = null;
     try {
-      lines = fs.readFileSync(file, 'utf8').split('\n');
+      lines = readFileSync(file, 'utf8').split('\n');
     } catch(e) {}
     sourceCache.set(file, lines);
   }
@@ -540,7 +540,7 @@ export function codeFor(shown, hit, roots) {
  */
 export function show(value, opts) {
   const { text, rows, cols } = formatRows(value, opts);
-  std.out.puts(text + '\n');
+  std_out.puts(text + '\n');
   show.last = { value, rows, cols };
   show.history.push(show.last);
   if(show.history.length > 100) show.history.shift();
@@ -616,10 +616,10 @@ function countTest(expr) {
  */
 function preprocess(prog, file, includes) {
   const quote = v => `'${v.replace(/'/g, `'\\''`)}'`;
-  const f = std.popen(`${prog} ${includes.map(d => '-I' + quote(d)).join(' ')} ${quote(file)}`, 'r');
+  const f = popen(`${prog} ${includes.map(d => '-I' + quote(d)).join(' ')} ${quote(file)}`, 'r');
   const text = f.readAsString();
   if(f.close() != 0) {
-    std.err.puts(`extract-c.js: ${prog} failed on ${file}\n`);
+    err.puts(`extract-c.js: ${prog} failed on ${file}\n`);
     return null;
   }
 
@@ -2040,8 +2040,8 @@ export function browse(ids, name, extra = {}) {
 
   const buf = new Uint8Array(256);
   const out = s => {
-    std.out.puts(s);
-    std.out.flush();
+    std_out.puts(s);
+    std_out.flush();
   };
 
   /* alternate screen, hidden cursor, SGR mouse reports */
@@ -2241,12 +2241,12 @@ export function base64(s) {
   return out;
 }
 
-const findExe = name => (process.env.PATH ?? '').split(':').some(d => d && fs.existsSync(`${d}/${name}`));
+const findExe = name => (process.env.PATH ?? '').split(':').some(d => d && existsSync(`${d}/${name}`));
 const absolute = file => (file.startsWith('/') ? file : path.resolve(file));
 
 /** Writes `text` to the stdin of shell command `cmd`; returns true if it exited with 0. */
 function pipeTo(cmd, text) {
-  const f = std.popen(cmd, 'w');
+  const f = popen(cmd, 'w');
   if(!f) return false;
   f.puts(text);
   return f.close() == 0;
@@ -2262,8 +2262,8 @@ function copyText(cmd, text) {
     return cmd.replace(/^\w+=\S+\s+/, '').split(/\s+/)[0];
   }
 
-  std.out.puts(`\x1b]52;c;${base64(text)}\x07`);
-  std.out.flush();
+  std_out.puts(`\x1b]52;c;${base64(text)}\x07`);
+  std_out.flush();
   return 'OSC 52';
 }
 
@@ -2287,7 +2287,7 @@ function openInEditor(tpl, src) {
     );
 
   try {
-    return os.exec(args, { block: false, usePath: true }) > 0 ? null : `${args[0]}: failed to start`;
+    return exec(args, { block: false, usePath: true }) > 0 ? null : `${args[0]}: failed to start`;
   } catch(e) {
     return `${args[0]}: ${e.message}`;
   }
@@ -2304,8 +2304,8 @@ function openInEditor(tpl, src) {
 function installMouse(repl, roots) {
   const state = { on: false, pending: null, timer: null, inserted: '', editor: defaultEditor(), clip: process.env.EXTRACT_C_CLIP ?? 'DISPLAY=:0 xclip -in' };
   const out = s => {
-    std.out.puts(s);
-    std.out.flush();
+    std_out.puts(s);
+    std_out.flush();
   };
   const size = () => {
     try {
@@ -2344,7 +2344,7 @@ function installMouse(repl, roots) {
     if(!state.pane) {
       const scroll = Math.max(0, PANE_H - (R - 1 - cursorRow));
       out(`\x1b[${R - 1};1H${'\n'.repeat(scroll)}`);
-      setScrollRegion(std.out, 1, R - 1 - PANE_H);
+      setScrollRegion(std_out, 1, R - 1 - PANE_H);
       row -= scroll;
     }
     state.pane = { name, info: recordInfo(roots().ids, name), x1: width, y0: R - PANE_H, y1: R - 1 };
@@ -2359,10 +2359,10 @@ function installMouse(repl, roots) {
     if(!state.pane) return;
     const sz = size();
     if(sz) {
-      const sc = new Screen(std.out).write('\x1b7');
+      const sc = new Screen(std_out).write('\x1b7');
       for(let y = state.pane.y0; y <= state.pane.y1; y++) sc.moveTo(y, 1).clearLine(2);
       sc.flush();
-      setScrollRegion(std.out, 1, sz[1] - 1);
+      setScrollRegion(std_out, 1, sz[1] - 1);
       out('\x1b8');
     }
     state.pane = null;
@@ -2496,8 +2496,8 @@ function installMouse(repl, roots) {
       if(!show.last) return status('no show() output to click');
 
       state.pending = ev;
-      os.clearTimeout(state.timer);
-      state.timer = os.setTimeout(() => {
+      clearTimeout(state.timer);
+      state.timer = os_setTimeout(() => {
         if(state.pending) {
           state.pending = null;
           status('the terminal did not report the cursor position');
@@ -2651,7 +2651,7 @@ export function paneContent(info) {
  * Draws the info pane for `info` as a `width` x `PANE_H` box with its top-left cell at (row, col),
  * through terminal.js's Screen; a path that does not fit loses its start (`…tail`).
  */
-export function drawPane(info, row, col, width, f = std.out) {
+export function drawPane(info, row, col, width, f = std_out) {
   const inner = width - 2;
   const fit = t => (t.length > inner ? '…' + t.slice(t.length - inner + 1) : t.padEnd(inner));
   const sc = new Screen(f);
@@ -2737,7 +2737,7 @@ async function openRepl(vars) {
 
   Object.assign(globalThis, vars);
   show.ids = vars.ids;
-  const banner = () => std.err.puts(`extract-c.js: REPL, globalThis has ${Object.keys(vars).join(', ')}; Ctrl-D writes the output (\\help for details)\n`);
+  const banner = () => err.puts(`extract-c.js: REPL, globalThis has ${Object.keys(vars).join(', ')}; Ctrl-D writes the output (\\help for details)\n`);
   banner();
 
   const repl = (globalThis.repl = new REPL('extract-c ', false));
@@ -2755,7 +2755,7 @@ async function openRepl(vars) {
   };
 
   const mouse = installMouse(repl, () => ({ records: globalThis.records, dead: globalThis.dead, ids: vars.ids }));
-  const say = text => std.out.puts(text + '\n');
+  const say = text => std_out.puts(text + '\n');
 
   repl.directives.mouse = [arg => (arg == 'off' ? mouse.off() : mouse.on()), 'clicks on show() output: \\mouse [on|off]'];
   repl.directives.editor = [(...cmd) => (cmd.length ? (mouse.state.editor = cmd.join(' ')) : say(`editor: ${mouse.state.editor ?? 'none'}`)), 'right click opens the location: \\editor CMD {loc}'];
@@ -2772,9 +2772,9 @@ async function openRepl(vars) {
     },
     'call-graph browser (mouse): \\browse [function]',
   ];
-  repl.directives.filter = [(...args) => std.out.puts(setFilter(args)), 'limit show() to file/kind/name (\\filter clear to reset)'];
+  repl.directives.filter = [(...args) => std_out.puts(setFilter(args)), 'limit show() to file/kind/name (\\filter clear to reset)'];
   repl.directives.banner = [banner, 'show the startup banner again'];
-  repl.directives.help = [() => std.out.puts(helpText(vars, isatty(1))), 'globals and functions of this session'];
+  repl.directives.help = [() => std_out.puts(helpText(vars, isatty(1))), 'globals and functions of this session'];
 
   repl.exit = function() {
     for(const handler of this.cleanupHandlers) handler.call(this);
@@ -2797,7 +2797,7 @@ async function openRepl(vars) {
  * output of echo | CC -dM -E - read as a define set. Null if CC fails or defines nothing.
  */
 function compilerDefines(cc) {
-  const f = std.popen(`echo | ${cc} -dM -E - 2>/dev/null`, 'r');
+  const f = popen(`echo | ${cc} -dM -E - 2>/dev/null`, 'r');
   const text = f.readAsString();
   const code = f.close();
   const defines = code == 0 ? parseDefines(text) : null;
@@ -2810,7 +2810,7 @@ function compilerDefines(cc) {
  * its -v prints (echo | CC -E -v -x c -). [] for a compiler that prints none.
  */
 function compilerIncludes(cc) {
-  const f = std.popen(`echo | ${cc} -E -v -x c - 2>&1 >/dev/null`, 'r');
+  const f = popen(`echo | ${cc} -E -v -x c - 2>&1 >/dev/null`, 'r');
   const text = f.readAsString();
   f.close();
 
@@ -2833,7 +2833,7 @@ const ownDefines = (defines, base) => new Map([...defines].filter(([n, v]) => ba
 function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
   const p = Project.from(arg, { include });
   const stdFile = path.join(p.root, '.extract-c.defines');
-  const loadFile = defsFile ?? (fs.existsSync(stdFile) ? stdFile : null);
+  const loadFile = defsFile ?? (existsSync(stdFile) ? stdFile : null);
   const base = new Map();
   let defines = null,
     commands = null;
@@ -2865,7 +2865,7 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
 
   if(loadFile) {
     try {
-      defines = new Map([...(defines ?? []), ...parseDefines(fs.readFileSync(loadFile, 'utf8'))]);
+      defines = new Map([...(defines ?? []), ...parseDefines(readFileSync(loadFile, 'utf8'))]);
     } catch(e) {
       console.log(`extract-c.js: ${loadFile}: cannot read`);
       return 1;
@@ -2906,12 +2906,12 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
     io: {
       read: f => {
         try {
-          return fs.readFileSync(f, 'utf8');
+          return readFileSync(f, 'utf8');
         } catch(e) {
           return null;
         }
       },
-      write: (f, text) => fs.writeFileSync(f, text),
+      write: (f, text) => writeFileSync(f, text),
       compiler: cc => {
         const m = compilerDefines(cc);
         if(m) {
@@ -2967,7 +2967,7 @@ async function main(...args) {
   const includes = [];
   const defOps = [];
   let defsFile, compiler, commandsFile;
-  const defaultPrep = () => (std.popen('command -v cpp >/dev/null 2>&1', 'r').close() == 0 ? 'cpp' : 'gcc -E');
+  const defaultPrep = () => (popen('command -v cpp >/dev/null 2>&1', 'r').close() == 0 ? 'cpp' : 'gcc -E');
   let locModes = ['line'];
 
   const params = getOpt(
@@ -3142,7 +3142,7 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
     return params.help ? 0 : 1;
   }
 
-  if(splitDir) fs.mkdirSync(splitDir, { recursive: true });
+  if(splitDir) mkdirSync(splitDir, { recursive: true });
 
   if(joinDir || amalDir) {
     const dir = joinDir ?? amalDir;
@@ -3154,25 +3154,25 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
     if(joinDir) {
       const res = joinLib({ libDir: dir, name });
       const out = output ?? '.';
-      fs.mkdirSync(out, { recursive: true });
+      mkdirSync(out, { recursive: true });
       for(const [f, t] of [[name + '.h', res.header], [name + '.c', res.c]]) {
-        fs.writeFileSync(path.join(out, f), t);
+        writeFileSync(path.join(out, f), t);
         console.log(`wrote ${path.join(out, f)}`);
       }
       for(const w of res.warnings) console.log(`warning: ${w}`);
       return res.warnings.length ? 2 : 0;
     }
     const res = amalgamate({ libDir: dir, name, guard });
-    if(output) fs.writeFileSync(output, res.text);
-    else std.out.puts(res.text);
-    for(const w of res.warnings) std.err.puts(`warning: ${w}\n`);
+    if(output) writeFileSync(output, res.text);
+    else std_out.puts(res.text);
+    for(const w of res.warnings) err.puts(`warning: ${w}\n`);
     return res.warnings.length ? 2 : 0;
   }
 
   if(unusedFns) {
     const found = unusedFunctions(scan(files), entries).filter(m => !pattern || pattern.test(m.name));
     const text = found.map(m => `${m.file}:${m.line}:${m.column}: ${m.name}${m.static ? ' (static)' : ''}`).join('\n');
-    if(output) fs.writeFileSync(output, text ? text + '\n' : '');
+    if(output) writeFileSync(output, text ? text + '\n' : '');
     else if(text) console.log(text);
     return found.length ? 2 : 0;
   }
@@ -3180,7 +3180,7 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
   if(syncHeader) {
     const missing = unimplemented(scan([syncHeader, ...files.filter(f => f.endsWith('.c'))]), syncHeader);
     const text = missing.map(m => `${m.file}:${m.line}:${m.column}: ${m.name}`).join('\n');
-    if(output) fs.writeFileSync(output, text ? text + '\n' : '');
+    if(output) writeFileSync(output, text ? text + '\n' : '');
     else if(text) console.log(text);
     return missing.length ? 2 : 0;
   }
@@ -3193,10 +3193,10 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
       return 1;
     }
     const name = libName ?? path.basename(cFile, '.c');
-    const res = splitLib({ cSource: fs.readFileSync(cFile, 'utf8'), hSource: fs.readFileSync(hFile, 'utf8'), name, libDir });
-    fs.mkdirSync(path.join(libDir, name), { recursive: true });
+    const res = splitLib({ cSource: readFileSync(cFile, 'utf8'), hSource: readFileSync(hFile, 'utf8'), name, libDir });
+    mkdirSync(path.join(libDir, name), { recursive: true });
     for(const [file, text] of res.files) {
-      fs.writeFileSync(file, text);
+      writeFileSync(file, text);
       console.log(`wrote ${file}`);
     }
     for(const w of res.warnings) console.log(`warning: ${w}`);
@@ -3212,12 +3212,12 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
 
   const progress = isatty(2);
   const redraw = text => {
-    std.err.puts(text);
-    std.err.flush();
+    err.puts(text);
+    err.flush();
   };
 
   if(wantRepl && !isatty(0)) {
-    std.err.puts('extract-c.js: --repl needs a terminal on standard input\n');
+    err.puts('extract-c.js: --repl needs a terminal on standard input\n');
     return 1;
   }
 
@@ -3226,7 +3226,7 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
     signal(SIGINT, () => {
       if(wantRepl) {
         redraw('\r\x1b[K');
-        std.exit(130);
+        exit(130);
       }
       wantRepl = true;
       redraw('\r\x1b[Kextract-c.js: REPL after the last file (Ctrl-C again aborts)\n');
@@ -3239,12 +3239,12 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
       await new Promise(resolve => setTimeout(resolve, 0));
     }
     const file = arg == '-' ? '<stdin>' : arg;
-    const source = arg == '-' ? std.in.readAsString() : fs.readFileSync(arg, 'utf8');
+    const source = arg == '-' ? std_in.readAsString() : readFileSync(arg, 'utf8');
     let code = source;
 
     if(prog) {
       if(arg == '-') {
-        std.err.puts('extract-c.js: cannot preprocess standard input\n');
+        err.puts('extract-c.js: cannot preprocess standard input\n');
         return 1;
       }
       if((code = preprocess(prog, arg, includes)) === null) return 1;
@@ -3287,7 +3287,7 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
 
       if(splitDir) {
         const dest = path.join(splitDir, f.name + '.c');
-        fs.writeFileSync(dest, (preamble ? preamble + '\n\n' : '') + text + '\n');
+        writeFileSync(dest, (preamble ? preamble + '\n\n' : '') + text + '\n');
         console.log(`${file}:${f.line}:${f.column}: ${f.name} -> ${dest}`);
       } else if(list) chunks.push(`${file}:${f.line}:${f.column}: ${f.name}\n`);
       else chunks.push(text + '\n\n');
@@ -3314,7 +3314,7 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
     for(const name of entries ?? ['main']) {
       const e = ids.get(name);
       if(!e?.declaration) {
-        std.err.puts(`extract-c.js: --main: no declaration of '${name}'\n`);
+        err.puts(`extract-c.js: --main: no declaration of '${name}'\n`);
         return 1;
       }
       e.references.push({ ...noRef });
@@ -3359,8 +3359,8 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
   if(chunks.length) {
     const out = chunks.join('');
     if(output) {
-      fs.writeFileSync(output, out);
-      if(irs.length) std.err.puts(jqHints(output, identifiers ? 'identifiers' : kinds && !types ? 'records' : 'types', count) + '\n');
+      writeFileSync(output, out);
+      if(irs.length) err.puts(jqHints(output, identifiers ? 'identifiers' : kinds && !types ? 'records' : 'types', count) + '\n');
     } else console.log(out.trimEnd());
   }
 
@@ -3382,7 +3382,7 @@ if(isMainModule(import.meta.url))
   main(...scriptArgs.slice(1)).then(
     rc => process.exit(rc),
     e => {
-      std.err.puts(`${e?.stack ?? e}\n`);
+      err.puts(`${e?.stack ?? e}\n`);
       process.exit(1);
     },
   );

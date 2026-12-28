@@ -2,13 +2,13 @@
  * and the system glob (-DOPENBSD_GLOB=OFF) must behave the same here. */
 import { GLOB_APPEND, GLOB_BRACE, GLOB_ERR, GLOB_MARK, GLOB_NOCHECK, GLOB_NOMATCH, GLOB_TILDE, glob } from 'misc';
 import * as os from 'os';
-import * as std from 'std';
+import { open, getenv } from 'std';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
 const dir = `/tmp/qjsm-test-glob-${os.getpid()}`;
 
 function touch(name) {
-  const f = std.open(`${dir}/${name}`, 'w');
+  const f = open(`${dir}/${name}`, 'w');
 
   f.close();
 }
@@ -63,7 +63,7 @@ tests({
   },
 
   'GLOB_TILDE expands the home directory'() {
-    const home = std.getenv('HOME');
+    const home = getenv('HOME');
 
     assert(home, 'HOME unset');
     eq(home, glob('~', GLOB_TILDE).join());

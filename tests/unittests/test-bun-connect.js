@@ -1,12 +1,12 @@
 /* lib/bun.js: Bun.connect over qjs-lws connect.js, qjsm only, skipped without qjs-lws and socat */
-import * as os from 'os';
-import * as std from 'std';
+import { exec, getpid, remove } from 'os';
+import { getenv } from 'std';
 import { spawn } from 'child_process';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
-const have = !!locateModule('connect') && os.exec(['sh', '-c', 'command -v socat >/dev/null'], { block: true }) === 0;
-const PORT = 20000 + (os.getpid() % 20000);
-const SOCK = `${std.getenv('TMPDIR') ?? '/tmp'}/bun-connect-${os.getpid()}.sock`;
+const have = !!locateModule('connect') && exec(['sh', '-c', 'command -v socat >/dev/null'], { block: true }) === 0;
+const PORT = 20000 + (getpid() % 20000);
+const SOCK = `${getenv('TMPDIR') ?? '/tmp'}/bun-connect-${getpid()}.sock`;
 
 /* a socat echo server, killed when the test is done */
 function server(addr) {
@@ -69,7 +69,7 @@ tests({
       eq('true,hello', String(await echo({ unix: SOCK }, 'hello')));
     } finally {
       srv.kill();
-      os.remove(SOCK);
+      remove(SOCK);
     }
   },
 
@@ -99,7 +99,7 @@ tests({
       eq('true,hello', String(await echo({ unix: path }, 'hello')));
     } finally {
       srv.stop();
-      os.remove(path);
+      remove(path);
     }
   },
 

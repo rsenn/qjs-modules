@@ -1,25 +1,25 @@
 /* utilities/resolve-imports.js: bundling a file import, and --module-map (-M NAME=PATH),
  * which turns an import specifier like 'extendArray' into a file import so it is bundled. */
-import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
-import * as std from 'std';
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, symlinkSync, chmodSync, statSync, existsSync, rmSync } from 'fs';
+import { open, O_WRONLY, O_CREAT, O_TRUNC, exec, close } from 'os';
+import { resolve, dirname, join } from 'path';
+import { getenv } from 'std';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
-const script = path.resolve(path.dirname(scriptArgs[0]), '../../utilities/resolve-imports.js');
-const dir = fs.mkdtempSync(path.join(std.getenv('TMPDIR') || '/tmp', 'resolve-imports-'));
-const out = path.join(dir, 'out.js');
-const write = (name, text) => fs.writeFileSync(path.join(dir, name), text);
-const read = name => fs.readFileSync(path.join(dir, name), 'utf-8');
+const script = resolve(dirname(scriptArgs[0]), '../../utilities/resolve-imports.js');
+const dir = mkdtempSync(join(getenv('TMPDIR') || '/tmp', 'resolve-imports-'));
+const out = join(dir, 'out.js');
+const write = (name, text) => writeFileSync(join(dir, name), text);
+const read = name => readFileSync(join(dir, name), 'utf-8');
 
 /* runs from `dir`, so the relative paths in the arguments are relative to it;
  * os.exec rather than child_process: output goes to a log file */
 function run(...args) {
-  const log = path.join(dir, 'run.log');
-  const fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644);
-  const status = os.exec([process.execPath, script, ...args], { cwd: dir, stdout: fd, stderr: fd, block: true });
+  const log = join(dir, 'run.log');
+  const fd = open(log, O_WRONLY | O_CREAT | O_TRUNC, 0o644);
+  const status = exec([process.execPath, script, ...args], { cwd: dir, stdout: fd, stderr: fd, block: true });
 
-  os.close(fd);
+  close(fd);
 
   return { status, stdout: read('run.log'), stderr: '' };
 }
@@ -29,7 +29,7 @@ tests({
     write('helper.js', "import { isString } from 'util';\nexport const greet = n => 'hi ' + n;\n");
     write('main.js', "import { greet } from 'mylib';\nimport * as os from 'os';\nconsole.log(greet('x'));\n");
     write('sub.js', "import { greet } from 'pkg/helper.js';\nconsole.log(greet('y'));\n");
-    fs.mkdirSync(path.join(dir, 'libdir'));
+    mkdirSync(join(dir, 'libdir'));
     write('libdir/helper.js', "export const greet = n => 'hello ' + n;\n");
   },
 
@@ -61,7 +61,7 @@ tests({
   },
 
   'an absolute PATH works the same as a relative one'() {
-    const r = run('-M', 'mylib=' + path.join(dir, 'helper.js'), '-o', 'out.js', 'main.js');
+    const r = run('-M', 'mylib=' + join(dir, 'helper.js'), '-o', 'out.js', 'main.js');
 
     eq(r.status, 0);
     assert(/start of 'helper\.js'/.test(read('out.js')), read('out.js'));
@@ -123,13 +123,13 @@ tests({
 
   'list-imports lists the imports of the given file, builtins included'() {
     write('li.js', "import { greet } from './helper.js';\nimport * as os from 'os';\nimport def, { a as b } from 'somepkg';\nconst x = 1;\nimport late from './libdir/helper.js';\nconst d = await import('./sub.js');\nconst r = require('./main.js');\n");
-    fs.symlinkSync(script, path.join(dir, 'list-imports.js'));
+    symlinkSync(script, join(dir, 'list-imports.js'));
 
-    const log = path.join(dir, 'li.log');
-    const fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644);
-    const status = os.exec([process.execPath, path.join(dir, 'list-imports.js'), 'li.js'], { cwd: dir, stdout: fd, stderr: fd, block: true });
+    const log = join(dir, 'li.log');
+    const fd = open(log, O_WRONLY | O_CREAT | O_TRUNC, 0o644);
+    const status = exec([process.execPath, join(dir, 'list-imports.js'), 'li.js'], { cwd: dir, stdout: fd, stderr: fd, block: true });
 
-    os.close(fd);
+    close(fd);
 
     const text = read('li.log');
 
@@ -188,7 +188,7 @@ tests({
       ['pkgstring', { exports: './str.js' }, 'str.js'],
       ['pkgindex', { name: 'x' }, 'index.js'],
     ]) {
-      fs.mkdirSync(path.join(dir, name));
+      mkdirSync(join(dir, name));
       write(name + '/package.json', JSON.stringify(pkg));
       write(name + '/' + file, `globalThis.${name} = 1;\n`);
       write(`use-${name}.js`, `import './${name}';\n`);
@@ -200,15 +200,15 @@ tests({
 
   '--merge rewrites the file in place and keeps its mode'() {
     write('mg.js', "import { a } from 'os';\nimport { b } from 'os';\nconsole.log(a, b);\n");
-    fs.chmodSync(path.join(dir, 'mg.js'), 0o640);
+    chmodSync(join(dir, 'mg.js'), 0o640);
     write('mg.js.new', 'stale');
 
     const r = run('-m', 'mg.js');
 
     eq(r.status, 0);
     eq(read('mg.js'), "import { a, b } from 'os';\nconsole.log(a, b);\n");
-    eq(fs.statSync(path.join(dir, 'mg.js')).mode & 0o777, 0o640);
-    assert(!fs.existsSync(path.join(dir, 'mg.js.new')), 'temporary file left behind');
+    eq(statSync(join(dir, 'mg.js')).mode & 0o777, 0o640);
+    assert(!existsSync(join(dir, 'mg.js.new')), 'temporary file left behind');
   },
 
   'an import after other statements is bundled too'() {
@@ -243,7 +243,7 @@ tests({
   },
 
   'a package in node_modules is bundled through its package.json'() {
-    fs.mkdirSync(path.join(dir, 'node_modules/@sc/codec/dist'), { recursive: true });
+    mkdirSync(join(dir, 'node_modules/@sc/codec/dist'), { recursive: true });
     write('node_modules/@sc/codec/package.json', JSON.stringify({ name: '@sc/codec', main: 'dist/codec.umd.js', exports: { '.': { import: './dist/codec.mjs', default: './dist/codec.umd.js' } } }));
     write('node_modules/@sc/codec/dist/codec.mjs', 'export const encode = s => s;\n');
     write('nm.js', "import { encode } from '@sc/codec';\nimport * as os from 'os';\nconsole.log(encode('x'), os);\n");
@@ -268,11 +268,11 @@ tests({
       "#!/usr/bin/env qjsm\nimport { getpid, getcwd } from 'os';\nimport { basename } from 'path';\nimport { puts, exit as std_exit } from 'std';\nconst exit = 1;\nputs(`${getpid() > 0} ${basename('/a/b')} ${exit}\\n`);\nputs(getcwd()[0].length + ' ' + typeof std_exit + ' ' + { path: 1 }.path + '\\n'); // std.err\n",
     );
 
-    const log = path.join(dir, 'ns.log');
-    const fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644);
+    const log = join(dir, 'ns.log');
+    const fd = open(log, O_WRONLY | O_CREAT | O_TRUNC, 0o644);
 
-    eq(os.exec([process.execPath, 'ns.js'], { cwd: dir, stdout: fd, block: true }), 0);
-    os.close(fd);
+    eq(exec([process.execPath, 'ns.js'], { cwd: dir, stdout: fd, block: true }), 0);
+    close(fd);
     assert(/^true b 1\n\d+ function 1\n$/.test(read('ns.log')), read('ns.log'));
   },
 
@@ -307,7 +307,7 @@ tests({
 
   '--help describes every option'() {
     const r = run('--help'),
-      options = fs.readFileSync(script, 'utf-8').matchAll(/^      '?([a-z-]+)'?: \[(?:false|true|'NAME=PATH'), .*, (?:'(\w)'|null)\],$/gm);
+      options = readFileSync(script, 'utf-8').matchAll(/^      '?([a-z-]+)'?: \[(?:false|true|'NAME=PATH'), .*, (?:'(\w)'|null)\],$/gm);
     let count = 0;
 
     eq(r.status, 0);
@@ -321,6 +321,6 @@ tests({
   },
 
   'cleanup'() {
-    fs.rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
   },
 });

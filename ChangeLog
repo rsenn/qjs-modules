@@ -1,5 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/, utilities/, tests/, examples/html2md.js: import the names used
+	instead of * as ns.
+	* examples/test-require.js, examples/test-require-cjs.js: removed.
 	* utilities/: extract-c, extract-structs, highlight, jsonpp, list-exports,
 	nm-symbols, parse-ast, resolve-imports, xml-shell.js start with a comment
 	saying what they do.

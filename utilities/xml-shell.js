@@ -4,7 +4,7 @@
  *
  * -e prints the value of an expression and -s the text of a node, then
  * exit without the shell. */
-import * as std from 'std';
+import { exit } from 'std';
 import { readFileSync, writeFileSync } from 'fs';
 import { basename } from 'path';
 import { getOptHelp } from 'util';
@@ -23,8 +23,7 @@ const inspectOptions = {
   maxArrayLength: 10000,
   compact: false,
   maxStringLength: Infinity,
-  customInspect: true /*,
-  hideKeys: [Symbol.iterator, Symbol.for('quickjs.inspect.custom'), Symbol.inspect]*/,
+  customInspect: true,
 };
 
 async function main(...args) {
@@ -126,7 +125,7 @@ async function main(...args) {
 
   if(batch) {
     if(!params['@'].length) await query(params);
-    std.exit(failed ? 1 : 0);
+    exit(failed ? 1 : 0);
   }
 
   repl = globalThis.repl = new REPL('\x1b[38;2;80;200;255m' + basename(process.argv[1], '.js').replace(/test_/, '') + ' \x1b[0m', false);
@@ -138,7 +137,7 @@ async function main(...args) {
 
 main(...scriptArgs.slice(1)).catch(error => {
   console.log(`FAIL: ${error.message}\n${error.stack}`);
-  std.exit(1);
+  exit(1);
 });
 
 /* prints what -e and -s ask of the current document */

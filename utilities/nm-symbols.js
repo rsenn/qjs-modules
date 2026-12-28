@@ -5,7 +5,6 @@
  *   default   unused objects and symbols seen from an entry point
  *   -d        functions of the sources the linker stripped from every .so
  */
-
 import { fdopen, puts, exit, loadFile, open } from 'std';
 import * as os from 'os';
 import { exec, pipe, close, waitpid, readdir, isatty } from 'os';

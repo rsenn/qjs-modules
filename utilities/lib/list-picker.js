@@ -2,7 +2,7 @@
  * unused-functions.js. The caller sets up the terminal and draws the list.
  * keys: up, down, pageup, pagedown, j, k move, space toggles, a and n select
  * all or none, enter accepts, q, ctrl-c and end of input abort. */
-import * as std from 'std';
+import { out } from 'std';
 import { windowSize } from 'terminal';
 import { readKey } from 'terminal/keys';
 
@@ -24,7 +24,7 @@ export function pickList(fd, { view, render, id = (item, i) => i, selected = new
     status = '';
 
   for(;;) {
-    const [cols, rows] = windowSize(std.out),
+    const [cols, rows] = windowSize(out),
       visibleRows = Math.max(1, rows - 4),
       items = view(),
       move = n => (cursor = Math.max(0, Math.min(items.length - 1, cursor + n)));

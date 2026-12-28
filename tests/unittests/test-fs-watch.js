@@ -2,7 +2,7 @@ import { AbortController } from 'abort';
 import { mkdirSync, watch } from 'fs';
 import { watch as watchPromises } from 'fsPromises';
 import { setTimeout } from 'timers';
-import * as os from 'os';
+import { open, O_CREAT, O_WRONLY, O_TRUNC, write, close, remove } from 'os';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
 const TMP = '.tmp/test_fs_watch';
@@ -14,14 +14,14 @@ function ensureDir() {
 }
 
 function writeFile(path) {
-  const fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o644);
-  os.write(fd, new Uint8Array([1, 2, 3]).buffer, 0, 3);
-  os.close(fd);
+  const fd = open(path, O_CREAT | O_WRONLY | O_TRUNC, 0o644);
+  write(fd, new Uint8Array([1, 2, 3]).buffer, 0, 3);
+  close(fd);
 }
 
 function removeQuiet(path) {
   try {
-    os.remove(path);
+    remove(path);
   } catch(e) {}
 }
 

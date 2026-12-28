@@ -1,28 +1,28 @@
 /* readline.createInterface() on a FILE (the fd path `process.stdin` takes): qjsm only */
-import * as readline from 'readline';
-import * as os from 'os';
-import * as std from 'std';
+import { createInterface } from 'readline';
+import { remove } from 'os';
+import { getenv, open } from 'std';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
 const withFile = (text, fn) => {
-  const path = `/tmp/test-readline-file-${std.getenv('USER') ?? 'u'}-${Math.random().toString(36).slice(2)}.txt`;
-  const out = std.open(path, 'w');
+  const path = `/tmp/test-readline-file-${getenv('USER') ?? 'u'}-${Math.random().toString(36).slice(2)}.txt`;
+  const out = open(path, 'w');
 
   out.puts(text);
   out.close();
 
-  const file = std.open(path, 'r');
+  const file = open(path, 'r');
 
   return fn(file).finally(() => {
     file.close();
-    os.remove(path);
+    remove(path);
   });
 };
 
 const all = async input => {
   const got = [];
 
-  for await(const l of readline.createInterface({ input })) got.push(l);
+  for await(const l of createInterface({ input })) got.push(l);
 
   return got;
 };
@@ -42,7 +42,7 @@ tests({
   },
   async 'pause stops the reads until resume'() {
     await withFile('1\n2\n3\n', async file => {
-      const rl = readline.createInterface({ input: file });
+      const rl = createInterface({ input: file });
       const got = [];
 
       rl.pause();

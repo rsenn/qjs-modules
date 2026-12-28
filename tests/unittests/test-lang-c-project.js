@@ -1,8 +1,8 @@
 import { assert, eq, tests } from '../../lib/tinytest.js';
 import { Project, compileFlags } from '../../lib/lang/c/project.js';
-import * as fs from 'fs';
-import * as path from 'path';
-import * as std from 'std';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'fs';
+import { dirname, join, relative } from 'path';
+import { getenv } from 'std';
 
 const FILES = {
   'CMakeLists.txt': '# root marker\n',
@@ -18,35 +18,35 @@ const FILES = {
 };
 
 function withProject(fn) {
-  const dir = fs.mkdtempSync((std.getenv('TMPDIR') ?? '/tmp') + '/lang-project-');
+  const dir = mkdtempSync((getenv('TMPDIR') ?? '/tmp') + '/lang-project-');
 
   for(const [name, text] of Object.entries(FILES)) {
-    fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
-    fs.writeFileSync(path.join(dir, name), text);
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), text);
   }
 
   try {
     return fn(dir);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
   }
 }
 
-const names = (p, dir) => [...p.scanned].map(f => path.relative(dir, f)).sort();
+const names = (p, dir) => [...p.scanned].map(f => relative(dir, f)).sort();
 
 tests({
   'from() finds the root above a source file and reads nothing'() {
     withProject(dir => {
-      const p = Project.from(path.join(dir, 'src/main.c'));
+      const p = Project.from(join(dir, 'src/main.c'));
       eq(p.root, dir);
-      eq(p.start, path.join(dir, 'src/main.c'));
+      eq(p.start, join(dir, 'src/main.c'));
       eq(p.scanned.size, 0);
       eq(p.stats().files, null);
     });
   },
   'open() parses the file and its local includes only'() {
     withProject(dir => {
-      const p = Project.from(path.join(dir, 'src/main.c'));
+      const p = Project.from(join(dir, 'src/main.c'));
       p.open(p.start);
       eq(names(p, dir).join(), 'src/main.c,src/util.h');
       eq(p.ids.get('main').declaration.kind, 'function');
@@ -54,7 +54,7 @@ tests({
   },
   'a name is resolved by parsing the file that defines it'() {
     withProject(dir => {
-      const p = Project.from(path.join(dir, 'src/main.c'));
+      const p = Project.from(join(dir, 'src/main.c'));
       p.open(p.start);
       eq(p.ids.get('helper').declaration.file, 'src/util.c');
       eq(p.ids.get('other').declaration.file, 'src/other.c');
@@ -88,7 +88,7 @@ tests({
   },
   'callers() parses the files that mention the name'() {
     withProject(dir => {
-      const p = Project.from(path.join(dir, 'src/main.c'));
+      const p = Project.from(join(dir, 'src/main.c'));
       p.open(p.start);
       eq(
         p
@@ -103,7 +103,7 @@ tests({
   },
   'complete() lists parsed names and likely definitions of unparsed files'() {
     withProject(dir => {
-      const p = Project.from(path.join(dir, 'src/main.c'));
+      const p = Project.from(join(dir, 'src/main.c'));
       p.open(p.start);
       eq(p.complete('h').length, 0);
       eq(p.complete('he').join(), 'helper');
@@ -114,7 +114,7 @@ tests({
   },
   'configs() lists the macros the conditions test, with how often they are defined'() {
     withProject(dir => {
-      fs.writeFileSync(path.join(dir, 'src/cfg.h'), '#ifndef CFG_H\n#define CFG_H\n#if defined(HAVE_X) && LEVEL > 1 /* LEVEL */\n#define LEVEL 2\n#elif HAVE_Y\n#endif\n#ifdef HAVE_X\n#endif\n#endif\n');
+      writeFileSync(join(dir, 'src/cfg.h'), '#ifndef CFG_H\n#define CFG_H\n#if defined(HAVE_X) && LEVEL > 1 /* LEVEL */\n#define LEVEL 2\n#elif HAVE_Y\n#endif\n#ifdef HAVE_X\n#endif\n#endif\n');
       const p = Project.from(dir);
       const c = new Map(p.configs().map(e => [e.name, e]));
       eq(c.get('HAVE_X').uses, 2);
@@ -141,22 +141,22 @@ tests({
     withProject(dir => {
       const entry = (file, flags) => ({ directory: dir, file, command: `cc ${flags} -c ${file}` });
 
-      fs.mkdirSync(path.join(dir, 'build2'));
-      fs.writeFileSync(path.join(dir, 'build2/compile_commands.json'), JSON.stringify([entry('src/main.c', '-Iinc -isystem sysd -DA -DB=2'), entry('src/util.c', '-Iinc -DA -DB=3 -DC')]));
+      mkdirSync(join(dir, 'build2'));
+      writeFileSync(join(dir, 'build2/compile_commands.json'), JSON.stringify([entry('src/main.c', '-Iinc -isystem sysd -DA -DB=2'), entry('src/util.c', '-Iinc -DA -DB=3 -DC')]));
 
       const d = new Project(dir);
       const r = d.commands();
 
-      eq(r.file, path.join(dir, 'build2/compile_commands.json'));
+      eq(r.file, join(dir, 'build2/compile_commands.json'));
       eq(r.entries, 2);
       eq(JSON.stringify([...r.defines]), '[["A","1"]]');
-      eq(d.include.join(), path.join(dir, 'inc'));
-      eq(d.sysDirs.join(), path.join(dir, 'sysd'));
+      eq(d.include.join(), join(dir, 'inc'));
+      eq(d.sysDirs.join(), join(dir, 'sysd'));
 
-      const s = Project.from(path.join(dir, 'src/util.c'));
+      const s = Project.from(join(dir, 'src/util.c'));
 
       eq(JSON.stringify([...s.commands().defines]), '[["A","1"],["B","3"],["C","1"]]');
-      eq(new Project(path.join(dir, 'lib')).commands(), null);
+      eq(new Project(join(dir, 'lib')).commands(), null);
     });
   },
 
@@ -175,28 +175,28 @@ tests({
 
   'find() looks in the system dirs, quoted and angle names in their own order, and include_next skips to the next dir'() {
     withProject(dir => {
-      const sysA = path.join(dir, 'sysA'),
-        sysB = path.join(dir, 'sysB');
+      const sysA = join(dir, 'sysA'),
+        sysB = join(dir, 'sysB');
       for(const [f, t] of [['sysA/lim.h', '#include_next <lim.h>\n'], ['sysB/lim.h', '#define LIM 7\n'], ['sysB/only.h', '#define O 1\n'], ['src/only.h', '#define MINE 1\n']]) {
-        fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
-        fs.writeFileSync(path.join(dir, f), t);
+        mkdirSync(dirname(join(dir, f)), { recursive: true });
+        writeFileSync(join(dir, f), t);
       }
 
       const p = Project.from(dir);
       p.sysDirs.push(sysA, sysB);
 
-      eq(p.find('lim.h', path.join(dir, 'src/main.c'), { system: true }), path.join(sysA, 'lim.h'));
-      eq(p.find('lim.h', path.join(sysA, 'lim.h'), { system: true, next: true }), path.join(sysB, 'lim.h'));
-      eq(p.find('lim.h', path.join(sysB, 'lim.h'), { system: true, next: true }), null);
-      eq(p.find('only.h', path.join(dir, 'src/main.c')), path.join(dir, 'src/only.h'));
-      eq(p.find('only.h', path.join(dir, 'src/main.c'), { system: true }), path.join(sysB, 'only.h'));
-      eq(p.find('util.h', path.join(dir, 'src/main.c'), { system: true }), path.join(dir, 'src/util.h'));
-      eq(p.find('nothing.h', path.join(dir, 'src/main.c')), null);
+      eq(p.find('lim.h', join(dir, 'src/main.c'), { system: true }), join(sysA, 'lim.h'));
+      eq(p.find('lim.h', join(sysA, 'lim.h'), { system: true, next: true }), join(sysB, 'lim.h'));
+      eq(p.find('lim.h', join(sysB, 'lim.h'), { system: true, next: true }), null);
+      eq(p.find('only.h', join(dir, 'src/main.c')), join(dir, 'src/only.h'));
+      eq(p.find('only.h', join(dir, 'src/main.c'), { system: true }), join(sysB, 'only.h'));
+      eq(p.find('util.h', join(dir, 'src/main.c'), { system: true }), join(dir, 'src/util.h'));
+      eq(p.find('nothing.h', join(dir, 'src/main.c')), null);
     });
   },
   'the call graph sees files scanned later'() {
     withProject(dir => {
-      const p = Project.from(path.join(dir, 'src/main.c'));
+      const p = Project.from(join(dir, 'src/main.c'));
       p.open(p.start);
       eq(p.callers('main').length, 0);
       p.ids.get('helper');

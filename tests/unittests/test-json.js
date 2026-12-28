@@ -1,4 +1,4 @@
-import * as std from 'std';
+import { tmpfile, SEEK_SET } from 'std';
 import { ArrayBufferSink } from 'arraybuffer_sink';
 import { JSONL } from '../../lib/jsonl.js';
 import { tee, JsonParser, JsonPushParser, JsonSerializer, JsonWriter, JsonBuilder } from 'json';
@@ -660,11 +660,11 @@ tests({
   },
   'JsonParser: accepts an fd number'() {
     const doc = '{"a":[1,"b",null],"c":{"d":true}}';
-    const f = std.tmpfile();
+    const f = tmpfile();
 
     f.puts(doc);
     f.flush();
-    f.seek(0, std.SEEK_SET);
+    f.seek(0, SEEK_SET);
 
     eqArr(tokens(new Pull(f.fileno())), tokens(new Pull(doc)));
     f.close();

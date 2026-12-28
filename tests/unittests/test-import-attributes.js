@@ -1,6 +1,6 @@
 /* import attributes: `with { type: 'json' }`; qjsm checks the keys */
-import * as os from 'os';
-import * as std from 'std';
+import { getpid, remove } from 'os';
+import { open } from 'std';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
 async function outcome(promise) {
@@ -44,8 +44,8 @@ tests({
   },
 
   async 'type: json is honored for a file whose name does not say json'() {
-    const file = '/tmp/test-import-attributes-' + os.getpid() + '.dat';
-    const f = std.open(file, 'w');
+    const file = '/tmp/test-import-attributes-' + getpid() + '.dat';
+    const f = open(file, 'w');
 
     f.puts('{"b":2}');
     f.close();
@@ -56,7 +56,7 @@ tests({
       eq(undefined, error);
       eq(2, module.default.b);
     } finally {
-      os.remove(file);
+      remove(file);
     }
   },
 

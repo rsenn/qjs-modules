@@ -1,9 +1,9 @@
 import { assert, eq, tests } from '../../lib/tinytest.js';
 import { findFunctions, findIdentifiers, lex, unusedFunctions } from '../../lib/lang/js.js';
 import { index, scan, scanExternal } from '../../lib/lang/js/estree.js';
-import * as fs from 'fs';
+import { mkdtempSync, writeFileSync, rmSync } from 'fs';
 import { unreachable } from '../../lib/lang/graph.js';
-import * as std from 'std';
+import { getenv } from 'std';
 
 const SRC = `import { a as b, c } from 'm';
 const k = 1, f = x => x + k + b;
@@ -35,7 +35,7 @@ function check(ids) {
 }
 
 function parser() {
-  const path = std.getenv('MERIYAH');
+  const path = getenv('MERIYAH');
 
   return path ? import(path).then(m => src => m.parseModule(src, { next: true, ranges: true, loc: true })) : null;
 }
@@ -68,12 +68,12 @@ tests({
     eq(refs(ids, 'of'), 'f');
   },
   'estree scan() falls back to the lexer when the parser rejects a file'() {
-    const dir = fs.mkdtempSync((std.getenv('TMPDIR') ?? '/tmp') + '/lang-js-');
-    fs.writeFileSync(dir + '/a.js', SRC);
+    const dir = mkdtempSync((getenv('TMPDIR') ?? '/tmp') + '/lang-js-');
+    writeFileSync(dir + '/a.js', SRC);
     try {
       check(scan([dir + '/a.js'], { parse: () => { throw new Error('no'); } }));
     } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true });
     }
   },
   async 'index() gives the same records from an ESTree'() {
@@ -89,39 +89,39 @@ tests({
     eq(flat(findIdentifiers(SRC, 'x.js')).join('\n'), flat(index(parse(SRC), { file: 'x.js' })).join('\n'));
   },
   'scanExternal() reads the JSON of acorn, meriyah and seafox run in another runtime'() {
-    const dir = std.getenv('ESTREE_PARSERS');
+    const dir = getenv('ESTREE_PARSERS');
     if(!dir) return;
 
-    const tmp = fs.mkdtempSync((std.getenv('TMPDIR') ?? '/tmp') + '/lang-js-');
+    const tmp = mkdtempSync((getenv('TMPDIR') ?? '/tmp') + '/lang-js-');
     const flat = ids => [...ids.values()].flatMap(e => [...(e.declaration ? [`d ${e.name} ${e.declaration.kind} ${e.declaration.line}:${e.declaration.column}`] : []), ...e.references.map(r => `r ${e.name} ${r.line}:${r.column} ${r.in ?? '_'}`)]).sort();
 
-    fs.writeFileSync(tmp + '/a.js', SRC);
+    writeFileSync(tmp + '/a.js', SRC);
     try {
       for(const parser of ['acorn', 'meriyah', 'seafox']) {
-        const ids = scanExternal([tmp + '/a.js'], { parser, runtime: std.getenv('ESTREE_RUNTIME') ?? 'node', cwd: dir });
+        const ids = scanExternal([tmp + '/a.js'], { parser, runtime: getenv('ESTREE_RUNTIME') ?? 'node', cwd: dir });
         check(ids);
         eq(flat(ids).join('\n'), flat(findIdentifiers(SRC, tmp + '/a.js')).join('\n'));
       }
     } finally {
-      fs.rmSync(tmp, { recursive: true, force: true });
+      rmSync(tmp, { recursive: true, force: true });
     }
   },
   'a member name after ?. is not a use in any of the three parsers'() {
-    const dir = std.getenv('ESTREE_PARSERS');
+    const dir = getenv('ESTREE_PARSERS');
     if(!dir) return;
 
     const src = 'function t(o, x, y) { return o?.name.size(1)?.[x]?.(y).tail; }\nfunction u() { return t(); }\n';
-    const tmp = fs.mkdtempSync((std.getenv('TMPDIR') ?? '/tmp') + '/lang-js-');
+    const tmp = mkdtempSync((getenv('TMPDIR') ?? '/tmp') + '/lang-js-');
 
-    fs.writeFileSync(tmp + '/a.js', src);
+    writeFileSync(tmp + '/a.js', src);
     try {
       for(const parser of ['acorn', 'meriyah', 'seafox']) {
-        const ids = scanExternal([tmp + '/a.js'], { parser, runtime: std.getenv('ESTREE_RUNTIME') ?? 'node', cwd: dir });
+        const ids = scanExternal([tmp + '/a.js'], { parser, runtime: getenv('ESTREE_RUNTIME') ?? 'node', cwd: dir });
         eq([...ids.keys()].sort().join(), 't,u', parser);
         eq(refs(ids, 't'), 'u');
       }
     } finally {
-      fs.rmSync(tmp, { recursive: true, force: true });
+      rmSync(tmp, { recursive: true, force: true });
     }
   },
 });

@@ -5,7 +5,7 @@
  * writes ANSI colours to a terminal or HTML, -l lists the output formats. */
 import { readFileSync } from 'fs';
 import { getOpt } from 'util';
-import * as std from 'std';
+import { puts, exit, err, open, out as std_out } from 'std';
 import { lexerFor } from 'lexers';
 
 /* Each lexer names its tokens differently, so rule names are mapped onto a small
@@ -214,7 +214,7 @@ const Formats = {
 };
 
 function usage(exitCode) {
-  std.puts(
+  puts(
     `Usage: ${scriptArgs[0]} [OPTIONS] <files...>\n\n` +
       `Syntax-highlights files using the lexers in lib/lexer/, chosen by file name.\n\n` +
       `  -f, --format NAME  output format (default: ansi, see --list)\n` +
@@ -223,12 +223,12 @@ function usage(exitCode) {
       `  -l, --list         list output formats\n` +
       `  -h, --help         show this help\n`,
   );
-  std.exit(exitCode);
+  exit(exitCode);
 }
 
 function listFormats() {
-  for(const [name, { description }] of Object.entries(Formats)) std.puts(`${name.padEnd(10)} ${description}\n`);
-  std.exit(0);
+  for(const [name, { description }] of Object.entries(Formats)) puts(`${name.padEnd(10)} ${description}\n`);
+  exit(0);
 }
 
 function main(...args) {
@@ -248,13 +248,13 @@ function main(...args) {
   const format = Formats[params.format ?? 'ansi'];
 
   if(!format) {
-    std.err.puts(`unknown format '${params.format}', see --list\n`);
-    std.exit(1);
+    err.puts(`unknown format '${params.format}', see --list\n`);
+    exit(1);
   }
 
   if(!files.length) usage(1);
 
-  const out = params.output ? std.open(params.output, 'w+') : std.out;
+  const out = params.output ? open(params.output, 'w+') : std_out;
   const opts = { fragment: !!params.fragment };
   let failed = false;
 
@@ -264,7 +264,7 @@ function main(...args) {
     const make = lexerFor(file);
 
     if(!make) {
-      std.err.puts(`${file}: no lexer for this file type\n`);
+      err.puts(`${file}: no lexer for this file type\n`);
       failed = true;
       continue;
     }
@@ -279,7 +279,7 @@ function main(...args) {
       parts.push(format.end(file, opts));
       out.puts(parts.join(''));
     } catch(error) {
-      std.err.puts(`${file}: ${error.message}\n`);
+      err.puts(`${file}: ${error.message}\n`);
       failed = true;
     }
   }
@@ -287,7 +287,7 @@ function main(...args) {
   out.puts(format.foot(opts));
   out.flush();
 
-  if(failed) std.exit(1);
+  if(failed) exit(1);
 }
 
 main(...scriptArgs.slice(1));

@@ -1,15 +1,15 @@
 /* lib/loaders/typescript.js: .ts loader, swc strip-only type removal, qjsm only.
  * only erasable syntax: no enum, parameter property or .tsx here. */
 import installTypeScript from '../../lib/loaders/typescript.js';
-import * as os from 'os';
-import * as std from 'std';
+import { getpid, exec, mkdir } from 'os';
+import { open } from 'std';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
-const dir = `/tmp/qjsm-test-typescript-${os.getpid()}`;
-const hasSwc = os.exec(['sh', '-c', 'command -v swc >/dev/null']) === 0;
+const dir = `/tmp/qjsm-test-typescript-${getpid()}`;
+const hasSwc = exec(['sh', '-c', 'command -v swc >/dev/null']) === 0;
 
 function write(name, text) {
-  const f = std.open(`${dir}/${name}`, 'w');
+  const f = open(`${dir}/${name}`, 'w');
 
   f.puts(text);
   f.close();
@@ -19,11 +19,11 @@ let hooks;
 
 const suite = {
   'setup'() {
-    os.mkdir(dir);
+    mkdir(dir);
     write('a.ts', 'export class A<T> { v: T; constructor(v: T) { this.v = v; } get(): T { return this.v; } }\nexport const n: number = 5;\nexport default function f(p: { x: number }): number { return p.x; }\n');
     write('uses.ts', "import f, { A, n } from './a.ts';\nimport type { Nope } from './nope';\nexport const r: string = [new A('s').get(), n, f({ x: 3 })].join();\n");
     write('m.mts', 'export const m: string = "mts";\n');
-    os.mkdir(`${dir}/sub`);
+    mkdir(`${dir}/sub`);
     write('sub/index.ts', 'export const idx: number = 7;\n');
     write('bad.ts', 'let x: = 1\n');
 
@@ -68,7 +68,7 @@ const suite = {
 
   'teardown'() {
     hooks.deregister();
-    os.exec(['rm', '-rf', dir]);
+    exec(['rm', '-rf', dir]);
   },
 };
 

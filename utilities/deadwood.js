@@ -10,9 +10,9 @@
    Not qjs-modules-specific - works for any C project built with
    -ffunction-sections/-fdata-sections -fno-inline + --gc-sections. */
 
-import * as std from 'std';
+import { in as std_in, out } from 'std';
 import { puts, exit } from 'std';
-import * as os from 'os';
+import { isatty } from 'os';
 import { getOpt, isMainModule } from 'util';
 import { enableRawMode, disableRawMode, setAlternateScreen, setNormalScreen, cursorHide, cursorShow, cursorPosition, eraseInLine, eraseInDisplay, reverseVideoOn, reverseVideoOff } from 'terminal';
 import { readKey } from 'terminal/keys';
@@ -59,12 +59,12 @@ function printHelp() {
  * @param {Array<{file: string, name: string, startLine: number, endLine: number, caution?: ?string}>} items
  */
 export function pickFunctions(items) {
-  const fd = std.in.fileno();
+  const fd = std_in.fileno();
 
-  if(!os.isatty(fd) || !os.isatty(std.out.fileno())) throw new Error('deadwood needs an interactive terminal (stdin/stdout) to redact the candidate list');
+  if(!isatty(fd) || !isatty(out.fileno())) throw new Error('deadwood needs an interactive terminal (stdin/stdout) to redact the candidate list');
 
-  setAlternateScreen(std.out);
-  cursorHide(std.out);
+  setAlternateScreen(out);
+  cursorHide(out);
   enableRawMode(fd);
 
   try {
@@ -82,17 +82,17 @@ export function pickFunctions(items) {
     return selected && items.filter((_, i) => selected.has(i));
   } finally {
     disableRawMode(fd);
-    cursorShow(std.out);
-    setNormalScreen(std.out);
+    cursorShow(out);
+    setNormalScreen(out);
   }
 }
 
 function regexToggle(fd, items, selected) {
   const prompt = () => {
-    cursorPosition(std.out, 1, 1);
-    std.out.puts('/' + pattern);
-    eraseInLine(std.out, 0);
-    std.out.flush();
+    cursorPosition(out, 1, 1);
+    out.puts('/' + pattern);
+    eraseInLine(out, 0);
+    out.flush();
   };
 
   let pattern = '';
@@ -133,15 +133,15 @@ function regexToggle(fd, items, selected) {
 }
 
 function render(items, selected, cursor, scroll, visibleRows, cols, status) {
-  cursorPosition(std.out, 1, 1);
+  cursorPosition(out, 1, 1);
 
-  std.out.puts(`deadwood - ${selected.size}/${items.length} selected  (space:toggle /:regex a:all n:none enter:confirm q:quit)`);
-  eraseInLine(std.out, 0);
-  std.out.puts('\r\n');
+  out.puts(`deadwood - ${selected.size}/${items.length} selected  (space:toggle /:regex a:all n:none enter:confirm q:quit)`);
+  eraseInLine(out, 0);
+  out.puts('\r\n');
 
-  std.out.puts('-'.repeat(Math.min(cols, 100)));
-  eraseInLine(std.out, 0);
-  std.out.puts('\r\n');
+  out.puts('-'.repeat(Math.min(cols, 100)));
+  eraseInLine(out, 0);
+  out.puts('\r\n');
 
   const end = Math.min(items.length, scroll + visibleRows);
 
@@ -153,16 +153,16 @@ function render(items, selected, cursor, scroll, visibleRows, cols, status) {
 
     if(line.length > cols - 2) line = line.slice(0, cols - 5) + '...';
 
-    if(i == cursor) reverseVideoOn(std.out);
-    std.out.puts(line);
-    if(i == cursor) reverseVideoOff(std.out);
-    eraseInLine(std.out, 0);
-    std.out.puts('\r\n');
+    if(i == cursor) reverseVideoOn(out);
+    out.puts(line);
+    if(i == cursor) reverseVideoOff(out);
+    eraseInLine(out, 0);
+    out.puts('\r\n');
   }
 
-  std.out.puts(status || '');
-  eraseInDisplay(std.out, 0);
-  std.out.flush();
+  out.puts(status || '');
+  eraseInDisplay(out, 0);
+  out.flush();
 }
 
 /* --- confirmation -------------------------------------------------------------- */
@@ -172,9 +172,9 @@ function confirm(count, fileCount) {
 
   puts(`\nAbout to remove ${count} function(s) across ${fileCount} file(s).\n`);
   puts(`Type "${phrase}" to confirm, or anything else to abort:\n> `);
-  std.out.flush();
+  out.flush();
 
-  const line = std.in.getline();
+  const line = std_in.getline();
 
   return line != null && line.trim() == phrase;
 }
@@ -189,7 +189,7 @@ function main(...args) {
   if(binPaths.length == 0) printHelp();
 
   puts(`Scanning ${binPaths.join(', ')} against ${sourceDirs.join(', ')}...\n`);
-  std.out.flush();
+  out.flush();
 
   const report = findDeadFunctions(sourceDirs, binPaths);
 
@@ -197,7 +197,7 @@ function main(...args) {
     `${report.totalFunctions} functions scanned, ${report.deadFunctionCount} dead-stripped, ` +
       `${report.platformGuarded.length} platform-guarded, ${report.referencedButUnlinked.length} referenced-but-unlinked.\n`,
   );
-  std.out.flush();
+  out.flush();
 
   const items = [
     ...report.deadFunctions.map(e => ({ ...e, caution: null })),

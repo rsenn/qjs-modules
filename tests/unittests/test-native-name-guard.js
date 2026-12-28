@@ -1,7 +1,7 @@
 /* a bare import of a name that is a native module of this tree is never
  * served by the lib/<name>.js polyfill of the same name */
-import * as std from 'std';
-import * as os from 'os';
+import { getenv, getenviron, loadFile } from 'std';
+import { getpid, open, O_WRONLY, O_CREAT, O_TRUNC, exec, close, remove } from 'os';
 import { eq, tests } from '../../lib/tinytest.js';
 
 const lib = new URL('../../lib', import.meta.url).pathname;
@@ -9,17 +9,17 @@ const native = f => String(f).includes('[native code]');
 
 /* runs code in a child qjsm whose module path is only dir, prints its output */
 function run(dir, code) {
-  const file = `${std.getenv('TMPDIR') ?? '/tmp'}/native-guard-${os.getpid()}.txt`;
-  const fd = os.open(file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644);
-  const env = std.getenviron();
+  const file = `${getenv('TMPDIR') ?? '/tmp'}/native-guard-${getpid()}.txt`;
+  const fd = open(file, O_WRONLY | O_CREAT | O_TRUNC, 0o644);
+  const env = getenviron();
 
   env.QUICKJS_MODULE_PATH = dir;
-  os.exec([process.execPath, '-e', code], { stdout: fd, stderr: fd, env, block: true });
-  os.close(fd);
+  exec([process.execPath, '-e', code], { stdout: fd, stderr: fd, env, block: true });
+  close(fd);
 
-  const out = std.loadFile(file);
+  const out = loadFile(file);
 
-  os.remove(file);
+  remove(file);
   return out.trim();
 }
 

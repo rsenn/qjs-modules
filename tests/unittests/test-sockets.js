@@ -1,4 +1,4 @@
-import * as os from 'os';
+import { getpid, remove } from 'os';
 import * as io from 'io';
 import { toString } from 'misc';
 import { AF_INET, AF_INET6, AF_UNIX, AsyncSocket, ECONNREFUSED, IPPROTO_TCP, IPPROTO_UDP, POLLIN, POLLOUT, SHUT_RD, SHUT_RDWR, SHUT_WR, SO_ERROR, SO_REUSEADDR, SO_TYPE, SOCK_DGRAM, SOCK_STREAM, SockAddr, Socket, SOL_SOCKET, SyscallError, poll, select, socketpair, } from 'sockets';
@@ -84,7 +84,7 @@ tests({
   },
 
   'SockAddr AF_UNIX long path'() {
-    const dir = '/tmp/qjs-sockets-test-long-unix-path-' + os.getpid?.();
+    const dir = '/tmp/qjs-sockets-test-long-unix-path-' + getpid?.();
     const p1 = dir + '-aaaaaaaaaaaa.sock', p2 = dir + '-bbbbbbbbbbbb.sock';
     const addr = new SockAddr(AF_UNIX);
     eq(addr.byteLength, 110);
@@ -94,7 +94,7 @@ tests({
     eq(u1.path, p1);
     eq(u1.toString(), 'unix://' + p1);
 
-    for(const p of [p1, p2]) os.remove(p);
+    for(const p of [p1, p2]) remove(p);
     const s1 = new Socket(AF_UNIX, SOCK_STREAM), s2 = new Socket(AF_UNIX, SOCK_STREAM);
     s1.bind(u1);
     s2.bind(u2);
@@ -104,7 +104,7 @@ tests({
     c.close();
     s1.close();
     s2.close();
-    for(const p of [p1, p2]) os.remove(p);
+    for(const p of [p1, p2]) remove(p);
 
     throws(() => new SockAddr(AF_UNIX, 'x'.repeat(108)), e => assert(e instanceof RangeError));
     new SockAddr(AF_UNIX, 'x'.repeat(107));
@@ -313,7 +313,7 @@ tests({
   },
 
   'UNIX socket bind/connect/accept'() {
-    os.remove(UNIX_PATH);
+    remove(UNIX_PATH);
 
     const srv = new Socket(AF_UNIX, SOCK_STREAM);
     const addr = new SockAddr(AF_UNIX, UNIX_PATH);
@@ -334,7 +334,7 @@ tests({
     conn.close();
     cli.close();
     srv.close();
-    os.remove(UNIX_PATH);
+    remove(UNIX_PATH);
   },
 
   'socketpair() + Socket.adopt()'() {

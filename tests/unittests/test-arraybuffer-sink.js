@@ -1,4 +1,4 @@
-import * as std from 'std';
+import { gc } from 'std';
 import { ArrayBufferSink } from 'arraybuffer_sink';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
@@ -81,7 +81,7 @@ tests({
       sink.end();
     }
 
-    std.gc();
+    gc();
   },
 });
 

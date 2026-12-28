@@ -3,27 +3,27 @@
  * retested here - see tests/test_fs_watch.js, which already covers it (and
  * fs.watch()) in depth.
  */
-import * as std from 'std';
-import * as path from 'path';
-import * as fs from 'fs';
-import * as fsp from 'fsPromises';
+import { getenv } from 'std';
+import { join } from 'path';
+import { lstatSync, readdirSync, unlinkSync, mkdirSync, writeFileSync, constants, statSync, readFileSync, symlinkSync, existsSync, bufferToString, bufferFrom, readlinkSync } from 'fs';
+import { access, writeFile, readFile, appendFile, chmod, chown, truncate, utimes, stat, lchown, lutimes, lstat, constants as fsp_constants, mkdtempDisposable, copyFile, cp, link as fsp_link, symlink, readlink, realpath, mkdir, mkdtemp, readdir, opendir, rename, unlink, rmdir, rm, open } from 'fsPromises';
 import { getuid, getgid } from 'misc';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
-const TMPDIR = std.getenv('TMPDIR') ?? '/tmp';
-const ROOT = path.join(TMPDIR, `qjs-fsp-test-${Date.now()}-${Math.floor(Math.random() * 1e6)}`);
+const TMPDIR = getenv('TMPDIR') ?? '/tmp';
+const ROOT = join(TMPDIR, `qjs-fsp-test-${Date.now()}-${Math.floor(Math.random() * 1e6)}`);
 
 function rmrf(p) {
   let st;
   try {
-    st = fs.lstatSync(p);
+    st = lstatSync(p);
   } catch(e) {
     return;
   }
   if(st.isDirectory()) {
-    for(const name of fs.readdirSync(p)) rmrf(path.join(p, name));
+    for(const name of readdirSync(p)) rmrf(join(p, name));
   }
-  fs.unlinkSync(p);
+  unlinkSync(p);
 }
 
 async function assertRejects(promise, msg) {
@@ -35,211 +35,211 @@ async function assertRejects(promise, msg) {
   throw new Error(msg ?? 'expected promise to reject');
 }
 
-fs.mkdirSync(ROOT);
+mkdirSync(ROOT);
 
 try {
   await tests({
     /* --- access / exists-adjacent --- */
 
     async 'access() resolves for an accessible file and rejects for a missing one'() {
-      const file = path.join(ROOT, 'access.txt');
-      fs.writeFileSync(file, 'x');
-      await fsp.access(file, fs.constants.F_OK);
-      await assertRejects(fsp.access(path.join(ROOT, 'nope.txt'), fs.constants.F_OK));
+      const file = join(ROOT, 'access.txt');
+      writeFileSync(file, 'x');
+      await access(file, constants.F_OK);
+      await assertRejects(access(join(ROOT, 'nope.txt'), constants.F_OK));
     },
 
     /* --- whole-file read/write/append --- */
 
     async 'writeFile()/readFile() round-trip text'() {
-      const file = path.join(ROOT, 'whole.txt');
-      await fsp.writeFile(file, 'hello promises');
-      eq(await fsp.readFile(file, 'utf-8'), 'hello promises');
+      const file = join(ROOT, 'whole.txt');
+      await writeFile(file, 'hello promises');
+      eq(await readFile(file, 'utf-8'), 'hello promises');
     },
 
     async 'appendFile() appends across multiple calls'() {
-      const file = path.join(ROOT, 'append.txt');
-      await fsp.appendFile(file, 'a');
-      await fsp.appendFile(file, 'b');
-      await fsp.appendFile(file, 'c');
-      eq(await fsp.readFile(file, 'utf-8'), 'abc');
+      const file = join(ROOT, 'append.txt');
+      await appendFile(file, 'a');
+      await appendFile(file, 'b');
+      await appendFile(file, 'c');
+      eq(await readFile(file, 'utf-8'), 'abc');
     },
 
     /* --- mode / ownership / timestamps / truncation --- */
 
     async 'chmod() changes the mode bits of a file'() {
-      const file = path.join(ROOT, 'chmod.txt');
-      fs.writeFileSync(file, 'x');
-      await fsp.chmod(file, 0o640);
-      eq(fs.statSync(file).mode & 0o777, 0o640);
+      const file = join(ROOT, 'chmod.txt');
+      writeFileSync(file, 'x');
+      await chmod(file, 0o640);
+      eq(statSync(file).mode & 0o777, 0o640);
     },
 
     async 'chown() to the current uid/gid succeeds'() {
-      const file = path.join(ROOT, 'chown.txt');
-      fs.writeFileSync(file, 'x');
-      await fsp.chown(file, getuid(), getgid());
+      const file = join(ROOT, 'chown.txt');
+      writeFileSync(file, 'x');
+      await chown(file, getuid(), getgid());
     },
 
     async 'truncate() shrinks a file to the given length'() {
-      const file = path.join(ROOT, 'truncate.txt');
-      fs.writeFileSync(file, '0123456789');
-      await fsp.truncate(file, 4);
-      eq(fs.readFileSync(file, 'utf-8'), '0123');
+      const file = join(ROOT, 'truncate.txt');
+      writeFileSync(file, '0123456789');
+      await truncate(file, 4);
+      eq(readFileSync(file, 'utf-8'), '0123');
     },
 
     async 'utimes() updates mtime to the given Date'() {
-      const file = path.join(ROOT, 'utimes.txt');
-      fs.writeFileSync(file, 'x');
+      const file = join(ROOT, 'utimes.txt');
+      writeFileSync(file, 'x');
       const when = new Date(Date.now() - 60_000);
-      await fsp.utimes(file, when, when);
-      const st = await fsp.stat(file);
+      await utimes(file, when, when);
+      const st = await stat(file);
       assert(Math.abs(st.mtime.getTime() - when.getTime()) < 1000, `expected mtime near ${when}, got ${st.mtime}`);
     },
 
     async 'lchown() resolves for a symlink owned by the caller, without following it'() {
-      const link = path.join(ROOT, 'lchown-dangling');
-      fs.symlinkSync(path.join(ROOT, 'lchown-no-such-target'), link);
+      const link = join(ROOT, 'lchown-dangling');
+      symlinkSync(join(ROOT, 'lchown-no-such-target'), link);
 
       /* A dangling symlink only works if lchown(2) acts on the link itself. */
-      await fsp.lchown(link, getuid(), getgid());
-      await assertRejects(fsp.chown(link, getuid(), getgid()));
+      await lchown(link, getuid(), getgid());
+      await assertRejects(chown(link, getuid(), getgid()));
     },
 
     async 'lchown() rejects for a missing path'() {
-      await assertRejects(fsp.lchown(path.join(ROOT, 'lchown-missing'), getuid(), getgid()));
+      await assertRejects(lchown(join(ROOT, 'lchown-missing'), getuid(), getgid()));
     },
 
     async 'lutimes() updates the symlink own mtime, not its target'() {
-      const target = path.join(ROOT, 'lutimes-target.txt');
-      const link = path.join(ROOT, 'lutimes-link');
-      fs.writeFileSync(target, 'x');
-      fs.symlinkSync(target, link);
+      const target = join(ROOT, 'lutimes-target.txt');
+      const link = join(ROOT, 'lutimes-link');
+      writeFileSync(target, 'x');
+      symlinkSync(target, link);
 
-      const targetBefore = (await fsp.stat(target)).mtime.getTime();
+      const targetBefore = (await stat(target)).mtime.getTime();
       const when = new Date(targetBefore - 3_600_000);
-      await fsp.lutimes(link, when, when);
+      await lutimes(link, when, when);
 
-      const linkMtime = (await fsp.lstat(link)).mtime.getTime();
+      const linkMtime = (await lstat(link)).mtime.getTime();
       assert(Math.abs(linkMtime - when.getTime()) < 1000, `expected link mtime near ${when}, got ${new Date(linkMtime)}`);
-      eq((await fsp.stat(target)).mtime.getTime(), targetBefore);
+      eq((await stat(target)).mtime.getTime(), targetBefore);
     },
 
     async 'lutimes() accepts seconds as numbers and works on a dangling symlink'() {
-      const link = path.join(ROOT, 'lutimes-dangling');
-      fs.symlinkSync(path.join(ROOT, 'lutimes-no-such-target'), link);
+      const link = join(ROOT, 'lutimes-dangling');
+      symlinkSync(join(ROOT, 'lutimes-no-such-target'), link);
 
-      await fsp.lutimes(link, 1_000_000_000, 1_000_000_000);
+      await lutimes(link, 1_000_000_000, 1_000_000_000);
 
-      eq((await fsp.lstat(link)).mtime.getTime(), 1_000_000_000_000);
+      eq((await lstat(link)).mtime.getTime(), 1_000_000_000_000);
     },
 
     async 'lutimes() rejects for a missing path'() {
-      await assertRejects(fsp.lutimes(path.join(ROOT, 'lutimes-missing'), new Date(), new Date()));
+      await assertRejects(lutimes(join(ROOT, 'lutimes-missing'), new Date(), new Date()));
     },
 
     /* --- constants / mkdtempDisposable --- */
 
     async 'constants is the same object as fs.constants'() {
-      assert(fsp.constants === fs.constants);
-      eq(fsp.constants.F_OK, 0);
+      assert(fsp_constants === constants);
+      eq(fsp_constants.F_OK, 0);
     },
 
     async 'mkdtempDisposable() creates a directory that remove() deletes with its contents'() {
-      const disposable = await fsp.mkdtempDisposable(path.join(ROOT, 'disp-'));
+      const disposable = await mkdtempDisposable(join(ROOT, 'disp-'));
 
-      assert(fs.statSync(disposable.path).isDirectory());
-      fs.writeFileSync(path.join(disposable.path, 'inner.txt'), 'x');
+      assert(statSync(disposable.path).isDirectory());
+      writeFileSync(join(disposable.path, 'inner.txt'), 'x');
 
       await disposable.remove();
 
-      assert(!fs.existsSync(disposable.path), 'directory should be gone after remove()');
+      assert(!existsSync(disposable.path), 'directory should be gone after remove()');
     },
 
     async 'mkdtempDisposable() is also removed through Symbol.asyncDispose'() {
-      const disposable = await fsp.mkdtempDisposable(path.join(ROOT, 'disp-'));
+      const disposable = await mkdtempDisposable(join(ROOT, 'disp-'));
 
       await disposable[Symbol.asyncDispose]();
 
-      assert(!fs.existsSync(disposable.path));
+      assert(!existsSync(disposable.path));
     },
 
     /* --- copy / cp / link --- */
 
     async 'copyFile() duplicates file content'() {
-      const src = path.join(ROOT, 'copy-src.txt');
-      const dst = path.join(ROOT, 'copy-dst.txt');
-      fs.writeFileSync(src, 'copy me');
-      await fsp.copyFile(src, dst);
-      eq(await fsp.readFile(dst, 'utf-8'), 'copy me');
+      const src = join(ROOT, 'copy-src.txt');
+      const dst = join(ROOT, 'copy-dst.txt');
+      writeFileSync(src, 'copy me');
+      await copyFile(src, dst);
+      eq(await readFile(dst, 'utf-8'), 'copy me');
     },
 
     async 'cp() copies a directory tree recursively'() {
-      const src = path.join(ROOT, 'cp-dir-src');
-      const dst = path.join(ROOT, 'cp-dir-dst');
-      fs.mkdirSync(path.join(src, 'nested'), { recursive: true });
-      fs.writeFileSync(path.join(src, 'top.txt'), 'top');
-      fs.writeFileSync(path.join(src, 'nested', 'deep.txt'), 'deep');
+      const src = join(ROOT, 'cp-dir-src');
+      const dst = join(ROOT, 'cp-dir-dst');
+      mkdirSync(join(src, 'nested'), { recursive: true });
+      writeFileSync(join(src, 'top.txt'), 'top');
+      writeFileSync(join(src, 'nested', 'deep.txt'), 'deep');
 
-      await fsp.cp(src, dst, { recursive: true });
+      await cp(src, dst, { recursive: true });
 
-      eq(await fsp.readFile(path.join(dst, 'top.txt'), 'utf-8'), 'top');
-      eq(await fsp.readFile(path.join(dst, 'nested', 'deep.txt'), 'utf-8'), 'deep');
+      eq(await readFile(join(dst, 'top.txt'), 'utf-8'), 'top');
+      eq(await readFile(join(dst, 'nested', 'deep.txt'), 'utf-8'), 'deep');
     },
 
     async 'link() creates a hard link sharing the same content'() {
-      const src = path.join(ROOT, 'hardlink-src.txt');
-      const dst = path.join(ROOT, 'hardlink-dst.txt');
-      fs.writeFileSync(src, 'shared');
-      await fsp.link(src, dst);
-      eq(await fsp.readFile(dst, 'utf-8'), 'shared');
+      const src = join(ROOT, 'hardlink-src.txt');
+      const dst = join(ROOT, 'hardlink-dst.txt');
+      writeFileSync(src, 'shared');
+      await fsp_link(src, dst);
+      eq(await readFile(dst, 'utf-8'), 'shared');
     },
 
     /* --- symlink / readlink / realpath / stat / lstat --- */
 
     async 'symlink()/readlink()/realpath()/lstat() work on a symlink'() {
-      const target = path.join(ROOT, 'symlink-target.txt');
-      const link = path.join(ROOT, 'symlink-link.txt');
-      fs.writeFileSync(target, 'target');
-      await fsp.symlink(target, link);
+      const target = join(ROOT, 'symlink-target.txt');
+      const link = join(ROOT, 'symlink-link.txt');
+      writeFileSync(target, 'target');
+      await symlink(target, link);
 
-      eq(await fsp.readlink(link), target);
-      eq(await fsp.realpath(link), await fsp.realpath(target));
-      assert((await fsp.lstat(link)).isSymbolicLink(), 'expected lstat() to report a symlink');
-      assert(!(await fsp.stat(link)).isSymbolicLink(), 'expected stat() to follow the symlink');
+      eq(await readlink(link), target);
+      eq(await realpath(link), await realpath(target));
+      assert((await lstat(link)).isSymbolicLink(), 'expected lstat() to report a symlink');
+      assert(!(await stat(link)).isSymbolicLink(), 'expected stat() to follow the symlink');
     },
 
     /* --- mkdir / mkdtemp / readdir / opendir --- */
 
     async 'mkdir({ recursive: true }) creates intermediate directories'() {
-      const dir = path.join(ROOT, 'mkdir-a', 'mkdir-b');
-      await fsp.mkdir(dir, { recursive: true });
-      assert(fs.statSync(dir).isDirectory(), 'expected the deepest directory to exist');
+      const dir = join(ROOT, 'mkdir-a', 'mkdir-b');
+      await mkdir(dir, { recursive: true });
+      assert(statSync(dir).isDirectory(), 'expected the deepest directory to exist');
     },
 
     async 'mkdtemp() creates a fresh, existing, unique directory per call'() {
-      const a = await fsp.mkdtemp(path.join(ROOT, 'tmp-'));
-      const b = await fsp.mkdtemp(path.join(ROOT, 'tmp-'));
-      assert(fs.existsSync(a) && fs.statSync(a).isDirectory(), 'expected a to be a directory');
-      assert(fs.existsSync(b) && fs.statSync(b).isDirectory(), 'expected b to be a directory');
+      const a = await mkdtemp(join(ROOT, 'tmp-'));
+      const b = await mkdtemp(join(ROOT, 'tmp-'));
+      assert(existsSync(a) && statSync(a).isDirectory(), 'expected a to be a directory');
+      assert(existsSync(b) && statSync(b).isDirectory(), 'expected b to be a directory');
       assert(a !== b, 'expected two mkdtemp() calls to produce distinct directories');
     },
 
     async 'readdir() lists entries, excluding . and ..'() {
-      const dir = path.join(ROOT, 'readdir-plain');
-      fs.mkdirSync(dir);
-      fs.writeFileSync(path.join(dir, 'one.txt'), '1');
-      fs.writeFileSync(path.join(dir, 'two.txt'), '2');
+      const dir = join(ROOT, 'readdir-plain');
+      mkdirSync(dir);
+      writeFileSync(join(dir, 'one.txt'), '1');
+      writeFileSync(join(dir, 'two.txt'), '2');
 
-      const names = (await fsp.readdir(dir)).slice().sort();
+      const names = (await readdir(dir)).slice().sort();
       eq(names.join(','), 'one.txt,two.txt');
     },
 
     async 'opendir() returns an iterable Dir'() {
-      const dir = path.join(ROOT, 'opendir');
-      fs.mkdirSync(dir);
-      fs.writeFileSync(path.join(dir, 'one.txt'), '1');
-      fs.writeFileSync(path.join(dir, 'two.txt'), '2');
+      const dir = join(ROOT, 'opendir');
+      mkdirSync(dir);
+      writeFileSync(join(dir, 'one.txt'), '1');
+      writeFileSync(join(dir, 'two.txt'), '2');
 
-      const d = await fsp.opendir(dir);
+      const d = await opendir(dir);
       const names = [];
       for(const entry of d) names.push(entry.name);
       d.closeSync();
@@ -250,49 +250,49 @@ try {
     /* --- rename / rm / rmdir / unlink --- */
 
     async 'rename() moves a file'() {
-      const src = path.join(ROOT, 'rename-src.txt');
-      const dst = path.join(ROOT, 'rename-dst.txt');
-      fs.writeFileSync(src, 'move me');
-      await fsp.rename(src, dst);
-      assert(!fs.existsSync(src), 'source should be gone');
-      eq(await fsp.readFile(dst, 'utf-8'), 'move me');
+      const src = join(ROOT, 'rename-src.txt');
+      const dst = join(ROOT, 'rename-dst.txt');
+      writeFileSync(src, 'move me');
+      await rename(src, dst);
+      assert(!existsSync(src), 'source should be gone');
+      eq(await readFile(dst, 'utf-8'), 'move me');
     },
 
     async 'unlink() removes a file'() {
-      const file = path.join(ROOT, 'unlink.txt');
-      fs.writeFileSync(file, 'x');
-      await fsp.unlink(file);
-      assert(!fs.existsSync(file), 'expected the file to be gone');
+      const file = join(ROOT, 'unlink.txt');
+      writeFileSync(file, 'x');
+      await unlink(file);
+      assert(!existsSync(file), 'expected the file to be gone');
     },
 
     async 'rmdir() removes an empty directory'() {
-      const dir = path.join(ROOT, 'rmdir-empty');
-      fs.mkdirSync(dir);
-      await fsp.rmdir(dir);
-      assert(!fs.existsSync(dir), 'expected the directory to be gone');
+      const dir = join(ROOT, 'rmdir-empty');
+      mkdirSync(dir);
+      await rmdir(dir);
+      assert(!existsSync(dir), 'expected the directory to be gone');
     },
 
     async 'rm({ recursive: true }) removes a non-empty directory tree'() {
-      const dir = path.join(ROOT, 'rm-tree');
-      fs.mkdirSync(path.join(dir, 'sub'), { recursive: true });
-      fs.writeFileSync(path.join(dir, 'top.txt'), 't');
-      fs.writeFileSync(path.join(dir, 'sub', 'deep.txt'), 'd');
+      const dir = join(ROOT, 'rm-tree');
+      mkdirSync(join(dir, 'sub'), { recursive: true });
+      writeFileSync(join(dir, 'top.txt'), 't');
+      writeFileSync(join(dir, 'sub', 'deep.txt'), 'd');
 
-      await fsp.rm(dir, { recursive: true });
-      assert(!fs.existsSync(dir), 'expected the whole tree to be gone');
+      await rm(dir, { recursive: true });
+      assert(!existsSync(dir), 'expected the whole tree to be gone');
     },
 
     async 'rm({ force: true }) does not reject for a missing path'() {
-      await fsp.rm(path.join(ROOT, 'does-not-exist'), { force: true });
+      await rm(join(ROOT, 'does-not-exist'), { force: true });
     },
 
     /* --- FileHandle via open() --- */
 
     async 'open() returns a FileHandle whose methods resolve to promises'() {
-      const file = path.join(ROOT, 'handle.txt');
-      fs.writeFileSync(file, 'handle content');
+      const file = join(ROOT, 'handle.txt');
+      writeFileSync(file, 'handle content');
 
-      const handle = await fsp.open(file, 'r');
+      const handle = await open(file, 'r');
       eq(typeof handle.fd, 'number');
 
       const content = await handle.readFile({ encoding: 'utf8' });
@@ -305,23 +305,23 @@ try {
     },
 
     async 'FileHandle.read()/write() operate on an open handle'() {
-      const file = path.join(ROOT, 'handle-rw.txt');
-      fs.writeFileSync(file, '0123456789');
+      const file = join(ROOT, 'handle-rw.txt');
+      writeFileSync(file, '0123456789');
 
-      const handle = await fsp.open(file, 'r+');
+      const handle = await open(file, 'r+');
       const buf = new ArrayBuffer(4);
       const { bytesRead } = await handle.read(buf, 0, 4, 0);
       eq(bytesRead, 4);
-      eq(fs.bufferToString(buf, 0, 4), '0123');
+      eq(bufferToString(buf, 0, 4), '0123');
 
       await handle.close();
     },
 
     async 'FileHandle.readLines() yields each line without its terminator'() {
-      const file = path.join(ROOT, 'lines.txt');
-      fs.writeFileSync(file, 'one\ntwo\r\nthree\n');
+      const file = join(ROOT, 'lines.txt');
+      writeFileSync(file, 'one\ntwo\r\nthree\n');
 
-      const handle = await fsp.open(file, 'r');
+      const handle = await open(file, 'r');
       const lines = [];
       for await(const line of handle.readLines()) lines.push(line);
       await handle.close();
@@ -330,10 +330,10 @@ try {
     },
 
     async 'FileHandle.readv() fills each buffer in turn from the given position'() {
-      const file = path.join(ROOT, 'readv.txt');
-      fs.writeFileSync(file, '0123456789');
+      const file = join(ROOT, 'readv.txt');
+      writeFileSync(file, '0123456789');
 
-      const handle = await fsp.open(file, 'r');
+      const handle = await open(file, 'r');
       const a = new ArrayBuffer(3);
       const b = new ArrayBuffer(4);
       const { bytesRead, buffers } = await handle.readv([a, b], 2);
@@ -341,15 +341,15 @@ try {
 
       eq(bytesRead, 7);
       eq(buffers.length, 2);
-      eq(fs.bufferToString(a, 0, 3), '234');
-      eq(fs.bufferToString(b, 0, 4), '5678');
+      eq(bufferToString(a, 0, 3), '234');
+      eq(bufferToString(b, 0, 4), '5678');
     },
 
     async 'FileHandle.readv() stops after a short read at end of file'() {
-      const file = path.join(ROOT, 'readv-short.txt');
-      fs.writeFileSync(file, 'abcd');
+      const file = join(ROOT, 'readv-short.txt');
+      writeFileSync(file, 'abcd');
 
-      const handle = await fsp.open(file, 'r');
+      const handle = await open(file, 'r');
       const { bytesRead } = await handle.readv([new ArrayBuffer(3), new ArrayBuffer(3), new ArrayBuffer(3)], 0);
       await handle.close();
 
@@ -357,44 +357,44 @@ try {
     },
 
     async 'FileHandle.writev() writes every buffer back to back at the given position'() {
-      const file = path.join(ROOT, 'writev.txt');
-      fs.writeFileSync(file, '..........');
+      const file = join(ROOT, 'writev.txt');
+      writeFileSync(file, '..........');
 
-      const handle = await fsp.open(file, 'r+');
-      const { bytesWritten } = await handle.writev([fs.bufferFrom('ab'), fs.bufferFrom('cde')], 3);
+      const handle = await open(file, 'r+');
+      const { bytesWritten } = await handle.writev([bufferFrom('ab'), bufferFrom('cde')], 3);
       await handle.close();
 
       eq(bytesWritten, 5);
-      eq(fs.readFileSync(file, 'utf-8'), '...abcde..');
+      eq(readFileSync(file, 'utf-8'), '...abcde..');
     },
 
     async 'FileHandle[Symbol.asyncDispose]() closes the handle'() {
-      const file = path.join(ROOT, 'dispose.txt');
-      fs.writeFileSync(file, 'x');
+      const file = join(ROOT, 'dispose.txt');
+      writeFileSync(file, 'x');
 
-      const handle = await fsp.open(file, 'r');
+      const handle = await open(file, 'r');
       const fd = handle.fd;
       await handle[Symbol.asyncDispose]();
 
-      assert(!fs.existsSync(`/proc/self/fd/${fd}`) || fs.readlinkSync(`/proc/self/fd/${fd}`) !== file, 'fd should no longer point at the file');
+      assert(!existsSync(`/proc/self/fd/${fd}`) || readlinkSync(`/proc/self/fd/${fd}`) !== file, 'fd should no longer point at the file');
     },
 
     async 'FileHandle.appendFile()/writeFile() write through the handle'() {
-      const file = path.join(ROOT, 'handle-write.txt');
-      fs.writeFileSync(file, 'base');
+      const file = join(ROOT, 'handle-write.txt');
+      writeFileSync(file, 'base');
 
-      const handle = await fsp.open(file, 'a');
+      const handle = await open(file, 'a');
       await handle.appendFile('-more');
       await handle.close();
 
-      eq(fs.readFileSync(file, 'utf-8'), 'base-more');
+      eq(readFileSync(file, 'utf-8'), 'base-more');
     },
 
     async 'FileHandle.chmod()/chown()/truncate()/sync()/datasync() do not throw'() {
-      const file = path.join(ROOT, 'handle-misc.txt');
-      fs.writeFileSync(file, '0123456789');
+      const file = join(ROOT, 'handle-misc.txt');
+      writeFileSync(file, '0123456789');
 
-      const handle = await fsp.open(file, 'r+');
+      const handle = await open(file, 'r+');
       await handle.chmod(0o640);
       await handle.chown(getuid(), getgid());
       await handle.truncate(4);
@@ -402,7 +402,7 @@ try {
       await handle.datasync();
       await handle.close();
 
-      eq(fs.readFileSync(file, 'utf-8'), '0123');
+      eq(readFileSync(file, 'utf-8'), '0123');
     },
   });
 } finally {
