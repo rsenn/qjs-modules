@@ -19,6 +19,7 @@ import { getOpt, isMainModule } from 'util';
 import { Lexers, languageFor, lexerFor } from 'lexers';
 import { expandPaths } from './lib/walk-files.js';
 import { indexMap } from 'lexer/offsets.js';
+import { lineTable } from './lib/line-table.js';
 
 const BOM = '\ufeff';
 
@@ -30,26 +31,6 @@ const STATEMENT_KEYWORDS = new Set(['if', 'while', 'for', 'with']);
 
 /* a `/` after one of these tokens divides, after any other a regexp starts */
 const DIVIDES_AFTER = new Set(['identifier', 'privateIdentifier', 'numericLiteral', 'stringLiteral', 'booleanLiteral', 'nullLiteral', 'templateLiteral', 'templateLiteralTail']);
-
-/* positions: a char index -> { line, column }, both 1-based */
-function lineTable(source) {
-  const starts = [0];
-
-  for(let i = source.indexOf('\n'); i != -1; i = source.indexOf('\n', i + 1)) starts.push(i + 1);
-
-  return idx => {
-    let lo = 0,
-      hi = starts.length - 1;
-
-    while(lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if(starts[mid] <= idx) lo = mid;
-      else hi = mid - 1;
-    }
-
-    return { line: lo + 1, column: idx - starts[lo] + 1, lineStart: starts[lo] };
-  };
-}
 
 // the comments inside a C preprocessor line, which lexer/c.js keeps whole:
 // `#define X 1 /* a */` is one token.
