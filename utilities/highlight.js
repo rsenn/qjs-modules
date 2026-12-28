@@ -3,6 +3,7 @@
  * file name.
  *
  * writes ANSI colours to a terminal or HTML, -l lists the output formats. */
+import { escapeHTML } from 'bun/util';
 import { readFileSync } from 'fs';
 import { getOpt } from 'util';
 import { puts, exit, err, open, out as std_out } from 'std';
@@ -116,7 +117,6 @@ const Categories = Object.keys(Palette);
 const rgb = cat => [1, 3, 5].map(i => parseInt(Palette[cat].substr(i, 2), 16));
 const cube = c => Math.round((c / 255) * 5);
 
-const escapeHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /* RTF is 7-bit: non-ASCII becomes \uN? with N a signed UTF-16 code unit. */
 const escapeRtf = s =>
@@ -174,11 +174,11 @@ const Formats = {
           'pre.hl { padding: 1em; overflow: auto; background: #f6f8fa; color: #24292e; }\n' +
           Categories.map(cat => `.hl .${cat} { color: ${Palette[cat]}; }`).join('\n') +
           '\n.hl .comment { font-style: italic; }\n</style></head><body>\n',
-    begin: (file, opts) => (opts.fragment ? '<pre class="hl">' : `<h3>${escapeHtml(file)}</h3>\n<pre class="hl">`),
+    begin: (file, opts) => (opts.fragment ? '<pre class="hl">' : `<h3>${escapeHTML(file)}</h3>\n<pre class="hl">`),
     token: (cat, text, opts) => {
-      if(cat == 'other') return escapeHtml(text);
+      if(cat == 'other') return escapeHTML(text);
 
-      return opts.fragment ? `<span style="color:${Palette[cat]}">${escapeHtml(text)}</span>` : `<span class="${cat}">${escapeHtml(text)}</span>`;
+      return opts.fragment ? `<span style="color:${Palette[cat]}">${escapeHTML(text)}</span>` : `<span class="${cat}">${escapeHTML(text)}</span>`;
     },
     end: () => '</pre>\n',
     foot: opts => (opts.fragment ? '' : '</body></html>\n'),

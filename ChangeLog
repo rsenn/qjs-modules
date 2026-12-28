@@ -13,6 +13,9 @@
 	* utilities/extract-c.js, tests/unittests/test-extract-c.js:
 	defaultEditor() now takes only an executable editor on PATH, via which()
 	from bun/util; the --help start-up time is unchanged.
+	* utilities/highlight.js, tests/unittests/test-highlight.js:
+	the HTML output now escapes the quotes too, so " is &quot; and ' is
+	&#x27; via escapeHTML() from bun/util.
 	* doc/api-compatibility.md: lib/password.js is not bcrypt-only.
 	* TODO.md, doc/UTILITIES-REFACTOR.md: A1-A3, B1 and B2 ticked,
 	Bun.password rows done. Left open: B5.

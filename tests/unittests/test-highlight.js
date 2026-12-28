@@ -23,4 +23,20 @@ tests({
       rmSync(dir, { recursive: true, force: true });
     }
   },
+
+  'html output escapes quotes'() {
+    const dir = mkdtempSync((getenv('TMPDIR') || '/tmp') + '/highlight-');
+
+    try {
+      writeFileSync(dir + '/a.c', 'char* s = "<a&b>";\nchar c = \'c\';\n');
+      eq(exec([process.execPath, script, '-f', 'html', '-F', '-o', dir + '/a.html', dir + '/a.c'], { block: true }), 0);
+
+      const html = readFileSync(dir + '/a.html', 'utf-8');
+
+      eq(html.includes('&quot;&lt;a&amp;b&gt;&quot;'), true);
+      eq(html.includes('&#x27;c&#x27;'), true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
 });

@@ -567,7 +567,7 @@ no longer counts.
 
 ### C4: `escapeHtml` in `highlight.js`
 
-- [ ] done (**behaviour change**)
+- [x] done (**behaviour change**)
 
 **Files:** `utilities/highlight.js`, `tests/unittests/test-highlight.js`.
 
