@@ -1,0 +1,49 @@
+/* utilities/xml-shell.js: documents given as http URLs, needs qjs-lws */
+import { spawn } from 'node:child_process';
+import { assert, eq, tests } from '../../lib/tinytest.js';
+
+/* runs the shell on arg, feeds it input, resolves to its status and output */
+function shell(arg, input, ...options) {
+  const child = spawn(process.argv[0], ['utilities/xml-shell.js', arg, ...options], { timeout: 30000 });
+  let output = '';
+
+  child.stdout.on('data', data => (output += data));
+  child.stdin.end(input);
+
+  return new Promise(resolve => child.on('close', status => resolve({ status, output })));
+}
+
+if(typeof globalThis.Bun?.serve != 'function') {
+  console.log('SKIP: no Bun.serve (qjs-lws not installed)');
+  process.exit(0);
+}
+
+const server = Bun.serve({
+  port: 0,
+  fetch: req => (req.url.endsWith('/doc.xml') ? new Response('<?xml version="1.0"?><root><item id="from-server">text of item</item></root>') : new Response('nope', { status: 404 })),
+});
+const base = `http://127.0.0.1:${server.port}`;
+
+await tests({
+  async 'loads a document from a URL'() {
+    const { status, output } = await shell(`${base}/doc.xml`, 'Q("item")\n\\q\n');
+
+    eq(status, 0);
+    assert(output.includes('from-server'), output);
+  },
+  async '-e prints the value of an expression and exits'() {
+    const { status, output } = await shell(`${base}/doc.xml`, '', '-e', 'document.querySelector("item").innerText');
+
+    eq(status, 0);
+    eq(output, 'text of item\n');
+  },
+  async 'fails on an HTTP error status'() {
+    const { status, output } = await shell(`${base}/missing.xml`, '\\q\n');
+
+    eq(status, 1);
+    assert(output.includes('HTTP 404'), output);
+  },
+});
+
+server.stop();
+process.exit(0);

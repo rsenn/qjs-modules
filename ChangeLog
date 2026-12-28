@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* utilities/xml-shell.js: http and https URLs as arguments, -e EXPR
+	prints the value of an expression and exits. A document is parsed once,
+	not again before the prompt.
+	* tests/unittests/test-xml-shell.js: new.
 	* examples/html2md.js: CSS, scripts, svg, templates and navigation no
 	longer leak into the output, a document with <main> is reduced to it.
 	Code blocks keep their lines, spaces around links and at line breaks

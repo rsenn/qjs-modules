@@ -10,7 +10,7 @@ import { read , write } from 'xml';
 
 let repl;
 
-function main(...args) {
+async function main(...args) {
   globalThis.console = new Console(process.stdout, {
     inspectOptions: {
       colors: true,
@@ -28,6 +28,7 @@ function main(...args) {
     {
       output: [true, null, 'o'],
       interactive: [true, null, 'i'],
+      eval: [true, null, 'e'],
       '@': 'xml',
     },
     args,
@@ -96,25 +97,39 @@ function main(...args) {
   globalThis.documents ??= [];
 
   for(let arg of params['@']) {
-    globalThis.document = parser.parseFromFile(arg);
+    globalThis.document = isURL(arg) ? parser.parseFromString(await download(arg), arg) : parser.parseFromFile(arg);
     documents.push(document);
+  }
+
+  /* -e EXPR: print the value of EXPR and leave, no prompt */
+  if(params.eval !== undefined) {
+    console.log(await (0, eval)(params.eval));
+    std.exit(0);
   }
 
   repl = globalThis.repl = new REPL('\x1b[38;2;80;200;255m' + basename(process.argv[1], '.js').replace(/test_/, '') + ' \x1b[0m', false);
   repl.historyLoad(null);
   repl.loadSaveOptions();
 
-  for(let arg of params['@']) {
-    parse(arg);
-  }
   repl.run();
 }
 
-try {
-  main(...scriptArgs.slice(1));
-} catch(error) {
+main(...scriptArgs.slice(1)).catch(error => {
   console.log(`FAIL: ${error.message}\n${error.stack}`);
   std.exit(1);
+});
+
+function isURL(arg) {
+  return /^https?:\/\//i.test(arg);
+}
+
+/* resolves to the body text of url, rejects on an HTTP error status */
+async function download(url) {
+  const response = await fetch(url);
+
+  if(!response.ok) throw new Error(`${url}: HTTP ${response.status} ${response.statusText}`);
+
+  return response.text();
 }
 
 function load(filename, ...args) {
