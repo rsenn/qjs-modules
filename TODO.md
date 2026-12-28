@@ -13,14 +13,14 @@ This supersedes the sparse root-level `TODO` file; its four items are folded in 
 Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. Files, steps and checks per task are in
 [doc/UTILITIES-REFACTOR.md](doc/UTILITIES-REFACTOR.md). A: same behaviour. B: share copies. C: behaviour changes, only if wanted. D: fold `c-functions.js`, only after a yes. E: out of `extract-c.js`. F: scanners. G: import tools.
 
-- [ ] [A1](doc/UTILITIES-REFACTOR.md#a1-isfile-in-move-modulesjs) `isFile` in `move-modules.js` (done)
-- [ ] [A2](doc/UTILITIES-REFACTOR.md#a2-base64-in-extract-cjs) `base64` in `extract-c.js` (done)
-- [ ] [A3](doc/UTILITIES-REFACTOR.md#a3-visiblelength-and-plainlen-in-extract-cjs) `visibleLength` and `plainLen` in `extract-c.js` (done)
-- [ ] [B1](doc/UTILITIES-REFACTOR.md#b1-skipparens-and-skipqualifiers) `skipParens` and `skipQualifiers`
-- [ ] [B2](doc/UTILITIES-REFACTOR.md#b2-helper-for-atomic-file-replacement) helper for atomic file replacement
+- [x] [A1](doc/UTILITIES-REFACTOR.md#a1-isfile-in-move-modulesjs) `isFile` in `move-modules.js`
+- [x] [A2](doc/UTILITIES-REFACTOR.md#a2-base64-in-extract-cjs) `base64` in `extract-c.js`
+- [x] [A3](doc/UTILITIES-REFACTOR.md#a3-visiblelength-and-plainlen-in-extract-cjs) `visibleLength` and `plainLen` in `extract-c.js`
+- [ ] [B1](doc/UTILITIES-REFACTOR.md#b1-skipparens-and-skipqualifiers) `skipParens` and `skipQualifiers` (left: the local `skipQualifiers` in `source-scanner.js`)
+- [x] [B2](doc/UTILITIES-REFACTOR.md#b2-helper-for-atomic-file-replacement) helper for atomic file replacement
 - [x] [B3](doc/UTILITIES-REFACTOR.md#b3-jsonppjs-uses-the-helper) `jsonpp.js` uses the helper (needs B2)
 - [x] [B4](doc/UTILITIES-REFACTOR.md#b4-move-modulesjs-uses-the-helper) `move-modules.js` uses the helper (needs A1, B2)
-- [ ] [B5](doc/UTILITIES-REFACTOR.md#b5-resolve-importsjs-uses-the-helper) `resolve-imports.js` uses the helper (needs B2)
+- [ ] [B5](doc/UTILITIES-REFACTOR.md#b5-resolve-importsjs-uses-the-helper) `resolve-imports.js` uses the helper (needs B2; left: mode and temp file checks in the `-N`/`-S`/`-m` tests)
 - [x] [B6](doc/UTILITIES-REFACTOR.md#b6-offset-to-line-and-column) offset to line and column
 - [x] [B7](doc/UTILITIES-REFACTOR.md#b7-use-line-tablejs) use `line-table.js` (needs B6)
 - [ ] [B8](doc/UTILITIES-REFACTOR.md#b8-hex-in-the-terminal-widgets) `hex` in the terminal widgets
@@ -1438,7 +1438,7 @@ slice is clamped to the file (Bun reports `end - start`), `FileSink.start()`, `f
 
 | API | Backed by | Note |
 | --- | --- | --- |
-| `Bun.password.hash/verify(+Sync)` | `lib/password.js` (bcrypt) | the module already follows Bun's shape; re-export, add the `argon2` error |
+| `Bun.password.hash/verify(+Sync)` | `lib/password.js` | done: `Bun.password`, argon2id through qjs-lws |
 | `Bun.JSONL.parse/parseChunk` | `json` native | done in the module; only the alias is missing |
 | `Bun.ArrayBufferSink` | `arraybuffer-sink` native | same shape as Bun's |
 | `Bun.deepEquals(a, b, strict?)`, `Bun.deepMatch` | `deep` | `deep` is internal; this gives it a standard name |
@@ -1819,7 +1819,7 @@ passes under qjsm and under bun. Left from part 1: `inspect.table`, `semver`, `c
 | --- | --- | --- |
 | `JSONL.parse`, `JSONL.parseChunk` | `json` `JSONL` | alias only |
 | `ArrayBufferSink` | `arraybuffer_sink` | alias; same shape |
-| `password.hash/verify`, `hashSync/verifySync` | `lib/password.js` (`bcrypt`) | alias; add the argon2 error |
+| `password.hash/verify`, `hashSync/verifySync` | `lib/password.js` | done |
 | `deepEquals(a, b, strict?)`, `deepMatch(subset, a)` | `deep.equals` | probe `strict`; `deepMatch` is a subset test, not in `deep` (small) |
 | `inspect(v, opts)`, `inspect.custom`, `inspect.table` | `inspect.inspect` | alias; `custom` is a symbol, `table` is new formatting |
 | `mmap(path, {shared, sync})` | `mmap` | wrap into a `Uint8Array` |

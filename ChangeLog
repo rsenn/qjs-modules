@@ -1,15 +1,23 @@
-2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
+2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/api-compatibility.md: lib/password.js is not bcrypt-only.
+	* TODO.md, doc/UTILITIES-REFACTOR.md: A1-A3 and B2 ticked, Bun.password
+	rows done. Left open: B1, B5. Left unfixed, in BUGS: source-scanner.js
+	declares skipQualifiers twice.
+	* tests/unittests/test-resolve-imports.js: --merge asserts that no
+	temporary file is left.
+	* lib/c-functions.js: skipParens() and skipQualifiers() are exported,
+	utilities/source-scanner.js uses them.
+	* utilities/lib/line-table.js: new, offset to line and column, used by
+	extract-comments.js, parse-ast.js and remove-dead-functions.js.
+	* utilities/lib/write-atomic.js: new, atomic file replacement, used by
+	jsonpp.js, move-modules.js and resolve-imports.js.
 	* utilities/move-modules.js: the local isFile is gone, path.isFile
 	used instead.
 	* tests/unittests/test-move-modules.js: new.
 	* utilities/extract-c.js: base64() is btoa() now, the B64 table is
 	gone; visibleLength and plainLen are gone too, stripAnsi() from
 	terminal/core used instead.
-	* TODO.md: A1, A2 and A3 of doc/UTILITIES-REFACTOR.md done.
-
-2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
-
 	* tests/unittests/test-password.js: argon2id is the default when the
 	lws module loads. Left unfixed, in BUGS: options without an algorithm
 	are accepted.

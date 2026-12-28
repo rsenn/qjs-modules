@@ -61,8 +61,6 @@ For live spec-conformance testing, the WHATWG/W3C test suite is checked out out-
 `hash()`/`hashSync()`/`verify()`/`verifySync()` shape - use that module instead of this one
 directly for Bun-compatible code.
 
-**Notes:** Currently a thin, synchronous libbcrypt wrapper with its own `genSalt`/`hash`/`compare` shape. Bun's `Bun.password` API (async `hash`/`verify`, `{algorithm: "bcrypt", cost}` options, modular crypt format output) is the closest JS-runtime precedent; aligning with it (async, `verify()` naming, options object) would need C-level changes in `quickjs-bcrypt.c`, not just a JS wrapper.
-
 ### quickjs-bjson.c
 **Module:** `bjson`  
 **Classification:** Internal (QuickJS-specific serialization)  
@@ -811,17 +809,16 @@ directly for Bun-compatible code.
 
 ### lib/password.js
 **Module:** `password`  
-**Classification:** Compatible (Bun `Bun.password`, bcrypt-only)  
+**Classification:** Compatible (Bun `Bun.password`)  
 **Spec:** https://bun.com/docs/api/hashing, https://bun.com/guides/util/hash-a-password  
 **Exports:**
-- `hash(password, options?)` / `hashSync(password, options?)` - `options: { algorithm: "bcrypt", cost }`
+- `hash(password, options?)` / `hashSync(password, options?)` - `options`: an algorithm name or `{ algorithm, cost, memoryCost, timeCost }`
 - `verify(password, hash)` / `verifySync(password, hash)`
-- default export: `{ hash, hashSync, verify, verifySync }`
+- default export: `{ hash, hashSync, verify, verifySync }`, also `Bun.password`
 
-**Notes:** Matches `Bun.password`'s method names/shapes on top of the native `bcrypt` module.
-Bun also supports Argon2 (its default algorithm) - this engine has no Argon2 binding, so
-`algorithm` here only ever accepts `"bcrypt"` and throws for anything else, rather than
-silently hashing with an unavailable algorithm.
+**Notes:** argon2id is the default, as in Bun, through the `lws` module of qjs-lws; without it the default is
+bcrypt (native `bcrypt` module) and `argon2id` throws. `argon2i` and `argon2d` throw. Differences from Bun are
+listed in [password](js/password.md); options without an `algorithm` are accepted here, Bun throws.
 
 ### lib/perf_hooks.js
 **Module:** `perf_hooks`  

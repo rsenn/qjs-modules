@@ -79,7 +79,7 @@ G1 ── G2    G3 ── G4    B10 ── G5       G4, G5, G6 ── G7 ── 
 
 ### A1: `isFile` in `move-modules.js`
 
-- [ ] done
+- [x] done
 
 **Files:** `utilities/move-modules.js`, new
 `tests/unittests/test-move-modules.js`.
@@ -118,7 +118,7 @@ Leave the property name.
 
 ### A2: `base64` in `extract-c.js`
 
-- [ ] done
+- [x] done
 
 **Files:** `utilities/extract-c.js`, `tests/unittests/test-extract-c.js`.
 
@@ -144,7 +144,7 @@ passes unchanged.
 
 ### A3: `visibleLength` and `plainLen` in `extract-c.js`
 
-- [ ] done
+- [x] done
 
 **Files:** `utilities/extract-c.js`, `tests/unittests/test-extract-c.js`.
 
@@ -207,7 +207,7 @@ tokens, `c-functions.js` drops them.
 
 ### B2: helper for atomic file replacement
 
-- [ ] done
+- [x] done
 
 **Files:** new `utilities/lib/write-atomic.js`, new
 `tests/unittests/test-write-atomic.js`, `CMakeLists.txt`.
