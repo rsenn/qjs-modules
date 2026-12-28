@@ -139,12 +139,61 @@ function render(name, lines, nested = false) {
   return out.join('\n');
 }
 
+const HELP = `Usage: doc-api.js [-n] SURFACE_DIR [DOCS_ROOT]
+
+Keeps the export list of every module doc in step with the code: writes the
+"## Export list" section of DOCS_ROOT/doc/**.md from a dump of the modules'
+exports.
+
+Arguments:
+  SURFACE_DIR   output directory of utilities/api-surface.sh, read are
+                INDEX.txt and modules/<name>.txt
+  DOCS_ROOT     project root holding doc/ and the quickjs-*.c sources,
+                default the current directory
+
+Options:
+  -n            dry run: name the docs that would be written, write nothing
+  -h, --help    show this help
+
+What is written:
+  Everything from the "## Export list" heading to the end of a doc is replaced,
+  so text belongs above it. A doc without the heading gets it appended. A module
+  without a doc gets a new one with "(TODO: description)" to fill in.
+
+  The section lists functions and values, then each class or object with its
+  static methods and values, methods and properties. Of the values only numbers
+  and booleans are shown, strings and objects can hold secrets or build paths.
+  env, argv, argv0, execArgv and execPath are left out.
+
+Which doc:
+  doc/native/<name>.md for a module with a quickjs-<name>.c, doc/js/<name>.md
+  otherwise, an existing doc in the other directory wins over a new one. A _ in
+  the name may be a - in the file name. loaders_* and terminal_* have fixed
+  places, several modules of one doc get a heading each.
+
+  Not documented: terminal, terminal_internal, names with a / and names starting
+  with deps, inst or _.
+
+Exit status is 1 without SURFACE_DIR.
+
+Example, from the project root:
+  make -C build/x86_64-linux-gnu install DESTDIR=$PWD/build/x86_64-linux-gnu/inst
+  utilities/api-surface.sh -i build/x86_64-linux-gnu/inst -o api-surface
+  utilities/doc-api.js -n api-surface      # look at the list first
+  utilities/doc-api.js api-surface
+`;
+
 function main(args) {
+  if(args.includes('-h') || args.includes('--help')) {
+    console.log(HELP.trimEnd());
+    return 0;
+  }
+
   const dry = args[0] == '-n';
   const [surface, root = '.'] = dry ? args.slice(1) : args;
 
   if(!surface) {
-    console.error('usage: doc-api.js [-n] SURFACE_DIR [DOCS_ROOT]');
+    console.error('usage: doc-api.js [-n] SURFACE_DIR [DOCS_ROOT], see --help');
     return 1;
   }
 

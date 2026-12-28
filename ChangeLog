@@ -1,5 +1,7 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* utilities/doc-api.js: -h, --help.
+	* tests/unittests/test-doc-api.js: new.
 	* utilities/resolve-imports.js: --help describes the modes and every
 	option, with examples. Left unfixed, in BUGS: -m with several files,
 	-o -, the -t message, options without effect.
