@@ -26,7 +26,8 @@ Line numbers are those of 2026-12-28 and drift. Find the code by name:
 
 1. Change only the files the task lists, plus `ChangeLog`.
 2. Write or extend the test first and run it against the old code. It passes,
-   except where the task says **behaviour change**.
+   except where the task says **behaviour change**, or where it fails only
+   because the new export or field is missing.
 3. Make the change.
 4. Run the commands below. Stop at the first failure.
 
@@ -62,10 +63,10 @@ eq(exec([process.execPath, script, ...args], { block: true }), 0);
 A1 ── B4        B2 ── B3, B4, B5        B6 ── B7
 A2, A3, B1, B8, B9, B10                 independent
 C1 to C4                                only if wanted
-D1, D2 ── D3 ── D4 ── D5, D6 ── D7      D only after a yes
+D1, D2 ── D3 ── D4 ── D5, D6 ── D7      D2 to D7 only after a yes
 E1, E2, E5, E6, E3 ── E4                independent
 F2, F3, F4 ── F5 ── F6                  independent
-B7, D5 ── F1            C2, F3, F5 ── F7
+B7, D5 ── F1            F3, F5 ── F7      F1 waits for group D too
 G1 ── G2    G3 ── G4    B10 ── G5       G4, G5, G6 ── G7 ── G8, G9 ── G10 ── G11
 ```
 
@@ -588,12 +589,12 @@ no longer counts.
 
 ## D. Fold `c-functions.js` into `lang/c.js`
 
-Start only after a yes: `TODO.md` still lists this as a decision. D1 is a bug
+Start D2 to D7 only after a yes: `TODO.md` still lists this as a decision. D1 is a bug
 fix and worth doing either way.
 
 ### D1: `findFunctions` skips trailing attributes
 
-- [ ] done
+- [ ] done (**behaviour change**)
 
 **Files:** `lib/lang/c.js`, `tests/unittests/test-extract-c.js`, `BUGS`.
 
@@ -707,7 +708,8 @@ fix and worth doing either way.
 
 **Files:** `lib/c-functions.js`, `lib/lang/c.js`, `utilities/source-scanner.js`,
 `doc/js/c-functions.md`, `doc/js/README.md`, `doc/js/lang.md`,
-`tests/unittests/test-lang-c-functions.js`, `TODO.md`.
+`tests/unittests/test-lang-c-functions.js`,
+`tests/unittests/test-lang-c-finders.js`, `tests/unittests/test-extract-c.js`, `TODO.md`.
 
 **Now:** no tool needs it after D5 and D6, except `source-scanner.js` if B1 is done.
 
@@ -715,7 +717,10 @@ fix and worth doing either way.
 
 1. If B1 is done: move `skipParens` and `skipQualifiers` to `lang/c.js`, export them,
    point `source-scanner.js` and the B1 test cases there.
-2. Delete the module, its doc, its test and the line in `doc/js/README.md`.
+2. Move the cases of `test-lang-c-functions.js` that still apply, the non-BMP offset
+   ones too, to `test-extract-c.js`. In `test-lang-c-finders.js` replace the comparison
+   with fixed expectations.
+   Then delete the module, its doc, its old test and the line in `doc/js/README.md`.
 3. Fix the comments that name it: `grep -rn c-functions lib utilities doc tests`.
 4. Configure again, remove the installed `c-functions.js`.
 
@@ -775,9 +780,10 @@ Functions move as they are, `extract-c.js` imports them back. One commit each, w
 
 **Steps**
 
-1. Test: two `read` functions with different text for one name give different results.
+1. Export `fileInfo` from `extract-c.js`.
+2. Test: two `read` functions with different text for one name give different results.
    It fails on the old code.
-2. Move it, key the cache by `read`, then by file (`WeakMap` of `Map`).
+3. Move it, key the cache by `read`, then by file (`WeakMap` of `Map`).
 
 **Done when:** the new case passes.
 
@@ -862,11 +868,13 @@ Functions move as they are, `extract-c.js` imports them back. One commit each, w
 
 **Steps**
 
-1. Test first. Today a `#else` branch of `#ifdef _WIN32` counts as guarded, and so does
+1. Export `findPlatformGuardedLines`. Importing `nm-symbols.js` is safe, `main` runs only
+   under `isMainModule()`.
+2. Test first. Today a `#else` branch of `#ifdef _WIN32` counts as guarded, and so does
    `#ifndef _WIN32`. Pin both.
-2. Write `guardedLines(source, macroRegExp)` in `lang/c.js` over `findDirectives()`,
+3. Write `guardedLines(source, macroRegExp)` in `lang/c.js` over `findDirectives()`,
    returning a `Set` of line numbers without the directive lines.
-3. Use it in `nm-symbols.js` with `PLATFORM_MACRO_RE`.
+4. Use it in `nm-symbols.js` with `PLATFORM_MACRO_RE`.
 
 **Done when:** the pinned cases pass.
 
@@ -939,11 +947,12 @@ hidden by a used `h` in `p.c`.
 
 ### F7: `FunctionTable` in `unused-functions.js`
 
-- [ ] done (needs C2, F3, F5)
+- [ ] done (needs F3, F5)
 
 **Files:** `utilities/unused-functions.js`, `tests/unittests/test-unused-functions.js`.
 
-**Now:** `FunctionTable` (`:86`) reads NDJSON records and counts usages per function, statics by
+**Now:** If C2 was skipped, create the test file here.
+`FunctionTable` (`:86`) reads NDJSON records and counts usages per function, statics by
 file. `unusedFunctions()` only returns the unused ones.
 
 **Steps**
@@ -1022,6 +1031,8 @@ port to `module-lexer`, `-l` is listed twice in `--help`.
 
 1. Remove what G3 found dead.
 2. One description per option.
+3. Update the `resolve-imports` entry of `tool-registry/tools.yaml`
+   (`~/Sources/rsenn/skills`), leave its commit to the user.
 
 **Done when:** `--help` describes each option once, the test passes.
 
@@ -1076,7 +1087,7 @@ port to `module-lexer`, `-l` is listed twice in `--help`.
 
 ### G8: delete `FileMap` and the writers
 
-- [ ] done (needs G7)
+- [ ] done (needs G7, and B2 if a writer remains)
 
 **Files:** `utilities/resolve-imports.js`.
 
@@ -1150,6 +1161,8 @@ module's exports with `ExportNames()`, which may `import()` it.
   type resolution, `PrintAst`, the AST cache and the C++ classes of
   `plot-cv/clang-ast.js`: what moves to `lib/lang/`. Another repo, `TODO.md`
   lists it under `lib/lang`.
+- Migrations outside `utilities/`, no tasks here: the C module consolidation of
+  `TODO.md` Tier 10, the `json` `read()`/`write()` deprecation.
 
 Features, not refactoring, stay in `TODO.md` only: Tier 26 steps 3, 4, 6 and the
 import-map options of step 7, Tier 27 `--sourcemap`.

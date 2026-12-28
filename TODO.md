@@ -30,7 +30,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [ ] [C2](doc/UTILITIES-REFACTOR.md#c2-pad-in-unused-functionsjs) `pad` in `unused-functions.js` (behaviour change)
 - [ ] [C3](doc/UTILITIES-REFACTOR.md#c3-findexe-in-extract-cjs) `findExe` in `extract-c.js` (behaviour change)
 - [ ] [C4](doc/UTILITIES-REFACTOR.md#c4-escapehtml-in-highlightjs) `escapeHtml` in `highlight.js` (behaviour change)
-- [ ] [D1](doc/UTILITIES-REFACTOR.md#d1-findfunctions-skips-trailing-attributes) `findFunctions` skips trailing attributes
+- [ ] [D1](doc/UTILITIES-REFACTOR.md#d1-findfunctions-skips-trailing-attributes) `findFunctions` skips trailing attributes (behaviour change)
 - [ ] [D2](doc/UTILITIES-REFACTOR.md#d2-name-offset-declaration-start-and-lines-in-findfunctions) name offset, declaration start and lines in `findFunctions`
 - [ ] [D3](doc/UTILITIES-REFACTOR.md#d3-prototype-finder) prototype finder (needs D2)
 - [ ] [D4](doc/UTILITIES-REFACTOR.md#d4-compare-the-old-and-new-finders) compare the old and new finders (needs D1, D3)
@@ -49,7 +49,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [ ] [F4](doc/UTILITIES-REFACTOR.md#f4-pin-the-output-of-source-scannerjs) pin the output of `source-scanner.js`
 - [ ] [F5](doc/UTILITIES-REFACTOR.md#f5-can-langcprojectjs-replace-the-scanner) can `lang/c/project.js` replace the scanner (needs F4)
 - [ ] [F6](doc/UTILITIES-REFACTOR.md#f6-port-source-scannerjs) port `source-scanner.js` (needs F5)
-- [ ] [F7](doc/UTILITIES-REFACTOR.md#f7-functiontable-in-unused-functionsjs) `FunctionTable` in `unused-functions.js` (needs C2, F3, F5)
+- [ ] [F7](doc/UTILITIES-REFACTOR.md#f7-functiontable-in-unused-functionsjs) `FunctionTable` in `unused-functions.js` (needs F3, F5)
 - [ ] [G1](doc/UTILITIES-REFACTOR.md#g1-pin-the-output-of-list-exportsjs) pin the output of `list-exports.js`
 - [ ] [G2](doc/UTILITIES-REFACTOR.md#g2-list-exportsjs-on-module-lexerjs) `list-exports.js` on `module-lexer.js` (needs G1)
 - [ ] [G3](doc/UTILITIES-REFACTOR.md#g3-find-the-dead-options-of-resolve-importsjs) find the dead options of `resolve-imports.js`
@@ -57,7 +57,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [ ] [G5](doc/UTILITIES-REFACTOR.md#g5-delete-the-dead-helpers-of-resolve-importsjs) delete the dead helpers of `resolve-imports.js` (needs B10)
 - [ ] [G6](doc/UTILITIES-REFACTOR.md#g6-pin-bundler-output) pin bundler output
 - [ ] [G7](doc/UTILITIES-REFACTOR.md#g7-bundle-with-magic-string) bundle with `magic-string` (needs G4, G5, G6)
-- [ ] [G8](doc/UTILITIES-REFACTOR.md#g8-delete-filemap-and-the-writers) delete `FileMap` and the writers (needs G7)
+- [ ] [G8](doc/UTILITIES-REFACTOR.md#g8-delete-filemap-and-the-writers) delete `FileMap` and the writers (needs G7, and B2 if a writer remains)
 - [ ] [G9](doc/UTILITIES-REFACTOR.md#g9--s-rewrite-to-a-library) `-S` rewrite to a library (needs G7)
 - [ ] [G10](doc/UTILITIES-REFACTOR.md#g10--n-rewrite-to-a-library) `-N` rewrite to a library (needs G9)
 - [ ] [G11](doc/UTILITIES-REFACTOR.md#g11-byteoffsets) `ByteOffsets` (needs G10)
