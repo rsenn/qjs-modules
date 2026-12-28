@@ -16,6 +16,7 @@ import { parseG4 } from 'parser/g4.js';
 import { parseLex } from 'parser/lex.js';
 import { parseYacc } from 'parser/yacc.js';
 import { toCFG } from 'parser/cfg.js';
+import { lineTable } from './lib/line-table.js';
 
 /* extension -> [kind, parser] */
 const Grammars = {
@@ -56,29 +57,13 @@ function usage(exitCode) {
   exit(exitCode);
 }
 
-/* offset -> {offset, line, column} */
-function locator(text) {
-  const starts = [0];
-
-  for(let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) starts.push(i + 1);
-
-  return offset => {
-    let lo = 0,
-      hi = starts.length - 1;
-
-    while(lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-
-      if(starts[mid] <= offset) lo = mid;
-      else hi = mid - 1;
-    }
-
-    return { offset, line: lo + 1, column: offset - starts[lo] + 1 };
-  };
-}
-
 function makeTree(text, items, opts) {
-  const at = locator(text);
+  const locate = lineTable(text),
+    at = offset => {
+      const { line, column } = locate(offset);
+
+      return { offset, line, column };
+    };
   const place = (from, to) => (opts.loc ? { loc: { start: at(from), end: at(to) } } : {});
 
   function convert(n) {
@@ -210,7 +195,7 @@ function main(...args) {
       } catch(e) {
         if(e.index === undefined) throw e;
 
-        const { line, column } = locator(text)(items[e.index]?.pos ?? text.length);
+        const { line, column } = lineTable(text)(items[e.index]?.pos ?? text.length);
         const shown = (items[e.index]?.text ?? '').replace(/\n/g, '\\n');
 
         throw new SyntaxError(`${line}:${column}: ${e.message.replace(/item \d+/, `'${shown}'`)}`);
