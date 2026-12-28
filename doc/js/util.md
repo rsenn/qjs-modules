@@ -93,6 +93,11 @@ Property/method enumeration: `keys`, `values`, `entries`, `fromEntries`, `pick`,
 `getOpt(options, args)` — parses command-line options; `showHelp(opts, exitCode)`
 — prints usage.
 
+An option is `[has_arg, handler, shortName]`. `has_arg` is `false`, `true` or
+the argument's name for the help text. A name in brackets, such as
+`'[SUFFIX]'`, makes the argument optional: it is taken only when attached
+(`-iSUFFIX`, `--in-place=SUFFIX`), and the value is `true` without it.
+
 ## Environment & misc
 
 `isBrowser`, `startInteractive`, `Membrane(instance, obj, proto, …)`,
