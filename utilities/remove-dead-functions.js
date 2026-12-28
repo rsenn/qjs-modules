@@ -14,6 +14,7 @@
 import { puts, loadFile, open, exit, err } from 'std';
 import { getOpt, isMainModule } from 'util';
 import { findFunctionDefinitions, findFunctionPrototypes } from 'c-functions';
+import { lineTable } from './lib/line-table.js';
 
 const OPTIONS = {
   help: [false, printHelp, 'h'],
@@ -88,13 +89,6 @@ function lineStart(source, offset) {
 function lineEndInclusive(source, offset) {
   const nl = source.indexOf('\n', offset);
   return nl == -1 ? source.length : nl + 1;
-}
-
-/* spans: [{declStartOffset, endOffset}, ...], possibly-overlapping-free, any order */
-function lineNumber(source, offset) {
-  let n = 1;
-  for(let i = source.indexOf('\n'); i != -1 && i < offset; i = source.indexOf('\n', i + 1)) n++;
-  return n;
 }
 
 function removeSpans(source, spans) {
@@ -189,10 +183,11 @@ export function removeDeadFunctions(entries, { apply = false, log = puts, script
     log(`${apply ? 'REMOVE' : 'WOULD REMOVE'} ${spans.length} ${isHeader ? 'prototype(s)' : 'function(s)'} from ${file}: ${spans.map(s => s.name).join(', ')}\n`);
 
     if(script && !apply) {
-      const quoted = `'${file.replace(/'/g, "'\\''")}'`;
+      const quoted = `'${file.replace(/'/g, "'\\''")}'`,
+        at = lineTable(source);
       for(const { declStartOffset, endOffset } of [...spans].sort((a, b) => b.declStartOffset - a.declStartOffset)) {
-        const start = lineNumber(source, lineStart(source, declStartOffset));
-        const end = lineNumber(source, lineEndInclusive(source, endOffset) - 1);
+        const start = at(lineStart(source, declStartOffset)).line;
+        const end = at(lineEndInclusive(source, endOffset) - 1).line;
         script(`sed -i '${start},${end}d' ${quoted}  # ${spans.find(x => x.declStartOffset == declStartOffset).name}\n`);
       }
     }

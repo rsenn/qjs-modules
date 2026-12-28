@@ -24,6 +24,36 @@ tests({
       rmSync(dir, { recursive: true, force: true });
     }
   },
+  'the --script case: a function that starts on line 1'() {
+    const dir = mkdtempSync((getenv('TMPDIR') || '/tmp') + '/remove-dead-'),
+      file = dir + '/a.c';
+    writeFileSync(file, 'int dead(void) {\n  return 0;\n}\nint keep(void) { return 1; }\n');
+
+    try {
+      const lines = [];
+      removeDeadFunctions([{ file, name: 'dead', startLine: 1 }], { apply: false, log: () => {}, script: l => lines.push(l) });
+      eq(lines.length, 1);
+      assert(/^sed -i '1,3d' /.test(lines[0]), lines[0]);
+      assert(/ # dead\n$/.test(lines[0]), lines[0]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+  'the --script case: a function that ends at the end of a file without a newline'() {
+    const dir = mkdtempSync((getenv('TMPDIR') || '/tmp') + '/remove-dead-'),
+      file = dir + '/a.c';
+    writeFileSync(file, 'int keep(void) { return 1; }\nint dead(void) {\n  return 0;\n}');
+
+    try {
+      const lines = [];
+      removeDeadFunctions([{ file, name: 'dead', startLine: 2 }], { apply: false, log: () => {}, script: l => lines.push(l) });
+      eq(lines.length, 1);
+      assert(/^sed -i '2,4d' /.test(lines[0]), lines[0]);
+      assert(/ # dead\n$/.test(lines[0]), lines[0]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
   'entriesFromIdentifiers() picks unreferenced functions from -L start,end output'() {
     const e = entriesFromIdentifiers([
       fn('dead', { start: 'src/a.c:12:5', end: 'src/a.c:12:9' }),
