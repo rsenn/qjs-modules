@@ -391,3 +391,11 @@ returns null for the name and colorAt() maps it unchecked (lib/terminal/style.js
       // r.mjs
       import { A } from './m.js';
       console.log(new A().f().t);
+
+xmlparser-events-drop-whitespace
+--------------------------------
+XMLParser events split text at newlines and drop the line break, so the words
+on both sides join, and whitespace-only runs with a newline are lost even in
+<pre>.  examples/html2md.js works around both.
+
+  [...new XMLParser('<p>a.\nB</p>')].filter(e => e.type == 4)  // 'a.', 'B'
