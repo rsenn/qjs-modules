@@ -240,14 +240,10 @@ function(quickjs_configure_args OUTVAR SRC)
     endif()
   endforeach()
 
-  # ng has no sibling projects and no -DMODULE_<X> options
-  file(
-    GLOB _siblings
-    RELATIVE "${SRC}"
-    "${SRC}/qjs-*")
-  foreach(_sibling ${_siblings})
-    string(REGEX REPLACE "^qjs-" "" _name "${_sibling}")
-    string(TOUPPER "${_name}" _name)
+  # the quickjs build would add_subdirectory() every qjs-* project, this one
+  # included, so all of them are switched off (ng has no such options, the
+  # unused -D is harmless)
+  foreach(_name GLFW NANOVG IMGUI FFI LWS MODULES OPENCV SOUND RGFW ORT DEBUGGER)
     list(APPEND _args "-DMODULE_${_name}=OFF")
   endforeach()
 
@@ -340,6 +336,9 @@ function(build_quickjs)
 
   if(NOT EXISTS "${_bdir}/CMakeCache.txt" OR NOT "${_old}" STREQUAL "${_hash}")
     message(STATUS "Configuring quickjs: ${_src} -> ${_bdir}")
+    # a cache made from another source tree or with other options makes the
+    # configure fail or keeps stale values, so start from a clean one
+    file(REMOVE "${_bdir}/CMakeCache.txt")
     file(MAKE_DIRECTORY "${_bdir}")
     execute_process(
       COMMAND "${CMAKE_COMMAND}" -G "${CMAKE_GENERATOR}" ${_args} "${_src}"
