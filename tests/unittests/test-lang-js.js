@@ -41,6 +41,15 @@ function parser() {
 }
 
 tests({
+  'offsets after astral characters are string indices'() {
+    const fn = "function f() { return '\u{1f600}'; }",
+      src = '// \u{1f600}\u{1f600}\n' + fn + '\n';
+    const [r] = findFunctions(src, 'a.js'),
+      { offset, end } = findIdentifiers(src, 'a.js').get('f').declaration;
+
+    eq(src.slice(r.start, r.end), fn);
+    eq(src.slice(offset, end), 'f');
+  },
   'findIdentifiers() declares kinds, imports and exports'() {
     check(findIdentifiers(SRC, 'x.js'));
   },

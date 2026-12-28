@@ -1,5 +1,14 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/lexer/offsets.js: new, indexMap() and utf16Positions().
+	* lib/lang/c.js, lib/lang/js.js, lib/c-functions.js,
+	utilities/source-scanner.js, utilities/highlight.js: offsets are string
+	indices after characters outside the BMP. remove-dead-functions.js
+	--apply deleted the wrong lines, highlight.js repeated text.
+	* utilities/extract-comments.js: indexMap() moved to lexer/offsets.js.
+	* tests/unittests/: offset tests, test-highlight.js new. Left unfixed,
+	in BUGS: findFunctions() names an annotated function after the
+	annotation, unusedFunctions() merges same-named statics.
 	* doc/UTILITIES-REFACTOR.md: new, tasks that remove code utilities/
 	and examples/ duplicate.
 	* doc/utilities/: extract-c.md, jsonpp.md, move-modules.md and

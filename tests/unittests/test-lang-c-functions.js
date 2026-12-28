@@ -1,9 +1,33 @@
 import { eq, tests } from '../../lib/tinytest.js';
-import { findFunctions } from '../../lib/lang/c.js';
+import { findDirectives, findFunctions, findIdentifiers } from '../../lib/lang/c.js';
+import { findFunctionDefinitions, findFunctionPrototypes } from '../../lib/c-functions.js';
 
 const spans = src => findFunctions(src, 'f.c').map(f => `${f.name}:${src.slice(f.start, f.end).trim().replace(/\s+/g, ' ')}`);
 
+/* outside the BMP: one code point, two UTF-16 units */
+const EMOJI = '\u{1f600}'.repeat(4);
+
 tests({
+  'offsets after astral characters are string indices'() {
+    const fn = 'int f(void) { puts("' + EMOJI + '"); return 0; }',
+      src = '/* ' + EMOJI + ' */\n' + fn + '\nint g(void);\n';
+
+    eq(src.slice(findFunctions(src, 'f.c')[0].start, findFunctions(src, 'f.c')[0].end).trim().endsWith(fn), true);
+
+    const [d] = findFunctionDefinitions(src, 'f.c'),
+      [p] = findFunctionPrototypes(src, 'f.c');
+
+    eq(src.slice(d.declStartOffset, d.endOffset), fn);
+    eq(src.slice(p.declStartOffset, p.endOffset), 'int g(void);');
+  },
+  'a directive after astral characters keeps its text'() {
+    const src = '/* ' + EMOJI + ' */\n#define N 1\nint x = N;\n';
+    const [d] = findDirectives(src, 'f.c');
+
+    eq(src.slice(d.offset, d.end), '#define N 1');
+    const n = findIdentifiers(src, 'f.c').get('N').declaration;
+    eq(src.slice(n.offset, n.end), 'N');
+  },
   'one-line bodies end at their own brace'() {
     eq(spans('int a(void) { return 1; }\nint b(void) { return 2; }\n').join('|'), 'a:int a(void) { return 1; }|b:int b(void) { return 2; }');
   },

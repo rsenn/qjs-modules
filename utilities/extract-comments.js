@@ -18,6 +18,7 @@ import { readFileSync, writeFileSync } from 'fs';
 import { getOpt, isMainModule } from 'util';
 import { Lexers, languageFor, lexerFor } from 'lexers';
 import { expandPaths } from './lib/walk-files.js';
+import { indexMap } from 'lexer/offsets.js';
 
 const BOM = '\ufeff';
 
@@ -48,25 +49,6 @@ function lineTable(source) {
 
     return { line: lo + 1, column: idx - starts[lo] + 1, lineStart: starts[lo] };
   };
-}
-
-/* lexer offsets count code points; JS string indices count UTF-16 units.
- *
- *   returns function  code point offset -> string index
- */
-function indexMap(source) {
-  if(!/[\ud800-\udbff][\udc00-\udfff]/.test(source)) return cp => cp;
-
-  const map = [];
-  let idx = 0;
-
-  for(const ch of source) {
-    map.push(idx);
-    idx += ch.length;
-  }
-
-  map.push(idx);
-  return cp => map[cp];
 }
 
 // the comments inside a C preprocessor line, which lexer/c.js keeps whole:

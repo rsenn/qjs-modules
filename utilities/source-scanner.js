@@ -64,6 +64,7 @@ import { getOpt, isMainModule } from 'util';
 import { dirname, join, normalize, exists } from 'path';
 import CLexer from 'lexer/c.js';
 import { foldDirectives } from 'lexer/cpp.js';
+import { utf16Positions } from 'lexer/offsets.js';
 import { expandPaths } from './lib/walk-files.js';
 
 const SKIP_TYPES = new Set(['whitespace', 'singleLineComment', 'multiLineComment']);
@@ -72,10 +73,11 @@ const COND_RE = /^#\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)$/;
 
 function tokenize(source, filename) {
   const lexer = new CLexer(source, undefined, filename);
-  const toks = [];
+  const toks = [],
+    utf16 = utf16Positions(source);
 
   let tok;
-  while((tok = lexer.nextToken())) if(!SKIP_TYPES.has(tok.type)) toks.push(tok);
+  while((tok = lexer.nextToken())) if(!SKIP_TYPES.has(tok.type)) toks.push(utf16(tok));
 
   return foldDirectives(toks, source, filename);
 }

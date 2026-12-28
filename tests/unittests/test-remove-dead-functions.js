@@ -1,9 +1,29 @@
-import { entriesFromIdentifiers } from '../../utilities/remove-dead-functions.js';
+import { entriesFromIdentifiers, removeDeadFunctions } from '../../utilities/remove-dead-functions.js';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { getenv } from 'std';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
 const fn = (name, declaration, references = []) => ({ name, declaration: { kind: 'function', ...declaration }, prototype: [], references });
 
 tests({
+  'removeDeadFunctions() cuts the right lines after astral characters'() {
+    const dir = mkdtempSync((getenv('TMPDIR') || '/tmp') + '/remove-dead-'),
+      file = dir + '/b.c',
+      head = '/* ' + '\u{1f600}'.repeat(20) + ' */\nint keep(void) { return 1; }\n',
+      dead = 'int dead(void) {\n  return 0;\n}\n',
+      tail = 'int also_keep(void) { return 2; }\n',
+      src = head + dead + tail;
+
+    try {
+      for(const entry of [{ startLine: 3 }, { startOffset: src.indexOf('dead(') }]) {
+        writeFileSync(file, src);
+        removeDeadFunctions([{ file, name: 'dead', ...entry }], { apply: true, log: () => {} });
+        eq(readFileSync(file, 'utf-8'), head + tail);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
   'entriesFromIdentifiers() picks unreferenced functions from -L start,end output'() {
     const e = entriesFromIdentifiers([
       fn('dead', { start: 'src/a.c:12:5', end: 'src/a.c:12:9' }),

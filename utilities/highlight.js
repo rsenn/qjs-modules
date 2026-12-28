@@ -7,6 +7,7 @@ import { readFileSync } from 'fs';
 import { getOpt } from 'util';
 import { puts, exit, err, open, out as std_out } from 'std';
 import { lexerFor } from 'lexers';
+import { indexMap } from 'lexer/offsets.js';
 
 /* Each lexer names its tokens differently, so rule names are mapped onto a small
  * fixed set of categories that every output format styles the same way. */
@@ -67,11 +68,12 @@ function* refine(text, state) {
 /* Some lexers (xml, bnf) skip whitespace instead of emitting it as a token, so the gaps
  * between tokens are filled back in from the source text to keep the output lossless. */
 function* tokens(str, lexer) {
-  const state = { quote: null };
+  const state = { quote: null },
+    at = indexMap(str);
   let pos = 0;
 
   for(const tok of lexer) {
-    const start = tok.loc.charOffset;
+    const start = at(tok.loc.charOffset);
 
     if(start > pos) yield* refine(str.slice(pos, start), state);
 
@@ -80,7 +82,7 @@ function* tokens(str, lexer) {
     if(cat == 'other') yield* refine(tok.lexeme, state);
     else yield [cat, tok.lexeme];
 
-    pos = start + tok.charLength;
+    pos = at(tok.loc.charOffset + tok.charLength);
   }
 
   if(pos < str.length) yield ['other', str.slice(pos)];
