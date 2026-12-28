@@ -2228,7 +2228,7 @@ export function pagerEvent(p, ev) {
 }
 
 /** Base64 of the UTF-8 bytes of `s`. */
-export const base64 = s => btoa(unescape(encodeURIComponent(s)));
+export const base64 = s => btoa(s);
 
 const findExe = name => (process.env.PATH ?? '').split(':').some(d => d && existsSync(`${d}/${name}`));
 const absolute = file => (file.startsWith('/') ? file : path.resolve(file));

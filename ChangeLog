@@ -10,6 +10,9 @@
 
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* utilities/extract-c.js (base64): util.btoa() encodes UTF-8 itself,
+	the text is no longer encoded twice.
+
 	* doc/UTILITIES-REFACTOR.md, TODO.md: tasks D1-G11, the remaining
 	refactorings of utilities/ (c-functions.js, extract-c.js, scanners,
 	import tools).
