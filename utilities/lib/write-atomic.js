@@ -6,7 +6,7 @@
  * throws Error, file is then unchanged and no temp file is left. */
 import { fdopen, open as std_open, out as std_out, err as std_err, exit } from 'std';
 import { open as os_open, O_RDONLY, read as os_read, close as os_close, stat, remove, rename } from 'os';
-import { mkstempSync, nameSync } from 'fs';
+import { mkstempSync, nameSync, chmodSync } from 'fs';
 
 export function writeAtomic(file, data) {
   const [st, err] = stat(file);
@@ -30,7 +30,10 @@ export function writeAtomic(file, data) {
     throw error;
   }
 
-  if(f.close() !== 0 || rename(tmp, file) !== 0) {
+  f.close();
+  chmodSync(tmp, st.mode & 0o7777);
+
+  if(rename(tmp, file) !== 0) {
     remove(tmp);
     throw new Error(`cannot replace '${file}'`);
   }

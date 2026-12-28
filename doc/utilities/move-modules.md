@@ -67,4 +67,4 @@ the form it was written in (`./`, `../` means (a)), a string uses (b).
 - A specifier containing a backslash escape is reported and left alone.
 - `new URL(...)` is found with a text pattern, not the lexer, so one in a comment or string is rewritten too.
 - A directory import (`'./dir'`) is a missing file here: browser ES modules, no extension or index magic.
-- Files are written as UTF-8 text through `FILE.new` and a rename that keeps the mode; only changed files are written.
+- Files are written as UTF-8 text atomically (temp file + rename) keeping the mode; only changed files are written.

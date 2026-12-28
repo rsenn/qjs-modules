@@ -3,13 +3,14 @@
  * depends on: module-lexer (specifier ranges), util (getOptHelp), fs, path, child_process.
  * rule: all moves are resolved against the original tree first, then files are rewritten, then moved.
  */
-import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync } from 'fs';
 import { isFile } from 'path';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { getOptHelp } from 'util';
 import { parse } from 'module-lexer';
 import ECMAScriptLexer from 'lexer/ecmascript.js';
+import { writeAtomic } from './lib/write-atomic.js';
 
 const SCAN_EXT = /\.(m?js)$/;
 const TEXT_EXT = /\.(m?js|cjs|jsx|ts|tsx|json|json5|md|markdown|html?|css|sh|bash|txt|ya?ml|toml|cfg|conf|ini|cmake|mk|makefile)$/i;
@@ -141,24 +142,6 @@ function planFile(file, text, moves) {
 }
 
 const applyEdits = (text, edits) => edits.reduceRight((t, e) => t.slice(0, e.start) + e.to + t.slice(e.end), text);
-
-/* writes file.new, then renames it over file, keeping its mode */
-function replaceFile(file, text) {
-  const mode = statSync(file).mode & 0o7777;
-  const temp = file + '.new';
-
-  writeFileSync(temp, text);
-
-  try {
-    chmodSync(temp, mode);
-    renameSync(temp, file);
-  } catch(e) {
-    try {
-      unlinkSync(temp);
-    } catch(e2) {}
-    throw e;
-  }
-}
 
 /* regions of a JS file where a path may be mentioned: comments, strings and the static parts of template
  * literals, as { start, end, kind, edgeL, edgeR }. edgeL/edgeR mark a template part that touches a ${ }
@@ -552,7 +535,7 @@ function main(args) {
   const nString = count('string');
 
   if(!opts.dry) {
-    for(const p of plans.values()) replaceFile(p.file, applyEdits(p.text, p.edits));
+    for(const p of plans.values()) writeAtomic(p.file, applyEdits(p.text, p.edits));
 
     for(const [s, d] of moves) {
       mkdirSync(path.dirname(d), { recursive: true });

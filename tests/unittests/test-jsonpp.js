@@ -1,6 +1,6 @@
 /* utilities/jsonpp.js: -w rewrites a file in place, atomically, keeping its mode;
  * a file that fails to parse is left untouched. */
-import { mkdtempSync, rmSync, writeFileSync, readFileSync, statSync, readdirSync } from 'fs';
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, statSync, readdirSync, chmodSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { exec } from 'os';
 import { getenv } from 'std';
@@ -8,7 +8,10 @@ import { eq, assert, tests } from '../../lib/tinytest.js';
 
 const script = resolve(dirname(scriptArgs[0]), '../../utilities/jsonpp.js');
 const dir = mkdtempSync(join(getenv('TMPDIR') || '/tmp', 'jsonpp-'));
-const write = (name, text, mode) => writeFileSync(join(dir, name), text, mode ? { mode } : undefined);
+const write = (name, text, mode) => {
+  writeFileSync(join(dir, name), text);
+  if(mode) chmodSync(join(dir, name), mode);
+};
 const read = name => readFileSync(join(dir, name), 'utf8');
 const mode = name => statSync(join(dir, name)).mode;
 const files = () => readdirSync(dir).sort();
