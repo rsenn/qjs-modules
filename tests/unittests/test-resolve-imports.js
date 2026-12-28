@@ -256,6 +256,38 @@ tests({
     assert(/^nm\.js:node_modules\/@sc\/codec\/dist\/codec\.mjs encode$/m.test(r.stdout), r.stdout);
   },
 
+  '-N rewrites a namespace import to the members used'() {
+    write(
+      'ns.js',
+      "#!/usr/bin/env qjsm\nimport * as os from 'os';\nimport * as path from 'path';\nimport * as std from 'std';\nconst exit = 1;\nstd.puts(`${os?.getpid() > 0} ${path . basename('/a/b')} ${exit}\\n`);\nstd.puts(os.getcwd()[0].length + ' ' + typeof std.exit + ' ' + { path: 1 }.path + '\\n'); // std.err\n",
+    );
+
+    eq(run('-N', 'ns.js').status, 0);
+    eq(
+      read('ns.js'),
+      "#!/usr/bin/env qjsm\nimport { getpid, getcwd } from 'os';\nimport { basename } from 'path';\nimport { puts, exit as std_exit } from 'std';\nconst exit = 1;\nputs(`${getpid() > 0} ${basename('/a/b')} ${exit}\\n`);\nputs(getcwd()[0].length + ' ' + typeof std_exit + ' ' + { path: 1 }.path + '\\n'); // std.err\n",
+    );
+
+    const log = path.join(dir, 'ns.log');
+    const fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644);
+
+    eq(os.exec([process.execPath, 'ns.js'], { cwd: dir, stdout: fd, block: true }), 0);
+    os.close(fd);
+    assert(/^true b 1\n\d+ function 1\n$/.test(read('ns.log')), read('ns.log'));
+  },
+
+  '-N keeps a namespace that is used in another way'() {
+    const text = "import * as os from 'os';\nimport * as std from 'std';\nstd.puts(Object.keys(os) + os.O_RDONLY);\n";
+
+    write('nk.js', text);
+
+    const r = run('-N', 'nk.js');
+
+    eq(r.status, 0);
+    eq(read('nk.js'), text.replace('* as std', '{ puts }').replace('std.puts', 'puts'));
+    assert(/keeping '\* as os'.*line 3/.test(r.stdout), r.stdout);
+  },
+
   'cleanup'() {
     fs.rmSync(dir, { recursive: true, force: true });
   },

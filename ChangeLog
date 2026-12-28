@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* utilities/resolve-imports.js: -N, --named-imports rewrites import * as
+	ns to import { a, b } and ns.a to a, in place or to -o FILE. A member
+	whose name is taken is imported as ns_a, a namespace used in any other
+	way is kept with a warning.
 	* utilities/xml-shell.js: http and https URLs as arguments, -e EXPR
 	prints the value of an expression and exits, -s SELECTOR the text of
 	the selected node, -h/--help lists the options, the unused -o and -i

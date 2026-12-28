@@ -869,6 +869,114 @@ function* PrintUserscriptBanner(fields) {
   yield `// ==/UserScript==`;
 }
 
+/* words a named import cannot bind as they are, X.default, X.delete */
+const RESERVED = new Set(
+  ('arguments await break case catch class const continue debugger default delete do else enum eval export extends false finally for function ' +
+    'if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield').split(' '),
+);
+
+/* -N: the source of `file` with import * as ns rewritten to import { a, b },
+ * and ns.a, ns?.a replaced by a. A member whose name the file already uses
+ * is imported as ns_a. A namespace used any other way (ns[x], f(ns), a
+ * variable also called ns) stays as it is, with a warning on stderr.
+ *
+ *   returns string|null   null when there is nothing to rewrite
+ */
+function NamedImports(file) {
+  const bytebuf = BufferFile(file),
+    text = toString(bytebuf),
+    toByte = ByteOffsets(text, bytebuf.byteLength);
+  const { imports, error: lexError } = parse(text);
+
+  if(lexError) throw new Error(`${file}:${lexError.line}:${lexError.column}: ${lexError.code}`);
+
+  const namespaces = new Map();
+
+  for(const r of imports) {
+    if(r.kind != 'import-statement') continue;
+
+    for(const { imported, local } of r.bindings) if(imported == '*') namespaces.set(local, { start: toByte(r.range[0]), end: toByte(r.range[1]), members: new Map(), edits: [] });
+  }
+
+  if(!namespaces.size) return null;
+
+  const lexer = new ECMAScriptLexer(bytebuf, file),
+    tokens = [];
+
+  for(let token; (token = lexer.nextToken());) if(!/comment|whitespace/i.test(token.type)) tokens.push(token);
+
+  const isDot = t => t?.lexeme == '.' || t?.lexeme == '?.';
+  const isWord = t => t?.type == 'identifier' || t?.type == 'keyword' || /Literal$/.test(t?.type) && /^[A-Za-z_$]/.test(t.lexeme);
+  /* every name the file uses for itself: not a property, not an object key */
+  const taken = new Set(RESERVED);
+
+  for(let i = 0; i < tokens.length; i++) {
+    const token = tokens[i],
+      prev = tokens[i - 1]?.lexeme,
+      name = token.lexeme;
+
+    if(!isWord(token) || isDot(tokens[i - 1])) continue;
+    if(tokens[i + 1]?.lexeme == ':' && (prev == '{' || prev == ',')) continue;
+
+    const ns = namespaces.get(name);
+
+    if(!ns) {
+      taken.add(name);
+      continue;
+    }
+
+    /* the import statement itself */
+    if(token.byteRange[0] >= ns.start && token.byteRange[0] < ns.end) continue;
+
+    if(isDot(tokens[i + 1]) && isWord(tokens[i + 2])) {
+      ns.edits.push({ range: [token.byteRange[0], tokens[i + 2].byteRange[1]], member: tokens[i + 2].lexeme });
+      i += 2;
+    } else {
+      ns.other ??= token;
+    }
+  }
+
+  const edits = [];
+
+  for(const [name, ns] of namespaces) {
+    if(ns.other || !ns.edits.length) {
+      console.error(`${file}: keeping '* as ${name}': ` + (ns.other ? `'${name}' is used without .member on line ${toString(bytebuf.slice(0, ns.other.byteRange[0])).split('\n').length}` : 'no member is used'));
+      continue;
+    }
+
+    for(const { range, member } of ns.edits) {
+      if(!ns.members.has(member)) {
+        let local = member;
+
+        if(taken.has(local)) local = `${name}_${member}`;
+        while(taken.has(local)) local += '_';
+
+        taken.add(local);
+        ns.members.set(member, local);
+      }
+
+      edits.push([range, ns.members.get(member)]);
+    }
+
+    const list = [...ns.members].map(([member, local]) => (member == local ? member : `${member} as ${local}`));
+    const statement = toString(bytebuf.slice(ns.start, ns.end)).replace(/\*\s*as\s+[^\s'"]+/, () => `{ ${list.join(', ')} }`);
+
+    edits.push([[ns.start, ns.end], statement]);
+  }
+
+  if(!edits.length) return null;
+
+  let result = '',
+    pos = 0;
+
+  for(const [[start, end], str] of edits.sort((a, b) => a[0][0] - b[0][0])) {
+    result += toString(bytebuf.slice(pos, start)) + str;
+    pos = end;
+  }
+
+  return result + toString(bytebuf.slice(pos));
+}
+
 function main(...args) {
   Object.assign(globalThis, {
     ProcessFile,
@@ -965,6 +1073,7 @@ function main(...args) {
       'no-read-package': [false, () => (readPackage = false), 'P'],
       userscript: [false, () => (userScript = true), 'U'],
       'remove-unused': [false, null, 'u'],
+      'named-imports': [false, null, 'N'],
       time: [false, () => (showTiming = true), 't'],
       '@': 'files',
     }),
@@ -1043,6 +1152,26 @@ function main(...args) {
   logFile(`Start of: ${argList.join(' ')}\n`);
 
   if(!files.length) throw new ArgumentError('Expecting argument <files...>');
+
+  /* rewrites only the named files, in place unless -o or standard input */
+  if(params['named-imports']) {
+    for(const file of files) {
+      const str = NamedImports(file);
+
+      if(outputFile || file == STDIN_NAME) {
+        out ??= FdWriter(1, 'stdout');
+        out.puts(str ?? toString(BufferFile(file)));
+      } else if(str !== null) {
+        const writer = FileReplacer(file);
+
+        writer.puts(str);
+        writer.close();
+      }
+    }
+
+    if(outputFile) out.close();
+    return;
+  }
 
   const results = (globalThis.results = []);
 
