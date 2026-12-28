@@ -1,5 +1,6 @@
 # Build directories / CMake output
 /build/
+/scratchpad/
 CMakeFiles/
 CMakeCache.txt
 CMakeLists.txt.user
@@ -37,37 +38,13 @@ blah.tmp*
 
 # Local scratch/experiment files (not part of the project)
 /001.repl.js.patch
-/blah.txt
-/Filmliste-akt.xz
-/chars.txt
+task*.txt*
 /css-what/
 /desc.json
-/f1.txt
-/f2.txt
-/fail.txt
-/frame.txt
 /inst/
 /main.es
-/mkstemp.c
-/out.txt
-/output.json
-/output.txt
-/output.xml
 /parsel/
 /prompts.txt
-/repl.diff
-/tab.txt
-/test-getdents.c
-/test-getdents64.c
-/test-stream-utils
-/test-stream-utils.c
-/test.sqlite3
-/test.txt
-/test1.json
-/test1.xml
-/tmp.txt
-/unicode2.txt
-/writer.txt
 
 # cloned at build time by cmake/deps/Build{LibPQ,LibMariaDB,LibSQLite,OpenSSL}.cmake
 /third_party/postgres/
