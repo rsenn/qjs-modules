@@ -364,6 +364,8 @@ globtilde(const char_type* pattern, char_type* patbuf, size_t patbuf_len, glob_t
 #else
 #ifdef _WIN32
     h = getenv("USERPROFILE");
+#elif defined(__wasi__)
+    h = getenv("HOME");
 #else
     if((h = getenv("HOME")) == NULL)
       h = path_gethome(getuid());

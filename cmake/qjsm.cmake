@@ -762,6 +762,10 @@ macro(qjsm_init_builtins)
 
     if(NOT DEFINED BUILTINS_NATIVE)
       set(BUILTINS_NATIVE bjson blob child_process deep directory inspect json misc mmap path syscallerror textcode xml)
+      if(WASI)
+        # no sys/wait.h: there are no processes
+        list(REMOVE_ITEM BUILTINS_NATIVE child_process)
+      endif(WASI)
     endif(NOT DEFINED BUILTINS_NATIVE)
 
     set_init(BUILTIN_MODULES ${BUILTINS_NATIVE} ${BUILTINS_COMPILED})

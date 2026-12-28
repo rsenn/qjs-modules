@@ -7,7 +7,9 @@
 #include <windows.h>
 #else
 #include <sys/ioctl.h>
+#ifndef __wasi__
 #include <termios.h>
+#endif
 #include <time.h>
 #include <unistd.h>
 #endif

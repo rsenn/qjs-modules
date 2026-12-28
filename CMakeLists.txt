@@ -128,6 +128,15 @@ if("${CMAKE_SYSTEM_PROCESSOR}" MATCHES "^(aarch64|arm)")
 endif()
 option(MODULE_GPIO "Build 'gpio' module (Raspberry Pi only)" ${_gpio_default})
 
+if(WASI)
+  # wasi-libc's emulations of mmap, signals, getpid and process clocks
+  add_compile_definitions(_WASI_EMULATED_MMAN _WASI_EMULATED_SIGNAL _WASI_EMULATED_GETPID
+                          _WASI_EMULATED_PROCESS_CLOCKS)
+  link_libraries(wasi-emulated-mman wasi-emulated-signal wasi-emulated-getpid wasi-emulated-process-clocks)
+  # the configure checks do not link the emulation libraries
+  set(HAVE_GETPID 1 CACHE INTERNAL "libwasi-emulated-getpid")
+endif(WASI)
+
 if(WASI OR EMSCRIPTEN OR "${CMAKE_SYSTEM_NAME}" STREQUAL "Emscripten")
   # 'serial' (libserialport, needs termios/native tty ioctls) and 'gpio'
   # (raw /dev/mem + mmap register access) have no meaning in a wasm sandbox;
@@ -151,6 +160,10 @@ if(CMAKE_C_COMPILER MATCHES "cosmo")
   set(MODULE_SERIAL OFF CACHE BOOL "Build 'serial' module" FORCE)
 endif()
 option(MODULE_WASM "Build 'wasm' module" ON)
+# a wasm engine inside a wasm build is left out, even if asked for
+if(WASI OR EMSCRIPTEN OR "${CMAKE_SYSTEM_NAME}" STREQUAL "Emscripten")
+  set(MODULE_WASM OFF CACHE BOOL "Build 'wasm' module" FORCE)
+endif()
 option(OPENBSD_GLOB "Use the bundled OpenBSD glob() (src/compat/glob.c) instead of the system glob()" ON)
 
 ##############################################################################
@@ -496,7 +509,12 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/incl
 link_directories(${QUICKJS_LIBRARY_DIR})
 
 set(QUICKJS_MODULES arraybuffer-sink bjson blob deep directory json lexer list location misc path pointer predicate
-                    queue repeater textcode sockets syscallerror inspect tree-walker virtual xml yaml)
+                    queue repeater textcode syscallerror inspect tree-walker virtual xml yaml)
+
+# wasi preview1 has no socket(), bind() or connect()
+if(NOT WASI)
+  list(APPEND QUICKJS_MODULES sockets)
+endif(NOT WASI)
 
 if(MODULE_MAGIC)
   list(APPEND QUICKJS_MODULES magic)
@@ -1157,6 +1175,10 @@ add_executable(xml-pull-dump tests/c/xml-pull-dump.c)
 target_include_directories(xml-pull-dump PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(xml-pull-dump PRIVATE modules ${QUICKJS_LIBRARY} m ${TEST_THREAD_LIBRARIES})
 add_test(NAME c-xml-pull-dump COMMAND xml-pull-dump "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/xml-pull-dump.txt")
+# tmpfile() is missing in wasi-libc
+if(WASI)
+  set_target_properties(json-pull-dump xml-pull-dump PROPERTIES EXCLUDE_FROM_ALL TRUE)
+endif(WASI)
 
 # events-sinks drives the writers through JsonEventSink and XmlEventSink
 add_executable(events-sinks tests/c/events-sinks.c src/json/jevent.c src/json/jwrite.c src/xml/xevent.c
@@ -1259,6 +1281,10 @@ endif(NOT WASI)
 file(GLOB LIBRARY_SOURCES include/*.h include/json/*.h include/xml/*.h include/yaml/*.h include/compat/*.h src/*.c src/json/*.c
      src/xml/*.c src/yaml/*.c src/compat/*.c)
 list(REMOVE_ITEM LIBRARY_SOURCES src/qjsm.c)
+# no processes to spawn or wait for
+if(WASI)
+  list(REMOVE_ITEM LIBRARY_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/child-process.c")
+endif(WASI)
 foreach(F wasm-sections.c wasm3-backend.c wamr-backend.c)
   list(REMOVE_ITEM LIBRARY_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/${F}")
 endforeach()

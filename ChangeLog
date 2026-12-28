@@ -1,3 +1,14 @@
+2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
+
+	* CMakeLists.txt, cmake/qjsm.cmake: the static wasi-sdk build finishes,
+	with wasi-libc's mman, signal, getpid and clock emulations. sockets and
+	child_process are left out, MODULE_WASM is forced off on WASI and
+	emscripten.
+	* quickjs-misc.c, quickjs-mmap.c, quickjs-path.c, src/: guard what WASI
+	lacks, /proc/self/cmdline and environ come from the wasi calls.
+	* lib/worker.js: loads without os.Worker, the constructor throws.
+	* tests/unittests/test-wasi-build.js: new.
+
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
 	* tests/unittests/test-lang-c-finders.js: new comparison test, lang/c.js

@@ -30,7 +30,9 @@
 #else
 #include <unistd.h>
 #include <signal.h>
+#ifndef __wasi__
 #include <grp.h>
+#endif
 #endif
 
 #include <time.h>
@@ -57,6 +59,9 @@
 #define HAVE_MISC_GETIFADDRS 1
 #endif
 #include <errno.h>
+#ifdef __wasi__
+#include <wasi/api.h>
+#endif
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -132,10 +137,12 @@
 #include "buffer-utils.h"
 
 #if !WINDOWS_NATIVE
+#ifndef __wasi__
 #include <termios.h>
+#include <grp.h>
+#endif
 #include <sys/ioctl.h>
 #include <signal.h>
-#include <grp.h>
 #include <sys/stat.h>
 #endif
 
@@ -308,6 +315,45 @@ qjs_tempnam(const char* dir, const char* template) {
 BOOL JS_IsUncatchableError(JSContext* ctx, JSValueConst val);
 #endif
 int performance_counter_gettime(int, struct timespec*);
+
+/* no other processes, groups or file mode mask in wasi */
+#ifdef __wasi__
+static int
+wasi_enosys(void) {
+  errno = ENOSYS;
+  return -1;
+}
+
+#define kill(pid, sig) wasi_enosys()
+#define setgroups(n, list) ((void)(list), wasi_enosys())
+#define initgroups(user, group) ((void)(user), wasi_enosys())
+#define umask(mask) ((void)(mask), 022)
+/* one user, and no parent process */
+#define getppid() 0
+#define getuid() 0
+#define getgid() 0
+#define geteuid() 0
+#define getegid() 0
+#define setuid(uid) ((void)(uid), wasi_enosys())
+#define setgid(gid) ((void)(gid), wasi_enosys())
+#define HAVE_GETPPID 1
+#define HAVE_GETUID 1
+#define HAVE_GETGID 1
+#define HAVE_GETEUID 1
+#define HAVE_GETEGID 1
+#define HAVE_SETUID 1
+#define HAVE_SETGID 1
+#endif
+
+/* wasi-libc's clockid_t is a pointer, JS sees the Linux numbers */
+#ifdef __wasi__
+#undef CLOCK_REALTIME
+#undef CLOCK_MONOTONIC
+#undef CLOCK_PROCESS_CPUTIME_ID
+#undef CLOCK_THREAD_CPUTIME_ID
+#define CLOCK_REALTIME 0
+#define CLOCK_MONOTONIC 1
+#endif
 
 /**
  * \addtogroup quickjs-misc
@@ -1262,6 +1308,40 @@ enum {
   FUNC_GETPROCMOUNTS,
 };
 
+#ifdef __wasi__
+/* no /proc: the arguments and environment of this module, NUL separated
+ * like /proc/self/cmdline.
+ *
+ *   returns ssize_t   bytes appended to db, or -1 with errno set
+ */
+static ssize_t
+wasi_procread(DynBuf* db, int magic) {
+  __wasi_size_t count = 0, size = 0;
+  uint8_t** list = 0;
+  uint8_t* buf = 0;
+  ssize_t ret = -1;
+
+  if(magic > FUNC_GETENVIRON) {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  if((errno = magic ? __wasi_environ_sizes_get(&count, &size) : __wasi_args_sizes_get(&count, &size)))
+    return -1;
+
+  list = malloc((count + 1) * sizeof(uint8_t*));
+  buf = malloc(size + 1);
+
+  if(list && buf && !(errno = magic ? __wasi_environ_get(list, buf) : __wasi_args_get(list, buf)))
+    if(!dbuf_put(db, buf, size))
+      ret = size;
+
+  free(list);
+  free(buf);
+  return ret;
+}
+#endif
+
 static JSValue
 js_misc_procread(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[], int magic) {
   JSValue ret = JS_UNDEFINED;
@@ -1289,7 +1369,13 @@ js_misc_procread(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst a
   DynBuf dbuf = DBUF_INIT_CTX(ctx);
   ssize_t len;
 
-  if((len = dbuf_load(&dbuf, x)) < 0) {
+#ifdef __wasi__
+  len = argc > 0 ? (errno = ENOSYS, -1) : wasi_procread(&dbuf, magic);
+#else
+  len = dbuf_load(&dbuf, x);
+#endif
+
+  if(len < 0) {
     ret = JS_ThrowInternalError(ctx, "Error reading '%s': %s", x, strerror(errno));
   } else if(len > 0) {
     while(len > 0 && dbuf.buf[len - 1] == '\n')
@@ -2179,6 +2265,20 @@ enum {
   FUNC_SETEUID,
   FUNC_SETEGID,
 };
+
+#ifdef __wasi__
+/* exports lib/fs.js and lib/process.js import that wasi cannot do.
+ *
+ *   throws SyscallError, ENOSYS
+ */
+static JSValue
+js_misc_unsupported(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[], int magic) {
+  static const char* const names[] = {"exec", "watch", "fchown", "lchown", "futimes", "lutimes", "mkstemp", "tempnam"};
+
+  errno = ENOSYS;
+  return js_syscallerror_throw(ctx, names[magic]);
+}
+#endif
 
 static JSValue
 js_misc_getx(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[], int magic) {
@@ -4371,7 +4471,6 @@ js_misc_osfhandle(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst 
   return ret;
 }
 
-#ifndef __wasi__
 #if WINDOWS_NATIVE
 static HANDLE raw_handles[2]; /* console input and output ttySetRaw changed */
 static DWORD raw_modes[2];    /* their modes before */
@@ -4458,6 +4557,16 @@ js_misc_ttysetraw(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst 
   }
 
   return JS_NewBool(ctx, vt);
+}
+#elif defined(__wasi__)
+
+/* ttySetRaw without termios: the host owns the terminal mode.
+ *
+ *   returns boolean   false, nothing changed
+ */
+static JSValue
+js_misc_ttysetraw(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[]) {
+  return JS_FALSE;
 }
 #else
 
@@ -4888,7 +4997,6 @@ js_misc_ttyread(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst ar
   r = read(fd, data + off, len);
   return JS_NewInt64(ctx, r < 0 ? -errno : r);
 }
-#endif
 
 static JSValue
 js_misc_job_function(JSContext* ctx, int argc, JSValueConst argv[]) {
@@ -4932,6 +5040,42 @@ JS_MISC_TABLE(js_misc_funcs)
     JS_CFUNC_DEF("mkstemp", 1, js_misc_mkstemp),
 #endif
     JS_CFUNC_DEF("glob", 2, js_misc_glob),
+#ifdef __wasi__
+    JS_CFUNC_MAGIC_DEF("exec", 0, js_misc_unsupported, 0),
+    JS_CFUNC_MAGIC_DEF("watch", 0, js_misc_unsupported, 1),
+    JS_CFUNC_MAGIC_DEF("fchown", 0, js_misc_unsupported, 2),
+    JS_CFUNC_MAGIC_DEF("lchown", 0, js_misc_unsupported, 3),
+    JS_CFUNC_MAGIC_DEF("futimes", 0, js_misc_unsupported, 4),
+    JS_CFUNC_MAGIC_DEF("lutimes", 0, js_misc_unsupported, 5),
+    JS_CFUNC_MAGIC_DEF("mkstemp", 0, js_misc_unsupported, 6),
+    JS_CFUNC_MAGIC_DEF("tempnam", 0, js_misc_unsupported, 7),
+    JS_PROP_INT32_DEF("IN_ACCESS", (int32_t)0x1u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_MODIFY", (int32_t)0x2u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_ATTRIB", (int32_t)0x4u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_CLOSE_WRITE", (int32_t)0x8u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_CLOSE_NOWRITE", (int32_t)0x10u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_CLOSE", (int32_t)0x18u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_OPEN", (int32_t)0x20u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_MOVED_FROM", (int32_t)0x40u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_MOVED_TO", (int32_t)0x80u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_MOVE", (int32_t)0xc0u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_CREATE", (int32_t)0x100u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_DELETE", (int32_t)0x200u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_DELETE_SELF", (int32_t)0x400u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_MOVE_SELF", (int32_t)0x800u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_ALL_EVENTS", (int32_t)0xfffu, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_UNMOUNT", (int32_t)0x2000u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_Q_OVERFLOW", (int32_t)0x4000u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_IGNORED", (int32_t)0x8000u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_ONLYDIR", (int32_t)0x1000000u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_DONT_FOLLOW", (int32_t)0x2000000u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_EXCL_UNLINK", (int32_t)0x4000000u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_MASK_ADD", (int32_t)0x20000000u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_ISDIR", (int32_t)0x40000000u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_ONESHOT", (int32_t)0x80000000u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("IN_NONBLOCK", (int32_t)0x800u, JS_PROP_CONFIGURABLE),
+    JS_PROP_INT32_DEF("inotify_event_size", 16, 0),
+#endif
 #if defined(HAVE_WORDEXP)
     JS_CFUNC_DEF("wordexp", 2, js_misc_wordexp),
 #endif
@@ -5081,10 +5225,14 @@ JS_MISC_TABLE(js_misc_funcs)
     JS_CONSTANT(O_APPEND),
     JS_CONSTANT(O_CLOEXEC),
     JS_CONSTANT(O_CREAT),
+#ifdef O_DIRECT
     JS_CONSTANT(O_DIRECT),
+#endif
     JS_CONSTANT(O_DSYNC),
     JS_CONSTANT(O_EXCL),
+#ifdef O_NOATIME
     JS_CONSTANT(O_NOATIME),
+#endif
     JS_CONSTANT(O_NOCTTY),
     JS_CONSTANT(O_NONBLOCK),
     JS_CONSTANT(O_RDONLY),
@@ -5130,12 +5278,10 @@ JS_MISC_TABLE(js_misc_funcs)
 #if defined(HAVE_GETTID)
     JS_CFUNC_MAGIC_DEF("gettid", 0, js_misc_getx, FUNC_GETTID),
 #endif
-#ifndef __wasi__
     JS_CFUNC_MAGIC_DEF("getpid", 0, js_misc_getx, FUNC_GETPID),
     JS_CFUNC_MAGIC_DEF("getppid", 0, js_misc_getx, FUNC_GETPPID),
-#endif
     JS_CFUNC_MAGIC_DEF("getsid", 0, js_misc_getx, FUNC_GETSID),
-#if !defined(__wasi__) && !defined(_WIN32)
+#ifndef _WIN32
     JS_CFUNC_MAGIC_DEF("getuid", 0, js_misc_getx, FUNC_GETUID),
     JS_CFUNC_MAGIC_DEF("getgid", 0, js_misc_getx, FUNC_GETGID),
     JS_CFUNC_MAGIC_DEF("geteuid", 0, js_misc_getx, FUNC_GETEUID),

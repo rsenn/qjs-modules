@@ -365,18 +365,18 @@ js_path_method(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst arg
       break;
     }
 
-#ifndef __wasi__
     case PATH_GETHOME: {
       const char* home;
 #ifdef _WIN32
       home = getenv("USERPROFILE");
+#elif defined(__wasi__)
+      home = getenv("HOME");
 #else
       home = path_gethome(getuid());
 #endif
       ret = home ? JS_NewString(ctx, home) : JS_NULL;
       break;
     }
-#endif
 
     case PATH_SKIP: {
       uint64_t n = 0;
@@ -764,9 +764,7 @@ static const JSCFunctionListEntry js_path_funcs[] = {
     JS_CFUNC_MAGIC_DEF("extname", 1, js_path_method, PATH_EXTNAME),
     JS_CFUNC_MAGIC_DEF("fnmatch", 1, js_path_method, PATH_FNMATCH),
     JS_CFUNC_MAGIC_DEF("getcwd", 1, js_path_method, PATH_GETCWD),
-#ifndef __wasi__
     JS_CFUNC_MAGIC_DEF("gethome", 1, js_path_method, PATH_GETHOME),
-#endif
     JS_CFUNC_MAGIC_DEF("isAbsolute", 1, js_path_method, PATH_IS_ABSOLUTE),
     JS_CFUNC_MAGIC_DEF("isDirectory", 1, js_path_istype, PATH_TYPE(S_IFDIR)),
     JS_CFUNC_MAGIC_DEF("isFile", 1, js_path_istype, PATH_TYPE(S_IFREG)),

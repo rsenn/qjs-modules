@@ -3231,5 +3231,9 @@ To investigate, in order:
 5. [ ] The REPL on the terminal page of `WASI.md`: `jsm_interactive_start`, history in the VFS, `repl.loadSaveOptions()`.
 6. [ ] Write the result up (`doc/qjsm.md` section or `doc/wasm-runtime-evaluation.md`), then split it into tasks.
 
+- [x] (2026-12-28, for js-engines) static wasi-sdk build of the whole tree finishes, `MODULE_WASM` is forced off on
+      WASI and emscripten. Left out on WASI: `sockets`, `child_process`, Workers, processes and users.
+- [ ] on WASI `test-path.js` fails 4 of 24: no `/dev/fd`, `/tmp` or `/proc/self/cwd`, and `relative()` from cwd `/`.
+
 Depends on: `~/Sources/quickjs/WASI.md` tasks 1-5 (Node harness, host core, tty flavour, blocking input) for step 4-5; steps
 1-3 are independent and can start any time. Related: the "wasm engine with legacy exception handling" entry above.

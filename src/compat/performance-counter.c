@@ -66,6 +66,11 @@ performance_counter_gettime(int X, struct timespec* tv) {
 #else
 int
 performance_counter_gettime(int X, struct timespec* tv) {
+#ifdef __wasi__
+  /* clockid_t is a pointer here: 0 is realtime, anything else monotonic */
+  return clock_gettime(X == 0 ? CLOCK_REALTIME : CLOCK_MONOTONIC, tv);
+#else
   return clock_gettime(X, tv);
+#endif
 }
 #endif /* WINDOWS_NATIVE */

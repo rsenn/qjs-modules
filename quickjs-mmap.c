@@ -15,6 +15,10 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <stdio.h>
+#ifdef __wasi__
+/* the emulation has no msync: it cannot write a mapping back */
+#define msync(addr, len, flags) ((void)(addr), (void)(len), (void)(flags), errno = ENOSYS, -1)
+#endif
 #endif
 
 /**

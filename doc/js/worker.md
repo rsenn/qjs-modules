@@ -4,6 +4,7 @@ Source: `lib/worker.js`, `lib/worker-entry.js`, `lib/node/worker_threads.js` —
 globals after `import 'globals'` (qjsm only)
 
 `Worker` as in the browser and Bun, on top of QuickJS `os.Worker` (which is not an EventTarget).
+In a build without threads (WASI) the module loads and `new Worker()` throws a `TypeError`.
 
 ```js
 // main.js
