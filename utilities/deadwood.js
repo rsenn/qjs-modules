@@ -1,14 +1,14 @@
 #!/usr/bin/env qjsm
 
-// deadwood - interactive dead C function finder/remover.
-//
-// Generic harness around nm-symbols.js's `findDeadFunctions()` (detection) and
-// remove-dead-functions.js's `removeDeadFunctions()` (surgical removal): point it at
-// a project's built binaries (.so/.a/.o/executables) and its C source dirs, review the
-// candidates in a terminal list (space to toggle one, '/' to toggle a regex-matched
-// group), then confirm by retyping a generated phrase before anything is deleted.
-// Not qjs-modules-specific - works for any C project built with
-// -ffunction-sections/-fdata-sections -fno-inline + --gc-sections.
+/* deadwood - interactive dead C function finder/remover.
+
+   Generic harness around nm-symbols.js's `findDeadFunctions()` (detection) and
+   remove-dead-functions.js's `removeDeadFunctions()` (surgical removal): point it at
+   a project's built binaries (.so/.a/.o/executables) and its C source dirs, review the
+   candidates in a terminal list (space to toggle one, '/' to toggle a regex-matched
+   group), then confirm by retyping a generated phrase before anything is deleted.
+   Not qjs-modules-specific - works for any C project built with
+   -ffunction-sections/-fdata-sections -fno-inline + --gc-sections. */
 
 import * as std from 'std';
 import { puts, exit } from 'std';
@@ -44,7 +44,7 @@ function printHelp() {
   exit(0);
 }
 
-// --- interactive picker ------------------------------------------------------------
+/* --- interactive picker ------------------------------------------------------------ */
 
 /**
  * Terminal list widget: lets the user redact `items` down to the subset that should
@@ -201,7 +201,7 @@ function render(items, selected, cursor, scroll, visibleRows, cols, status) {
   std.out.flush();
 }
 
-// --- confirmation --------------------------------------------------------------
+/* --- confirmation -------------------------------------------------------------- */
 
 function confirm(count, fileCount) {
   const phrase = `remove ${count}`;
@@ -215,7 +215,7 @@ function confirm(count, fileCount) {
   return line != null && line.trim() == phrase;
 }
 
-// --- main ------------------------------------------------------------------------
+/* --- main ------------------------------------------------------------------------ */
 
 function main(...args) {
   const params = getOpt(OPTIONS, args);
