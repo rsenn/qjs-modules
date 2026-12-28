@@ -14,6 +14,8 @@
 	-b converts the files themselves. --ignore-case is now -I.
 	* utilities/extract-comments.js: a file that starts with a byte order
 	mark is read like any other, --to-block keeps the mark.
+	* utilities/{nm-symbols,remove-dead-functions,runtime-diff,
+	source-scanner,unused-functions}.js: // comments are block comments.
 	* utilities/: removed the unused functions of extract-structs.js,
 	jsonpp.js, list-exports.js and resolve-imports.js.
 	* examples/html2md.js: CSS, scripts, svg, templates and navigation no

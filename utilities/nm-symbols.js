@@ -63,7 +63,7 @@ class ObjectDependencyGraph {
     const includedObjects = new Set();
     const worklist = [];
 
-    // Seed the graph with the entry point symbol's owners
+    /* Seed the graph with the entry point symbol's owners */
     const entryObjs = this.#symbolOwners.get(entryPoint);
 
     if(entryObjs) {
@@ -73,7 +73,7 @@ class ObjectDependencyGraph {
       }
     }
 
-    // Iteratively resolve dependencies (archive/object linking simulation)
+    /* Iteratively resolve dependencies (archive/object linking simulation) */
     const processedObjs = new Set();
 
     while(worklist.length > 0) {
@@ -148,19 +148,19 @@ class FunctionDependencyGraph {
       const { symbols, relocs, calls } = data;
       if(!symbols) continue;
 
-      // Group defined symbols by section for efficient range lookups
+      /* Group defined symbols by section for efficient range lookups */
       const symbolsBySection = new Map();
       for(const sym of symbols) {
         this.#allSymbols.add(sym.symbol);
         if(sym.type === 'U' || !sym.section) continue;
 
-        // Only a global ('g') binding makes a file a valid cross-file dependency target.
-        // A local ('l', i.e. `static`) symbol is private to its own translation unit - many
-        // files can each have their own same-named local copy (e.g. `static inline` helpers
-        // from quickjs.h like JS_FreeValue), and an unrelated file's copy must never be
-        // treated as satisfying a reference resolved elsewhere. symbolsBySection stays
-        // unrestricted since it's only used to find the caller within *this* file's own
-        // relocations/calls, where local symbols are perfectly valid callers.
+        /* Only a global ('g') binding makes a file a valid cross-file dependency target.
+           A local ('l', i.e. `static`) symbol is private to its own translation unit - many
+           files can each have their own same-named local copy (e.g. `static inline` helpers
+           from quickjs.h like JS_FreeValue), and an unrelated file's copy must never be
+           treated as satisfying a reference resolved elsewhere. symbolsBySection stays
+           unrestricted since it's only used to find the caller within *this* file's own
+           relocations/calls, where local symbols are perfectly valid callers. */
         if(sym.type === 'g') this.#symbolOwners.getOrInsertComputed(sym.symbol, () => new Set()).add(fileName);
         symbolsBySection.getOrInsertComputed(sym.section, () => []).push(sym);
       }
@@ -176,12 +176,12 @@ class FunctionDependencyGraph {
 
       if(relocs)
         for(const reloc of relocs) {
-          // A reference to a local (static) symbol from data - e.g. a function pointer
-          // sitting in a JSCFunctionListEntry table built by JS_CFUNC_MAGIC_DEF/
-          // JS_CGETSET_MAGIC_DEF - is emitted section-relative ('.text+0x1234') rather
-          // than by name, since the assembler can't name a local symbol from another
-          // section/object. Resolve it back to whichever local symbol actually occupies
-          // that offset in this same file, so it isn't lost as a reference to '.text'.
+          /* A reference to a local (static) symbol from data - e.g. a function pointer
+             sitting in a JSCFunctionListEntry table built by JS_CFUNC_MAGIC_DEF/
+             JS_CGETSET_MAGIC_DEF - is emitted section-relative ('.text+0x1234') rather
+             than by name, since the assembler can't name a local symbol from another
+             section/object. Resolve it back to whichever local symbol actually occupies
+             that offset in this same file, so it isn't lost as a reference to '.text'. */
           let symbol = reloc.symbol;
 
           if(symbol.startsWith('.') && symbolsBySection.has(symbol)) {
@@ -196,7 +196,7 @@ class FunctionDependencyGraph {
           const sectionSyms = symbolsBySection.get(reloc.section);
           if(!sectionSyms) continue;
 
-          // Check if the relocation offset falls within the symbol's address range
+          /* Check if the relocation offset falls within the symbol's address range */
           for(const sym of sectionSyms)
             if(reloc.offset >= sym.start && reloc.offset < sym.start + sym.size) {
               addCall(sym.symbol, symbol);
@@ -204,9 +204,9 @@ class FunctionDependencyGraph {
             }
         }
 
-      // Direct calls to local/static symbols are resolved by the assembler and never show
-      // up as relocations (see parseObjdumpSymbols); the disassembly already gives us the
-      // caller and callee by name, so no section/offset lookup is needed here.
+      /* Direct calls to local/static symbols are resolved by the assembler and never show
+         up as relocations (see parseObjdumpSymbols); the disassembly already gives us the
+         caller and callee by name, so no section/offset lookup is needed here. */
       if(calls)
         for(const { caller, callee } of calls) {
           this.#allSymbols.add(callee);
@@ -230,7 +230,7 @@ class FunctionDependencyGraph {
     const includedObjects = new Set();
     const worklist = [];
 
-    // Seed the graph with the entry point symbol's owners
+    /* Seed the graph with the entry point symbol's owners */
     const entryObjs = this.#symbolOwners.get(entryPoint);
     if(entryObjs)
       for(const obj of entryObjs) {
@@ -238,7 +238,7 @@ class FunctionDependencyGraph {
         worklist.push(obj);
       }
 
-    // Iteratively resolve dependencies via file references
+    /* Iteratively resolve dependencies via file references */
     const processedObjs = new Set();
     while(worklist.length > 0) {
       const obj = worklist.pop();
@@ -261,7 +261,7 @@ class FunctionDependencyGraph {
 
     const unusedObjects = allObjects.filter(obj => !includedObjects.has(obj));
 
-    // unusedSymbols are symbols never referenced in a reloc
+    /* unusedSymbols are symbols never referenced in a reloc */
     const unusedSymbols = [];
     for(const sym of this.#allSymbols) if(!this.#referencedInRelocs.has(sym)) unusedSymbols.push(sym);
 
@@ -623,8 +623,8 @@ if(isMainModule(import.meta.url)) main(...scriptArgs.slice(1));
 function main(...args) {
   const ENTRY_POINT = 'js_init_module';
 
-  // The full call graph text dump can be huge for a well-connected entry point, so it's
-  // opt-in only via --graph, rather than printed unconditionally.
+  /* The full call graph text dump can be huge for a well-connected entry point, so it's
+     opt-in only via --graph, rather than printed unconditionally. */
   const params = getOpt(OPTIONS, args);
   const showGraph = !!params.graph;
   const paths = params['@'];
@@ -682,15 +682,15 @@ function main(...args) {
 function* searchPaths(paths) {
   if(typeof paths == 'string') paths = [paths];
 
-  // Process arguments: if an argument is a directory, search it using os.readdir()[cite: 2]
+  /* Process arguments: if an argument is a directory, search it using os.readdir()[cite: 2] */
   for(const p of paths) {
     const [entries, err] = readdir(p);
 
     if(!err && entries) {
-      // It is a directory; filter entries matching pattern
+      /* It is a directory; filter entries matching pattern */
       for(const entry of entries) if(/\.(a|o|obj|lib)$/i.test(entry)) yield `${p}/${entry}`;
     } else {
-      // Treat as a direct file path
+      /* Treat as a direct file path */
       yield p;
     }
   }
@@ -699,9 +699,9 @@ function* searchPaths(paths) {
 function* searchSoFiles(paths) {
   if(typeof paths == 'string') paths = [paths];
 
-  // Besides the .so modules, also pick up the qjsm executable if the build dir has
-  // one: it's the only other build target linking src/include utils, and functions
-  // it alone calls shouldn't be reported as dead just because no .so uses them.
+  /* Besides the .so modules, also pick up the qjsm executable if the build dir has
+     one: it's the only other build target linking src/include utils, and functions
+     it alone calls shouldn't be reported as dead just because no .so uses them. */
   for(const p of paths) {
     const [entries, err] = readdir(p);
 
@@ -781,9 +781,9 @@ function collectDefinedFunctionSymbols(soFiles) {
  * @returns {Object}
  */
 function* rootModuleFiles() {
-  // The quickjs-<name>.c/.h module sources live flat in the repo root, alongside
-  // include/ and src/ - not nested under either, so sourceDirs' recursive walk
-  // never sees them; scan for them separately.
+  /* The quickjs-<name>.c/.h module sources live flat in the repo root, alongside
+     include/ and src/ - not nested under either, so sourceDirs' recursive walk
+     never sees them; scan for them separately. */
   const [entries, err] = readdir('.');
   if(err || !entries) return;
 
@@ -799,10 +799,10 @@ function* rootModuleFiles() {
  * deleted).
  */
 function findPlatformGuardedLines(source) {
-  // #if/#ifdef/#elif conditions mentioning these are almost always gating code for a
-  // platform other than "this build" (this tool only ever runs against a single Linux
-  // build) - a #if defined(_WIN32) block compiles to nothing here regardless of
-  // whether that code is actually dead on Windows, so it must never be reported dead.
+  /* #if/#ifdef/#elif conditions mentioning these are almost always gating code for a
+     platform other than "this build" (this tool only ever runs against a single Linux
+     build) - a #if defined(_WIN32) block compiles to nothing here regardless of
+     whether that code is actually dead on Windows, so it must never be reported dead. */
   const PLATFORM_MACRO_RE = /\b(_WIN32|_WIN64|__CYGWIN__|__MSYS__|__MINGW32__|__APPLE__|__ANDROID__)\b/;
 
   const lines = source.split('\n');
@@ -867,15 +867,15 @@ function collectRelocationReferencedSymbols(soPaths) {
   const symbols = new Set();
   if(objFiles.length == 0) return symbols;
 
-  // DWARF sections (.debug_info, .debug_aranges, etc.) carry a relocation to every
-  // compiled function's own address for debug-metadata purposes, regardless of
-  // whether anything actually calls it - counting those would make this cross-check
-  // useless (every function would look "referenced"). Only relocations from a real
-  // code/data section count as a genuine usage signal.
-  // Allow-list, not a block-list: metadata sections that reference every function
-  // regardless of usage keep turning up (.debug_*, .eh_frame's unwind info, ...) -
-  // safer to only trust the section kinds that are actually code/data referencing
-  // something, rather than trying to enumerate every metadata section that isn't.
+  /* DWARF sections (.debug_info, .debug_aranges, etc.) carry a relocation to every
+     compiled function's own address for debug-metadata purposes, regardless of
+     whether anything actually calls it - counting those would make this cross-check
+     useless (every function would look "referenced"). Only relocations from a real
+     code/data section count as a genuine usage signal.
+     Allow-list, not a block-list: metadata sections that reference every function
+     regardless of usage keep turning up (.debug_*, .eh_frame's unwind info, ...) -
+     safer to only trust the section kinds that are actually code/data referencing
+     something, rather than trying to enumerate every metadata section that isn't. */
   const REAL_SECTION_RE = /^\.(text|data|rodata|bss)(\.|$)/;
   let inRealSection = false;
 
@@ -941,11 +941,11 @@ export function findDeadFunctions(sourceDirs, soPaths) {
     const source = loadFile(file);
     if(source == null) continue;
 
-    // A function whose name is itself #define'd in the same file (e.g. the
-    // `#define JS_INIT_MODULE js_init_module_foo` / `JS_INIT_MODULE(ctx, name) {...}`
-    // pattern every module uses for its entry point) links under the macro-expanded
-    // name, not the literal source text - can't check symbol presence without running
-    // the preprocessor, so these are skipped rather than misreported as dead.
+    /* A function whose name is itself #define'd in the same file (e.g. the
+       `#define JS_INIT_MODULE js_init_module_foo` / `JS_INIT_MODULE(ctx, name) {...}`
+       pattern every module uses for its entry point) links under the macro-expanded
+       name, not the literal source text - can't check symbol presence without running
+       the preprocessor, so these are skipped rather than misreported as dead. */
     const macroNames = new Set([...source.matchAll(/^#define\s+(\w+)\b/gm)].map(m => m[1]));
     const guardedLines = findPlatformGuardedLines(source);
 
@@ -980,22 +980,22 @@ export function findDeadFunctions(sourceDirs, soPaths) {
 }
 
 function runCommand(...args) {
-  // Create a pipe for non-blocking process output communication
+  /* Create a pipe for non-blocking process output communication */
   const p = pipe();
   if(!p) throw new Error('Failed to create OS pipe');
 
   const [fd, stdout] = p;
 
-  // Run command non-blocking (`block: false`), redirecting stdout to the pipe's write end
+  /* Run command non-blocking (`block: false`), redirecting stdout to the pipe's write end */
   const pid = exec(args, {
     stdout,
     block: false,
   });
 
-  // Close the write file descriptor in the parent so EOF is triggered upon child exit
+  /* Close the write file descriptor in the parent so EOF is triggered upon child exit */
   close(stdout);
 
-  // Open the read file descriptor using std.fdopen[cite: 2]
+  /* Open the read file descriptor using std.fdopen[cite: 2] */
   const file = fdopen(fd, 'r');
 
   if(!file) {
@@ -1045,22 +1045,22 @@ function parseNmSymbols(paths, symbolType) {
 
   if(files.length === 0) return {};
 
-  // Create a pipe for non-blocking process output communication
+  /* Create a pipe for non-blocking process output communication */
   const p = pipe();
   if(!p) throw new Error('Failed to create OS pipe');
 
   const [read_fd, write_fd] = p;
 
-  // Run 'nm -A' non-blocking (`block: false`), redirecting stdout to the pipe's write end
+  /* Run 'nm -A' non-blocking (`block: false`), redirecting stdout to the pipe's write end */
   const lines = runCommand('nm', '-A', ...files);
   const result = {};
 
-  // Read line-by-line using .getline()[cite: 2]
+  /* Read line-by-line using .getline()[cite: 2] */
   for(const line of lines) {
     if(!line) continue;
 
-    // The layout of nm -A output prefixes each line with the containing file/archive member:
-    // "<[archive:]file(s)>:[address] <type> <name>"
+    /* The layout of nm -A output prefixes each line with the containing file/archive member:
+       "<[archive:]file(s)>:[address] <type> <name>" */
     const { index } = / [A-Za-z?-] /.exec(line) ?? { index: -1 };
 
     if(index == -1) continue; // throw new SyntaxError(`Line '${line}' doesn't match <[archive:]file(s)>:[address] <type> <name>`);
@@ -1075,10 +1075,10 @@ function parseNmSymbols(paths, symbolType) {
     const name = parts[parts.length - 1];
     const type = parts[parts.length - 2];
 
-    // Validate that the symbol type matches standard single-character nm types (e.g., U, T)
+    /* Validate that the symbol type matches standard single-character nm types (e.g., U, T) */
     if(!/^[A-Za-z?-]$/.test(type)) continue;
 
-    // Build the nested object hash structure: { filename: { symbols: [{ symbol, type }] } }
+    /* Build the nested object hash structure: { filename: { symbols: [{ symbol, type }] } } */
     if(!symbolType || symbolType?.(type)) (result[objFileName] ??= { symbols: [] }).symbols.push({ symbol: name, type });
   }
 
@@ -1100,7 +1100,7 @@ function parseObjdumpSymbols(paths) {
 
   if(resolvedFiles.length === 0) return {};
 
-  // Order arguments: object files first, then archives (.a or .lib)
+  /* Order arguments: object files first, then archives (.a or .lib) */
   const objectFiles = [];
   const archiveFiles = [];
 
@@ -1308,9 +1308,9 @@ function parseLocalCalls(objectFiles, archiveFiles, fileDataMap) {
 
   const FUNC_LABEL_RE = /^[0-9A-Fa-f]+ <(.+)>:$/;
   const CALL_RE = /\bcallq?\s+[0-9A-Fa-f]+\s*<([^>+]+)>\s*$/;
-  // Any RIP-relative operand (lea, mov, ...) that objdump could resolve gets an inline
-  // '# <addr> <name>' comment - this is how a function's address gets taken to be passed
-  // around as a pointer (e.g. the js_<name>_init passed to JS_NewCModule), not called directly.
+  /* Any RIP-relative operand (lea, mov, ...) that objdump could resolve gets an inline
+     '# <addr> <name>' comment - this is how a function's address gets taken to be passed
+     around as a pointer (e.g. the js_<name>_init passed to JS_NewCModule), not called directly. */
   const RIP_REF_RE = /#\s*[0-9A-Fa-f]+\s*<([^>+]+)>\s*$/;
 
   let archiveName = null;
@@ -1354,10 +1354,10 @@ function parseLocalCalls(objectFiles, archiveFiles, fileDataMap) {
     const entry = key && fileDataMap.get(key);
     if(!entry) continue;
 
-    // Only trust an exact-address target when it actually names a local symbol defined in
-    // this file - an unrelocated external call/reference's zeroed-out displacement can, by
-    // coincidence, disassemble to an exact match too. For a RIP_REF_RE match (pointer take,
-    // not a call), also require the target to actually be a function, not arbitrary local data.
+    /* Only trust an exact-address target when it actually names a local symbol defined in
+       this file - an unrelocated external call/reference's zeroed-out displacement can, by
+       coincidence, disassemble to an exact match too. For a RIP_REF_RE match (pointer take,
+       not a call), also require the target to actually be a function, not arbitrary local data. */
     const sym = entry.symbols.find(s => s.symbol === callee && s.type === 'l');
     if(!sym) continue;
     if(refMatch && sym.f !== 'F') continue;

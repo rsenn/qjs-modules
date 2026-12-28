@@ -1,64 +1,64 @@
 #!/usr/bin/env qjsm
 
-// source-scanner.js - non-preprocessing C source scanner.
-//
-// Tokenizes .c/.h files with lexer/c.js (no macro expansion: #define/#pragma/etc are
-// opaque). Follows local `#include "..."` lines into the same scan (system
-// `#include <...>` headers are skipped - not ours to report on). Streams one NDJSON
-// record per identifier token reached this way:
-//
-//   { name, type, file, range, conditions, static?, context? }
-//
-// `type` is 'proto' (prototype, ends in ';'), 'decl' (definition, has a '{...}' body -
-// both detected the same way lib/c-functions.js's scanTopLevel() does: a top-level
-// `name '(' ... ')'` shape, and both carry `static` - whether the declaration itself
-// has internal linkage, relevant because a name-only usage correlation has to scope a
-// static function's uses to the same file, or two same-named statics in different
-// files mask each other) or 'ref' (any other identifier that matches a name already
-// seen as a 'proto' or 'decl' - a known function - earlier in this same scan; type
-// names/locals/struct fields never match one, so they're never reported as 'ref').
-// Single-pass and streaming (no full pre-scan): a use reached before its matching
-// proto/decl - e.g. a .c file processed before the header declaring a function it
-// calls, depending on #include order across the given entry files - is silently not
-// reported, an accepted tradeoff for staying streamable. `range` is `[startLine,
-// endLine]` (equal for a single-token ref). Comments/whitespace are never tokenized
-// as identifiers, so they're never reported.
-//
-// `conditions` is the stack of enclosing `#if`/`#ifdef`/`#ifndef`/`#elif`/`#else`
-// directive texts active at this token, outermost first - tracked, not evaluated (no
-// macro expansion means there's no way to know which branch is "real"; both sides of
-// an `#ifdef`/`#else` get scanned and reported, tagged with which branch they're in).
-// A consequence of not evaluating: if the two branches of one `#if` open/close a
-// different number of braces than each other (rare but real, e.g. an `#ifdef`
-// wrapping only an opening or closing brace of an otherwise-shared block), the brace
-// depth this scanner computes past that point can drift - same class of imprecision
-// already accepted for macro-generated code.
-//
-// `context` (only on 'ref' records) says where the identifier was found: `{ in:
-// 'function'|'data', static, enclosing }` - `in: 'function'` means inside a function
-// body (`enclosing` = that function's name, `static` = whether it's a static
-// function); `in: 'data'` means a top-level declarator/initializer, e.g. a
-// `JSCFunctionListEntry` table (`enclosing` = the declared name if found, `static` =
-// whether the declaration itself is static - relevant because a `static` table's
-// references are only reachable from within this same file, unlike an exported one).
-//
-// This is a pure source-level alternative to nm-symbols.js's compiled-binary
-// approach: no build required, so it's immune to inlining/-O level/linker
-// --gc-sections differences entirely (the actual blocker nm-symbols.js has - see
-// TODO.md), and in particular it sees a function-pointer-table entry (`.u.func.cfunc.
-// generic = js_foo`) as a 'ref' in `data` context, something no compiled-binary
-// symbol/relocation walk short of a full call graph can tell apart from "the table
-// itself is dead". Its own known blind spot: it correlates by bare name, so two
-// same-named `static` functions in different files can mask each other (same caveat
-// remove-dead-functions.js's docstring already gives for name-only matching) - the
-// `context.static` flag on 'ref' records is there so a consumer can restrict
-// correlation to same-file uses for a `static` definition instead of matching
-// project-wide.
-//
-// No bracket ('[' ']') balancing is needed: function bodies/signatures never require
-// array-subscript nesting awareness to find their boundaries (paren/brace balancing
-// alone suffices), and a bare identifier used as an array index still classifies
-// correctly as a 'ref' without it.
+/* source-scanner.js - non-preprocessing C source scanner.
+
+   Tokenizes .c/.h files with lexer/c.js (no macro expansion: #define/#pragma/etc are
+   opaque). Follows local `#include "..."` lines into the same scan (system
+   `#include <...>` headers are skipped - not ours to report on). Streams one NDJSON
+   record per identifier token reached this way:
+
+     { name, type, file, range, conditions, static?, context? }
+
+   `type` is 'proto' (prototype, ends in ';'), 'decl' (definition, has a '{...}' body -
+   both detected the same way lib/c-functions.js's scanTopLevel() does: a top-level
+   `name '(' ... ')'` shape, and both carry `static` - whether the declaration itself
+   has internal linkage, relevant because a name-only usage correlation has to scope a
+   static function's uses to the same file, or two same-named statics in different
+   files mask each other) or 'ref' (any other identifier that matches a name already
+   seen as a 'proto' or 'decl' - a known function - earlier in this same scan; type
+   names/locals/struct fields never match one, so they're never reported as 'ref').
+   Single-pass and streaming (no full pre-scan): a use reached before its matching
+   proto/decl - e.g. a .c file processed before the header declaring a function it
+   calls, depending on #include order across the given entry files - is silently not
+   reported, an accepted tradeoff for staying streamable. `range` is `[startLine,
+   endLine]` (equal for a single-token ref). Comments/whitespace are never tokenized
+   as identifiers, so they're never reported.
+
+   `conditions` is the stack of enclosing `#if`/`#ifdef`/`#ifndef`/`#elif`/`#else`
+   directive texts active at this token, outermost first - tracked, not evaluated (no
+   macro expansion means there's no way to know which branch is "real"; both sides of
+   an `#ifdef`/`#else` get scanned and reported, tagged with which branch they're in).
+   A consequence of not evaluating: if the two branches of one `#if` open/close a
+   different number of braces than each other (rare but real, e.g. an `#ifdef`
+   wrapping only an opening or closing brace of an otherwise-shared block), the brace
+   depth this scanner computes past that point can drift - same class of imprecision
+   already accepted for macro-generated code.
+
+   `context` (only on 'ref' records) says where the identifier was found: `{ in:
+   'function'|'data', static, enclosing }` - `in: 'function'` means inside a function
+   body (`enclosing` = that function's name, `static` = whether it's a static
+   function); `in: 'data'` means a top-level declarator/initializer, e.g. a
+   `JSCFunctionListEntry` table (`enclosing` = the declared name if found, `static` =
+   whether the declaration itself is static - relevant because a `static` table's
+   references are only reachable from within this same file, unlike an exported one).
+
+   This is a pure source-level alternative to nm-symbols.js's compiled-binary
+   approach: no build required, so it's immune to inlining/-O level/linker
+   --gc-sections differences entirely (the actual blocker nm-symbols.js has - see
+   TODO.md), and in particular it sees a function-pointer-table entry (`.u.func.cfunc.
+   generic = js_foo`) as a 'ref' in `data` context, something no compiled-binary
+   symbol/relocation walk short of a full call graph can tell apart from "the table
+   itself is dead". Its own known blind spot: it correlates by bare name, so two
+   same-named `static` functions in different files can mask each other (same caveat
+   remove-dead-functions.js's docstring already gives for name-only matching) - the
+   `context.static` flag on 'ref' records is there so a consumer can restrict
+   correlation to same-file uses for a `static` definition instead of matching
+   project-wide.
+
+   No bracket ('[' ']') balancing is needed: function bodies/signatures never require
+   array-subscript nesting awareness to find their boundaries (paren/brace balancing
+   alone suffices), and a bare identifier used as an array index still classifies
+   correctly as a 'ref' without it. */
 
 import { puts, loadFile, open, exit } from 'std';
 import * as std from 'std';
@@ -378,8 +378,8 @@ function main(...args) {
   const emit = out ? line => out.puts(line) : line => puts(line);
 
   if(params['json-array']) {
-    // One-record lookahead so the comma goes *between* objects (valid JSON) rather
-    // than after every one (which would leave a trailing comma before the final ']').
+    /* One-record lookahead so the comma goes *between* objects (valid JSON) rather
+       than after every one (which would leave a trailing comma before the final ']'). */
     emit('[\n');
     let prev = null;
     for(const record of scanFiles(files, includeDirs)) {

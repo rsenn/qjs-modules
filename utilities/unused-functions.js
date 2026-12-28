@@ -1,37 +1,37 @@
 #!/usr/bin/env qjsm
 
-// unused-functions.js - interactive unused-function browser for source-scanner.js's
-// output.
-//
-// Reads a stream of source-scanner.js records (its NDJSON default, or its -j
-// JSON-array form) from a file argument or stdin, and *while reading* live-builds and
-// redraws a scrollable table: one row per 'decl' (function definition) seen so far,
-// with how many 'ref' records have matched its name project-wide so far. Piped
-// straight from a still-running `source-scanner.js ... -j | tee scan.json |
-// unused-functions.js`, an early function's usage count visibly keeps ticking up as
-// later files in the stream turn out to reference it - the table isn't a snapshot
-// taken after the fact, it's built up live as records arrive.
-//
-// Correlation is by name, scoped by linkage: a `static` decl (internal linkage - can
-// only be called from its own file) is only matched against 'ref' records from that
-// same file, so two same-named statics in different files no longer mask each other;
-// a non-static decl still correlates by bare name project-wide. 'proto' records
-// aren't counted as usage - only 'ref' is, matching "never referenced" in the literal
-// sense.
-//
-// Once ingest finishes (EOF), the view becomes an interactive picker: up/down or j/k
-// to move, space to toggle a selection mark, a/n to select/clear all in the current
-// (filtered) view, 'u' to toggle showing only unused (0-usage) functions, enter to
-// print the selected entries as NDJSON and exit, q/ctrl-c to quit without printing
-// anything.
-//
-// Since stdin may be the data stream itself (piped from source-scanner.js), keyboard
-// input falls back to opening /dev/tty directly when stdin isn't a real terminal -
-// the same trick fzf-style pickers use to accept piped input while staying
-// interactive.
-//
-// Colors (name column, only on non-cursor rows): 0 usages - light red. 1 usage -
-// yellow. 2+ - light green.
+/* unused-functions.js - interactive unused-function browser for source-scanner.js's
+   output.
+
+   Reads a stream of source-scanner.js records (its NDJSON default, or its -j
+   JSON-array form) from a file argument or stdin, and *while reading* live-builds and
+   redraws a scrollable table: one row per 'decl' (function definition) seen so far,
+   with how many 'ref' records have matched its name project-wide so far. Piped
+   straight from a still-running `source-scanner.js ... -j | tee scan.json |
+   unused-functions.js`, an early function's usage count visibly keeps ticking up as
+   later files in the stream turn out to reference it - the table isn't a snapshot
+   taken after the fact, it's built up live as records arrive.
+
+   Correlation is by name, scoped by linkage: a `static` decl (internal linkage - can
+   only be called from its own file) is only matched against 'ref' records from that
+   same file, so two same-named statics in different files no longer mask each other;
+   a non-static decl still correlates by bare name project-wide. 'proto' records
+   aren't counted as usage - only 'ref' is, matching "never referenced" in the literal
+   sense.
+
+   Once ingest finishes (EOF), the view becomes an interactive picker: up/down or j/k
+   to move, space to toggle a selection mark, a/n to select/clear all in the current
+   (filtered) view, 'u' to toggle showing only unused (0-usage) functions, enter to
+   print the selected entries as NDJSON and exit, q/ctrl-c to quit without printing
+   anything.
+
+   Since stdin may be the data stream itself (piped from source-scanner.js), keyboard
+   input falls back to opening /dev/tty directly when stdin isn't a real terminal -
+   the same trick fzf-style pickers use to accept piped input while staying
+   interactive.
+
+   Colors (name column, only on non-cursor rows): 0 usages - light red. 1 usage -
+   yellow. 2+ - light green. */
 
 import * as std from 'std';
 import { puts, exit } from 'std';
@@ -44,8 +44,8 @@ const COLOR_UNUSED = [255, 85, 85]; // light red
 const COLOR_ONCE = [255, 255, 85]; // yellow
 const COLOR_WELL_USED = [85, 255, 85]; // light green
 
-// Names that are real entry points called from outside anything this scanner can
-// see (a dlsym()'d module-loader hook, not a source-level call) - see usagesOf().
+/* Names that are real entry points called from outside anything this scanner can
+   see (a dlsym()'d module-loader hook, not a source-level call) - see usagesOf(). */
 const ALWAYS_USED = new Set(['JS_INIT_MODULE', 'js_init_module']);
 
 function colorForUsages(n) {
@@ -59,7 +59,7 @@ function pad(s, w) {
   return s + ' '.repeat(w - s.length);
 }
 
-// --- ingest --------------------------------------------------------------------
+/* --- ingest -------------------------------------------------------------------- */
 
 /**
  * Reads source-scanner.js records one at a time from `input` (a std FILE), yielding
@@ -104,25 +104,25 @@ class FunctionTable {
     }
   }
 
-  // A `static` function has internal linkage - it can only be called from its own
-  // file, so correlating it by bare name project-wide would let an unrelated
-  // same-named static elsewhere mask it as "used". Scope those to same-file uses;
-  // non-static (external-linkage) names keep the project-wide count.
+  /* A `static` function has internal linkage - it can only be called from its own
+     file, so correlating it by bare name project-wide would let an unrelated
+     same-named static elsewhere mask it as "used". Scope those to same-file uses;
+     non-static (external-linkage) names keep the project-wide count. */
   usagesOf(item) {
     const raw = item.static ? (this.#fileRefCounts.get(`${item.file}:${item.name}`) ?? 0) : (this.#refCounts.get(item.name) ?? 0);
 
-    // JS_INIT_MODULE is the per-module entry point macro (expands to
-    // js_init_module_<name> - the same macro-aliasing case nm-symbols.js's own
-    // skippedMacroAliases handling exists for): the real caller is the module loader
-    // dlsym()-ing the expanded name, never a source-level call this scanner (or any
-    // non-preprocessing scan) can see under either spelling. Never flag it dead.
+    /* JS_INIT_MODULE is the per-module entry point macro (expands to
+       js_init_module_<name> - the same macro-aliasing case nm-symbols.js's own
+       skippedMacroAliases handling exists for): the real caller is the module loader
+       dlsym()-ing the expanded name, never a source-level call this scanner (or any
+       non-preprocessing scan) can see under either spelling. Never flag it dead. */
     if(ALWAYS_USED.has(item.name)) return Math.max(raw, 1);
 
     return raw;
   }
 }
 
-// --- rendering -------------------------------------------------------------------
+/* --- rendering ------------------------------------------------------------------- */
 
 function render(table, view, selected, cursor, scroll, visibleRows, cols, unusedOnly, status) {
   cursorPosition(std.out, 1, 1);
@@ -177,7 +177,7 @@ function render(table, view, selected, cursor, scroll, visibleRows, cols, unused
   std.out.flush();
 }
 
-// --- ingest phase (passive, no key reads - see file header) ----------------------
+/* --- ingest phase (passive, no key reads - see file header) ---------------------- */
 
 function ingestAndShow(input, table, cols, visibleRows) {
   let count = 0;
@@ -196,7 +196,7 @@ function ingestAndShow(input, table, cols, visibleRows) {
   render(table, table.items, new Set(), -1, scroll, visibleRows, cols, false, '');
 }
 
-// --- interactive picker ------------------------------------------------------------
+/* --- interactive picker ------------------------------------------------------------ */
 
 function pick(table, fd, cols0) {
   const selected = new Set();
@@ -258,7 +258,7 @@ function pick(table, fd, cols0) {
   }
 }
 
-// --- main ------------------------------------------------------------------------
+/* --- main ------------------------------------------------------------------------ */
 
 const OPTIONS = {
   help: [false, printHelp, 'h'],

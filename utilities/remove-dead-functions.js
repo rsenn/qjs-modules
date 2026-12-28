@@ -1,15 +1,15 @@
 #!/usr/bin/env qjsm
 
-// Applies a dead-function report - either from `nm-symbols.js --dead-code` (see there
-// for how the report is produced) or the identifier list `extract-c.js -i -L start,end`
-// / `-L range` writes (dead = a function with no references) - by surgically deleting each listed function - and, for
-// functions defined in a .c file, its matching header prototype - via the same
-// paren/brace-balancing token scan lib/c-functions.js uses for detection.
-//
-// The report is meant to be reviewed/trimmed by hand first: this script does no
-// judgment of its own about what's safe to remove, it just removes whatever the
-// (possibly-edited) entries list tells it to. `removeDeadFunctions()` is also usable
-// as a library function (e.g. by deadwood.js) instead of going through the CLI/JSON.
+/* Applies a dead-function report - either from `nm-symbols.js --dead-code` (see there
+   for how the report is produced) or the identifier list `extract-c.js -i -L start,end`
+   / `-L range` writes (dead = a function with no references) - by surgically deleting each listed function - and, for
+   functions defined in a .c file, its matching header prototype - via the same
+   paren/brace-balancing token scan lib/c-functions.js uses for detection.
+
+   The report is meant to be reviewed/trimmed by hand first: this script does no
+   judgment of its own about what's safe to remove, it just removes whatever the
+   (possibly-edited) entries list tells it to. `removeDeadFunctions()` is also usable
+   as a library function (e.g. by deadwood.js) instead of going through the CLI/JSON. */
 
 import { puts, loadFile, open, exit, err } from 'std';
 import { getOpt, isMainModule } from 'util';
@@ -44,7 +44,7 @@ function printHelp() {
   exit(0);
 }
 
-// Names that are called from outside anything a source scan can see.
+/* Names that are called from outside anything a source scan can see. */
 const ALWAYS_USED = new Set(['main']);
 
 function parsePosition(pos) {
@@ -90,7 +90,7 @@ function lineEndInclusive(source, offset) {
   return nl == -1 ? source.length : nl + 1;
 }
 
-// spans: [{declStartOffset, endOffset}, ...], possibly-overlapping-free, any order
+/* spans: [{declStartOffset, endOffset}, ...], possibly-overlapping-free, any order */
 function lineNumber(source, offset) {
   let n = 1;
   for(let i = source.indexOf('\n'); i != -1 && i < offset; i = source.indexOf('\n', i + 1)) n++;
@@ -126,8 +126,8 @@ export function removeDeadFunctions(entries, { apply = false, log = puts, script
   const byFile = new Map();
   for(const e of entries) (byFile.get(e.file) ?? byFile.set(e.file, []).get(e.file)).push(e);
 
-  // fileName -> Map(declStartOffset -> def), for the .c/.h files named directly in the
-  // report, plus any paired headers accumulated as their .c files are processed.
+  /* fileName -> Map(declStartOffset -> def), for the .c/.h files named directly in the
+     report, plus any paired headers accumulated as their .c files are processed. */
   const plan = new Map();
   let skipped = 0;
 
@@ -218,7 +218,7 @@ function main(...args) {
   const raw = JSON.parse(loadFile(jsonPath));
   let entries = Array.isArray(raw) ? raw : raw.deadFunctions;
 
-  // `extract-c.js -i` identifier records carry a `declaration` instead of file/name/startLine
+  /* `extract-c.js -i` identifier records carry a `declaration` instead of file/name/startLine */
   if(Array.isArray(entries) && entries.some(e => 'declaration' in e)) entries = entriesFromIdentifiers(entries);
 
   if(!Array.isArray(entries)) throw new Error(`${jsonPath}: expected an array, a report object with a 'deadFunctions' array, or a extract-c.js -i identifier list`);

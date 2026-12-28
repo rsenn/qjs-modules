@@ -1,27 +1,27 @@
 #!/usr/bin/env qjsm
 
-// runtime-diff.js - compares class/object/module structure across JS runtimes.
-//
-// Generates a small, dependency-free probe script (the describeClass()/describeObject()
-// part of lib/describe.js inlined directly, so it needs no module resolution beyond
-// the names being probed) that:
-//   - dynamically imports each given module name and describeClass()/describeObject()s
-//     every export
-//   - looks up each given global identifier on globalThis and describes it the same way
-//   - prints one line, `##RUNTIME_DIFF##<json>`, with the whole result
-//
-// Runs that script through each selected runtime's CLI (qjsm/node/deno/bun - browser
-// isn't supported: it can't be shelled out to and captured like the others), captures
-// the marker line, and:
-//   - pretty-prints each described export/global back into readable (non-executable,
-//     bodies are empty) JS - a class/object/function skeleton, not the raw JSON
-//   - if more than one runtime ran, diffs the member-name sets per name across
-//     runtimes and reports which are missing/present unevenly
-//
-// Caveats: describeClass()/describeObject() don't preprocess macro-generated members,
-// this only sees own + prototype-chain-walked members (not e.g. Proxy traps), and the
-// diff is member-*names* only (a method present in every runtime but with a different
-// arity/kind isn't flagged - only presence/absence is).
+/* runtime-diff.js - compares class/object/module structure across JS runtimes.
+
+   Generates a small, dependency-free probe script (the describeClass()/describeObject()
+   part of lib/describe.js inlined directly, so it needs no module resolution beyond
+   the names being probed) that:
+     - dynamically imports each given module name and describeClass()/describeObject()s
+       every export
+     - looks up each given global identifier on globalThis and describes it the same way
+     - prints one line, `##RUNTIME_DIFF##<json>`, with the whole result
+
+   Runs that script through each selected runtime's CLI (qjsm/node/deno/bun - browser
+   isn't supported: it can't be shelled out to and captured like the others), captures
+   the marker line, and:
+     - pretty-prints each described export/global back into readable (non-executable,
+       bodies are empty) JS - a class/object/function skeleton, not the raw JSON
+     - if more than one runtime ran, diffs the member-name sets per name across
+       runtimes and reports which are missing/present unevenly
+
+   Caveats: describeClass()/describeObject() don't preprocess macro-generated members,
+   this only sees own + prototype-chain-walked members (not e.g. Proxy traps), and the
+   diff is member-*names* only (a method present in every runtime but with a different
+   arity/kind isn't flagged - only presence/absence is). */
 
 import { puts, exit, loadFile, open, tmpfile, SEEK_SET } from 'std';
 import { exec } from 'os';
@@ -36,13 +36,13 @@ const RUNTIMES = {
 
 const RESULT_MARKER = '##RUNTIME_DIFF##';
 
-// --- process helpers ---------------------------------------------------------------
+/* --- process helpers --------------------------------------------------------------- */
 
-// Captures via a temp file, not a pipe: piped stdout on Node/Bun is written
-// asynchronously, and a large result line (>64KB, the Linux pipe buffer size) can
-// still be in flight - or even get a short write the runtime doesn't retry - when the
-// process exits, silently truncating the JSON. A regular file has no such buffering
-// hazard, at the cost of only reading it after the child has fully exited (block: true).
+/* Captures via a temp file, not a pipe: piped stdout on Node/Bun is written
+   asynchronously, and a large result line (>64KB, the Linux pipe buffer size) can
+   still be in flight - or even get a short write the runtime doesn't retry - when the
+   process exits, silently truncating the JSON. A regular file has no such buffering
+   hazard, at the cost of only reading it after the child has fully exited (block: true). */
 function runCapture(args) {
   const tmp = tmpfile();
   if(!tmp) throw new Error('failed to create temp file');
@@ -66,9 +66,9 @@ function isRuntimeAvailable(bin) {
   return status !== 127;
 }
 
-// --- probe script generation ---------------------------------------------------------
+/* --- probe script generation --------------------------------------------------------- */
 
-// the describe functions of lib/describe.js: everything before its CLI part
+/* the describe functions of lib/describe.js: everything before its CLI part */
 function describeSource() {
   const src = loadFile('lib/describe.js');
 
@@ -209,7 +209,7 @@ function extractResult(output) {
   }
 }
 
-// --- deserialize back into readable JS ----------------------------------------------
+/* --- deserialize back into readable JS ---------------------------------------------- */
 
 function emptyMembers() {
   return { methods: [], getters: [], setters: [], fields: [] };
@@ -227,11 +227,11 @@ function methodPrefix(kind) {
   return kind === 'async' ? 'async ' : kind === 'generator' ? '*' : kind === 'async-generator' ? 'async *' : kind === 'class' ? 'class ' : '';
 }
 
-// A member name is only ever safe to print bare (`foo() {}`, `foo: 1,`) when it's a
-// valid JS identifier - describeClass()/describeObject() also hand back names like
-// "node:module" (a real export key) or "Symbol.iterator" (from their own symbolName()
-// helper), which would otherwise come out as invalid syntax (`node:module: ...`) or a
-// wrong-meaning one (a literal string key instead of the actual well-known symbol).
+/* A member name is only ever safe to print bare (`foo() {}`, `foo: 1,`) when it's a
+   valid JS identifier - describeClass()/describeObject() also hand back names like
+   "node:module" (a real export key) or "Symbol.iterator" (from their own symbolName()
+   helper), which would otherwise come out as invalid syntax (`node:module: ...`) or a
+   wrong-meaning one (a literal string key instead of the actual well-known symbol). */
 function propKey(name) {
   const s = String(name);
   if(/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(s)) return s;
@@ -244,9 +244,9 @@ function renderClassBody(members, indent, prefix = '') {
   for(const f of members.fields) lines.push(`${indent}${prefix}${propKey(f.name)} = ${safeJSON(f.value)}; // ${f.type}`);
   for(const g of members.getters) lines.push(`${indent}${prefix}get ${propKey(g)}() {}`);
   for(const s of members.setters) lines.push(`${indent}${prefix}set ${propKey(s)}(v) {}`);
-  // safeStringify()'s depth cap (utilities/runtime-diff.js's probe script) can replace
-  // a deeply-nested params array with the literal string '[MaxDepth]' - guard against
-  // that not being an array rather than crashing the whole render.
+  /* safeStringify()'s depth cap (utilities/runtime-diff.js's probe script) can replace
+     a deeply-nested params array with the literal string '[MaxDepth]' - guard against
+     that not being an array rather than crashing the whole render. */
   for(const m of members.methods) lines.push(`${indent}${prefix}${methodPrefix(m.kind)}${propKey(m.name)}(${Array.isArray(m.params) ? m.params.join(', ') : ''}) {}`);
   return lines;
 }
@@ -277,14 +277,14 @@ function renderObjectLiteral(desc) {
 
 function renderAny(entry, name) {
   if(!entry) return `// ${name}: (no result)`;
-  // Only the module/global *wrapper* entries carry an explicit `ok` - a bare
-  // describeAny() result (a module's per-export entry) never sets it, so this must
-  // check `=== false`, not just falsiness, or every real result looks like an error.
+  /* Only the module/global *wrapper* entries carry an explicit `ok` - a bare
+     describeAny() result (a module's per-export entry) never sets it, so this must
+     check `=== false`, not just falsiness, or every real result looks like an error. */
   if(entry.ok === false) return `// ${name}: ERROR - ${entry.error}`;
 
-  // Always label by the requested binding name (module export key / global
-  // identifier), not entry.name - describeObject() derives that from
-  // obj.constructor.name, which for a plain object like Math is "Object", not "Math".
+  /* Always label by the requested binding name (module export key / global
+     identifier), not entry.name - describeObject() derives that from
+     obj.constructor.name, which for a plain object like Math is "Object", not "Math". */
   if(entry.kind === 'class') return renderClass({ ...entry, name });
   if(entry.kind === 'function') return renderFunction(entry, name);
   if(entry.kind === 'object') return renderObjectLiteral({ ...entry, name });
@@ -292,7 +292,7 @@ function renderAny(entry, name) {
   return `const ${name} = ${safeJSON(entry.value)}; // ${entry.kind}`;
 }
 
-// --- cross-runtime diff --------------------------------------------------------------
+/* --- cross-runtime diff -------------------------------------------------------------- */
 
 function memberNamesOf(entry) {
   if(!entry || !entry.ok) return [];
@@ -390,7 +390,7 @@ function diffNameList(label, listsByRuntime) {
   return lines.join('\n');
 }
 
-// --- main ------------------------------------------------------------------------
+/* --- main ------------------------------------------------------------------------ */
 
 const OPTIONS = {
   help: [false, printHelp, 'h'],
