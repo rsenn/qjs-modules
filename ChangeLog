@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* utilities/list-exports.js: -h, --help describes every option, a debug
+	line is gone from it. Left unfixed, in BUGS: -f, -r, module names, the
+	second declarator of export const.
+	* tests/unittests/test-utility-help.js: new.
+	* utilities/extract-structs.js: -h, --help. Left unfixed, in BUGS: the
+	script finds no struct and no binding table.
 	* utilities/doc-api.js: -h, --help.
 	* tests/unittests/test-doc-api.js: new.
 	* utilities/resolve-imports.js: --help describes the modes and every

@@ -64,6 +64,35 @@ function parse(lexer, fn = (tok, arr) => {}, ...args) {
   return arr;
 }
 
+const HELP = `Usage: extract-structs.js [OPTIONS] FILE.c...
+       extract-bindings.js [OPTIONS] FILE.c...    same with -S
+
+Meant to print from C sources the struct and typedef declarations, and the
+QuickJS binding tables as JSON. A FILE of -, or no FILE when standard input is
+not a terminal, reads standard input.
+
+NOTE: the scan no longer matches what lexer/c.js yields, the result is empty
+for every input: "cFuncListObjects {}" and "[]". For structs, typedefs,
+enums and functions use:  extract-c.js -t FILE...
+
+Options:
+  -o, --output FILE   write declarations and JSON to FILE instead of stdout,
+                      the cFuncListObjects dump stays on stdout
+  -S, --no-structs    leave out struct and typedef declarations
+  -c, --cfunc         look for binding tables, always on
+  -x, --debug         accepted without effect
+  -h, --help          show this help
+
+Intended output:
+  declarations        each struct or typedef starting in the first column, as
+                      written, separated by blank lines
+  cFuncLists          JSON array, per JSCFunctionListEntry table its name,
+                      location and entries (name and arguments)
+  cFuncListObjects    what each table, class id, prototype and constructor is
+                      attached to (JS_SetPropertyFunctionList, JS_NewClass,
+                      JS_SetClassProto, *_proto = and *_ctor =)
+`;
+
 function main(...args) {
   globalThis.console = new Console({
       inspectOptions: {
@@ -79,6 +108,7 @@ function main(...args) {
     output = std.out;
   let params = getOpt(
     {
+      help: [false, null, 'h'],
       output: [true, file => (output = std.open((outputName = file), 'w+')), 'o'],
       debug: [false, () => (debug = (debug | 0) + 1), 'x'],
       'no-structs': [false, () => (noStructs = true), 'S'],
@@ -87,6 +117,11 @@ function main(...args) {
     },
     args,
   );
+  if(params.help) {
+    std.puts(HELP);
+    return;
+  }
+
   let cFuncLists = [];
   let files = params['@'];
 

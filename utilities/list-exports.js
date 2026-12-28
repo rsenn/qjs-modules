@@ -486,6 +486,50 @@ function ModuleExports(file) {
   }
 }
 
+const HELP = `Usage: list-exports.js [OPTIONS] FILE...
+
+Prints for each module the statement that imports all it exports:
+
+  import { alpha, Gamma, default as a, z } from './a.js'
+
+A default export is named after the file, a.js gives "default as a". The names
+of export * from are included. A FILE of -, or no FILE when standard input is
+not a terminal, reads standard input. Without any FILE on a terminal,
+lib/util.js of the installation is listed. FILE ends in .js, .es or .mjs.
+
+Output:
+  -e, --export             print export { ... } from, instead of import
+  -R, --raw                the names only, one per line
+  -s, --sort               sort the names, default is the order in the file
+  -o, --output FILE        write to FILE instead of stdout
+  -p, --print-files        name each FILE before its result
+  -r, --relative-to PATH   write the module path relative to PATH
+
+Which names:
+  -I, --include REGEXP     only names that match, repeatable: any of them
+  -X, --exclude REGEXP     leave out names that match, repeatable
+  -c, --case-sensitive     -I, -X and -s tell upper from lower case
+  -u, --uppercase          only names starting with an upper case letter
+  -f, --for FILE           only names used as identifiers in FILE
+
+Other:
+  -q, --quiet              no diagnostics, without it "FILE: took Nms" and the
+                           like go to stderr
+  -x, --debug              more diagnostics, repeatable
+  -v, --verbose            accepted without effect
+  -y, --interactive        start a REPL after each FILE
+  -h, --help               show this help
+
+Known limits:
+  export const a = 1, b = 2 lists only a. -f fails, -r prints the wrong path,
+  and a module name instead of a file (os, path) is not found.
+
+Examples:
+  list-exports.js -q lib/util.js
+  list-exports.js -q -R -s lib/events.js
+  list-exports.js -q -e -I '^read' -I '^write' lib/fs.js
+`;
+
 function main(...args) {
   globalThis.console = new Console(process.stderr, {
     inspectOptions: {
@@ -508,10 +552,8 @@ function main(...args) {
     {
       help: [
         false,
-        (__a, __x, params) => {
-          console.log('help', { __a, __x, params });
-          std.puts(`Usage: ${scriptArgs[0]} [OPTIONS] <files...>\n\n`);
-          std.puts(params.map(([name, [hasArg, , letter]]) => `  -${letter}, --${name} ${(hasArg ? '<ARG>' : '').padEnd(10)}\n`).join('') + '\n');
+        () => {
+          std.puts(HELP);
           std.exit(0);
         },
         'h',

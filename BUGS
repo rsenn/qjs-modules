@@ -408,3 +408,16 @@ resolve-imports-time-literal:
 resolve-imports-dead-options:
   -c, -e, -f, -i, -s and -v are accepted and do nothing, -v increments an
   undeclared variable.
+
+extract-structs-finds-nothing:
+  iterating the CLexer yields tokens, the script compares them with rule
+  ids, so no struct or binding table is found. -c is always on, its handler
+  runs while the option table is built.
+    qjsm utilities/extract-structs.js quickjs-queue.c
+    cFuncListObjects {}
+    []
+
+list-exports-broken-options:
+  -f FILE fails with "cannot convert to object", -r DIR prints the path to
+  DIR as the module path, a module name (os, path) is read as a file, and
+  export const a = 1, b = 2 lists only a.
