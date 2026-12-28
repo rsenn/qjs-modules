@@ -1,8 +1,10 @@
 /* utilities/extract-comments.js: what counts as a comment, grouping, doc
  * detection, the filters, and the text/JSON shapes.
  * Each scan builds one Lexer and reads it to the end before the next. */
-import { extractComments, toBlockComments, toLines, toObject } from '../../utilities/extract-comments.js';
+import { extractComments, main, toBlockComments, toLines, toObject } from '../../utilities/extract-comments.js';
 import { assert, assertEquals, tests } from '../../lib/tinytest.js';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { getenv } from 'std';
 
 /* eq() of tinytest compares arrays and objects by reference */
 const eq = (expected, actual) => assertEquals(JSON.stringify(expected), JSON.stringify(actual));
@@ -24,6 +26,49 @@ function lexError(src, language) {
 }
 
 tests({
+  '-i converts the files in place, -iSUFFIX keeps the originals'() {
+    const dir = mkdtempSync(`${getenv('TMPDIR') || '/tmp'}/extract-comments-`),
+      a = `${dir}/a.c`,
+      b = `${dir}/b.js`,
+      source = '\ufeff// a\r\n// b\r\nint x;\r\n',
+      read = f => readFileSync(f, 'utf-8');
+
+    writeFileSync(a, source);
+    writeFileSync(b, '// c\n');
+    writeFileSync(`${dir}/Makefile`, '# d\n');
+
+    eq(0, main('-b', '-i.orig', a));
+    eq(source, read(a + '.orig'));
+    eq('\ufeff' + toBlockComments(source.slice(1), 'c'), read(a));
+    assert(read(a) != source);
+
+    /* a directory: no backup without a suffix, the Makefile is left alone */
+    eq(0, main('-bi', dir));
+    eq('/* c */\n', read(b));
+    eq('# d\n', read(`${dir}/Makefile`));
+    assert(!existsSync(b + '.orig'));
+
+    eq(0, main('--to-block', '--in-place=~', b));
+    assert(!existsSync(b + '~'), 'an unchanged file gets no backup');
+
+    rmSync(dir, { recursive: true, force: true });
+  },
+
+  '-i refuses what it would damage'() {
+    const dir = mkdtempSync(`${getenv('TMPDIR') || '/tmp'}/extract-comments-`),
+      file = `${dir}/latin1.c`,
+      latin1 = new Uint8Array([47, 47, 32, 0xe9, 10]);
+
+    writeFileSync(file, latin1);
+
+    eq(1, main('-i', file));
+    eq(1, main('-b', '-i', '-o', `${dir}/out`, file));
+    eq(1, main('-b', '-i', file));
+    eq([...latin1], [...new Uint8Array(readFileSync(file).buffer.slice(0, latin1.length))]);
+
+    rmSync(dir, { recursive: true, force: true });
+  },
+
   'c: line and block comments, and none inside strings'() {
     eq(['// a', '/* b */'], bodies('int a; // a\nchar *s = "// no"; /* b */ char c = \'"\';\n', 'c'));
   },

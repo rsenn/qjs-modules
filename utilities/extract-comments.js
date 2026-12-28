@@ -14,7 +14,7 @@
  * a language is a key of lexers.js: c (also C++), js (also TypeScript),
  * sh, cmake, make, ini, xml, bnf (also EBNF, yacc), csv (no comments). */
 import * as std from 'std';
-import { readFileSync } from 'fs';
+import { readFileSync, writeFileSync } from 'fs';
 import { readdir } from 'os';
 import { getOpt, isMainModule } from 'util';
 import { Lexers, languageFor, lexerFor } from 'lexers';
@@ -399,17 +399,18 @@ function* walkFiles(dir) {
   }
 }
 
-/* replaces each directory in `paths` by the files below it with a lexer */
-function expandPaths(paths) {
+/* replaces each directory in `paths` by the files below it with a lexer,
+ * those of them that `wanted` accepts */
+function expandPaths(paths, wanted = () => true) {
   return paths.flatMap(p => {
     const [entries, err] = readdir(p);
-    return !err && entries ? [...walkFiles(p)] : [p];
+    return !err && entries ? [...walkFiles(p)].filter(wanted) : [p];
   });
 }
 
 const OPTIONS = {
   pattern: [true, null, 'p'],
-  'ignore-case': [false, null, 'i'],
+  'ignore-case': [false, null, 'I'],
   'invert-match': [false, null, 'v'],
   type: [true, (v, prev) => (prev ? prev + ',' : '') + v, 't'],
   doc: [false, null, 'd'],
@@ -421,6 +422,7 @@ const OPTIONS = {
   'max-lines': [true, null],
   'no-group': [false, null, 'G'],
   'group-gap': [true, null],
+  'in-place': ['[SUFFIX]', null, 'i'],
   strip: [false, null, 's'],
   lang: [true, null],
   loc: [true, null, 'L'],
@@ -441,8 +443,8 @@ with more than one file). A DIR stands for the files below it that have a lexer.
 A FILE of - reads standard input and needs --lang.
 
 Which comments:
-  -p, --pattern REGEXP   only comments whose text matches (flag m; -i adds i)
-  -i, --ignore-case      match case-insensitively
+  -p, --pattern REGEXP   only comments whose text matches (flag m; -I adds i)
+  -I, --ignore-case      match case-insensitively
   -v, --invert-match     only comments that do not match
   -t, --type TYPE[,TYPE] line (c++, cpp), block (c); repeatable
   -d, --doc              only doc comments (/** */, /*! */, ///, //! in C,
@@ -458,6 +460,9 @@ Which comments:
       --lang NAME        language, instead of from the file name: ${Object.keys(Lexers).join(', ')}
 
 Output:
+  -i[SUFFIX], --in-place[=SUFFIX]
+                         with -b: convert the files themselves, keeping each
+                         original as FILE+SUFFIX if SUFFIX is supplied
   -s, --strip            text without the delimiters (/* */, //, #, ' * ')
   -f, --format NAME      text (default), json (an array) or ndjson (one per line)
   -j, --json             same as -f json
@@ -474,7 +479,7 @@ Output:
   -o, --output FILE      write to FILE instead of stdout
   -h, --help             show this help
 
-Convert (c and js, one FILE):
+Convert (c and js, one FILE unless -i):
   -b, --to-block         print the source with each run of // lines that start their
                          lines as one /* */ comment, continuation lines aligned under
                          the first; the filters above pick the runs (-m: 2+ lines).
@@ -486,8 +491,29 @@ function fail(message) {
   return 1;
 }
 
+/* converts file to block comments where it is, the original goes to
+ * file+suffix. A file without anything to convert is not written.
+ */
+function convertInPlace(file, language, suffix, opts) {
+  const bytes = readFileSync(file);
+
+  if(!ArrayBuffer.isView(bytes)) throw new Error(`${file}: cannot read`);
+
+  /* throws on invalid UTF-8, which writing back would destroy */
+  const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes),
+    /* the lexers take no byte order mark */
+    bom = source.startsWith('\ufeff') ? '\ufeff' : '',
+    result = bom + toBlockComments(source.slice(bom.length), language, { ...opts, file });
+
+  if(result == source) return;
+  if(typeof suffix == 'string' && suffix) writeFileSync(file + suffix, bytes);
+
+  writeFileSync(file, result);
+}
+
 export function main(...args) {
-  const params = getOpt(OPTIONS, args);
+  const params = getOpt(OPTIONS, args),
+    suffix = params['in-place'];
 
   if(params.help) {
     std.puts(HELP);
@@ -525,7 +551,11 @@ export function main(...args) {
     return 1;
   }
 
-  const files = expandPaths(paths),
+  if(suffix !== undefined && !params['to-block']) return fail(`--in-place: needs --to-block`);
+  if(suffix !== undefined && params.output) return fail(`--in-place: cannot be used with --output`);
+
+  /* -i takes from a directory only what can be converted */
+  const files = expandPaths(paths, suffix === undefined ? undefined : f => /^(c|js)$/.test(params.lang ?? languageFor(f))),
     opts = {
       group: !params['no-group'],
       gap,
@@ -539,6 +569,27 @@ export function main(...args) {
       invert: !!params['invert-match'],
     },
     shape = { modes, key: params['comment-key'] ?? 'comment' };
+
+  if(params['to-block'] && suffix !== undefined) {
+    let status = 0;
+
+    for(const file of files) {
+      const language = params.lang ?? languageFor(file);
+
+      if(file == '-') status = fail(`--in-place: standard input has no file to edit`);
+      else if(language != 'c' && language != 'js') status = fail(`--to-block: ${file}: expected a c or js source`);
+      else
+        try {
+          convertInPlace(file, language, suffix, opts);
+        } catch(e) {
+          status = fail(`${file}: ${String(e.message).split('\n')[0]}`);
+        }
+
+      std.gc();
+    }
+
+    return status;
+  }
 
   if(params['to-block']) {
     const file = files[0],

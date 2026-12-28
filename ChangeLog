@@ -8,6 +8,10 @@
 	with "file: " or "URL ". On a terminal the results start in one
 	column. A document is parsed once, not again before the prompt.
 	* tests/unittests/test-xml-shell.js: new.
+	* lib/util.js (getOpt): optional arguments, '[NAME]' as has_arg. In a
+	cluster the first option with an argument takes the rest.
+	* utilities/extract-comments.js: -i[SUFFIX], --in-place[=SUFFIX] with
+	-b converts the files themselves. --ignore-case is now -I.
 	* utilities/: removed the unused functions of extract-structs.js,
 	jsonpp.js, list-exports.js and resolve-imports.js.
 	* examples/html2md.js: CSS, scripts, svg, templates and navigation no
