@@ -1,101 +1,158 @@
 #!/usr/bin/env qjsm
-
 import * as os from 'os';
 import { define, getOpt } from 'util';
 import { Console } from 'console';
-import extendArray from 'extendArray';
 import CLexer from 'lexer/c.js';
 import * as std from 'std';
-
-extendArray();
 
 let jsCFuncs, noStructs;
 
 const MaybeNumber = t => (Array.isArray(t) ? t.map(MaybeNumber) : isNaN(+t) ? t : +t);
 
-const NonWS = t => (Array.isArray(t) ? t.filter(NonWS) : t.type != 'whitespace');
+/* whitespace, comments and preprocessor lines */
+const IsCode = tok => !/^(whitespace|pp_)|Comment$/.test(tok.type);
 
-const TrimWS = t =>
-  t.reduce((acc, item) => {
-    if(acc.length == 0 && item.type == 'whitespace') return acc;
-    acc.push(item);
-    return acc;
-  }, []);
+const Lexemes = toklist => toklist.map(tok => tok.lexeme).join('');
 
-const Lexeme = t => (Array.isArray(t) ? t.map(Lexeme).join('') : t.lexeme);
+/* +1 for an opening bracket, -1 for a closing one */
+const Nesting = tok => ('([{'.includes(tok.lexeme) ? 1 : ')]}'.includes(tok.lexeme) ? -1 : 0);
 
-const Paren = (toklist, t = tok => tok.lexeme) => {
-  let start = toklist.findIndex(tok => t(tok) == '(');
-  let end = toklist.findLastIndex(tok => t(tok) == ')');
+/* the tokens inside the bracket at toklist[open], split at its own commas */
+function CommaList(toklist, open) {
+  const list = [[]];
+  let depth = 0;
 
-  if(start == -1 || end == -1) return [];
-  if(end == -1) end = toklist.length;
+  for(let i = open; i < toklist.length; i++) {
+    const tok = toklist[i],
+      n = Nesting(tok);
 
-  return toklist.slice(start + 1, end);
-};
+    if(depth == 1 && tok.lexeme == ',') list.push([]);
+    else if(depth > 1 || (depth == 1 && n >= 0)) list.at(-1).push(tok);
+    else if(depth == 1) break;
 
-const CommaList = (toklist, t = tok => tok.lexeme) => {
-  let list = [];
-  let s = '';
-  for(let tok of NonWS(toklist)) {
-    if(t(tok) == ',') {
-      list.push(s);
-      s = '';
-      continue;
+    depth += n;
+  }
+
+  return list.filter(item => item.length);
+}
+
+/* the struct or typedef declaration at tokens[start] as written, null if
+ * what starts there is a function or a variable */
+function Declaration(tokens, start) {
+  const isTypedef = tokens[start].lexeme == 'typedef';
+  let depth = 0;
+
+  for(let i = start; i < tokens.length; i++) {
+    const { lexeme } = tokens[i];
+
+    if(!isTypedef && depth == 0 && (lexeme == '(' || lexeme == '=')) return null;
+    if(depth == 0 && lexeme == ';') return Lexemes(tokens.slice(start, i + 1));
+
+    depth += Nesting(tokens[i]);
+  }
+
+  return null;
+}
+
+/* code[i] is JSCFunctionListEntry: [[name, location], entries] of the table
+ * defined there, null if there is none */
+function FunctionList(code, i) {
+  const name = code[i + 1];
+  let open = i + 2;
+
+  while(open < code.length && !['{', ';', ')'].includes(code[open].lexeme)) open++;
+
+  if(name?.type != 'identifier' || code[open]?.lexeme != '{') return null;
+
+  const entries = CommaList(code, open).map(entry => [entry[0].lexeme, ...CommaList(entry, 1).map(Lexemes)]);
+
+  return [[name.lexeme, code[i].loc + ''], entries];
+}
+
+/* records in objects what a statement attaches or creates */
+function Statement(statement, objects) {
+  const calls = ['JS_SetPropertyFunctionList', 'JS_NewClass', 'JS_SetClassProto'];
+  const start = statement.findIndex(tok => calls.includes(tok.lexeme)),
+    created = start == -1 && statement[1]?.lexeme == '=' && /_(proto|ctor)$/.test(statement[0].lexeme);
+
+  if(start == -1 && !created) return;
+
+  const call = statement.slice(created ? 2 : start),
+    args = CommaList(call, 1).map(Lexemes),
+    { loc } = statement[0];
+
+  if(call[1]?.lexeme != '(') return;
+
+  if(args[0] == 'ctx' || args[0] == 'm') args.shift();
+
+  if(created) {
+    const [cCall, cName, ...rest] = args;
+    const values = cName ? [cCall, cName.replace(/^"|"$/g, ''), ...rest] : rest;
+
+    objects[statement[0].lexeme] = define(MaybeNumber(values), { loc });
+  } else if(call[0].lexeme == 'JS_SetPropertyFunctionList') {
+    objects[args[1]] = define([args[0]], { loc });
+  } else if(call[0].lexeme == 'JS_SetClassProto') {
+    objects[args[1]] = define([args[0]], { loc });
+  } else {
+    /* JS_NewClass(runtime, id, class) */
+    objects[args[1]] = define([args[2]], { loc });
+  }
+}
+
+/* appends the binding tables of tokens to lists, returns the objects map */
+function Bindings(tokens, lists) {
+  const code = tokens.filter(IsCode),
+    objects = {};
+  let statement = [];
+
+  for(let i = 0; i < code.length; i++) {
+    const { lexeme } = code[i];
+
+    if(lexeme == 'JSCFunctionListEntry') {
+      const list = FunctionList(code, i);
+
+      if(list) lists.push(list);
     }
-    s += t(tok);
-  }
-  if(s != '') list.push(s);
-  return list;
-};
 
-function parse(lexer, fn = (tok, arr) => {}, ...args) {
-  let i = 0,
-    tok,
-    arr = [...args];
+    if(lexeme == ';') Statement(statement, objects);
 
-  while((tok = lexer.nextToken())) {
-    //console.log('parse', { i: i++, tok, fn: fn + '' });
-    let v = fn(tok, arr);
-    if(v < 0) break;
-    arr.push(tok);
-    if(v) break;
+    if(lexeme == ';' || lexeme == '{' || lexeme == '}') statement = [];
+    else statement.push(code[i]);
   }
-  return arr;
+
+  return objects;
 }
 
 const HELP = `Usage: extract-structs.js [OPTIONS] FILE.c...
        extract-bindings.js [OPTIONS] FILE.c...    same with -S
 
-Meant to print from C sources the struct and typedef declarations, and the
+Prints from C sources the struct and typedef declarations, and with -c the
 QuickJS binding tables as JSON. A FILE of -, or no FILE when standard input is
 not a terminal, reads standard input.
-
-NOTE: the scan no longer matches what lexer/c.js yields, the result is empty
-for every input: "cFuncListObjects {}" and "[]". For structs, typedefs,
-enums and functions use:  extract-c.js -t FILE...
 
 Options:
   -o, --output FILE   write declarations and JSON to FILE instead of stdout,
                       the cFuncListObjects dump stays on stdout
+  -c, --cfunc         look for binding tables too
   -S, --no-structs    leave out struct and typedef declarations
-  -c, --cfunc         look for binding tables, always on
   -x, --debug         accepted without effect
   -h, --help          show this help
 
-Intended output:
+Output:
   declarations        each struct or typedef starting in the first column, as
                       written, separated by blank lines
-  cFuncLists          JSON array, per JSCFunctionListEntry table its name,
-                      location and entries (name and arguments)
-  cFuncListObjects    what each table, class id, prototype and constructor is
+  cFuncLists          with -c: JSON array, per JSCFunctionListEntry table its
+                      name and location, then its entries (macro and arguments)
+  cFuncListObjects    with -c: per table, class id or prototype what it is
                       attached to (JS_SetPropertyFunctionList, JS_NewClass,
-                      JS_SetClassProto, *_proto = and *_ctor =)
+                      JS_SetClassProto), and the arguments that create each
+                      *_proto and *_ctor
 `;
 
 function main(...args) {
   globalThis.console = new Console({
-      inspectOptions: {
+    inspectOptions: {
       colors: true,
       maxStringLength: 100,
       maxArrayLength: Infinity,
@@ -112,17 +169,18 @@ function main(...args) {
       output: [true, file => (output = std.open((outputName = file), 'w+')), 'o'],
       debug: [false, () => (debug = (debug | 0) + 1), 'x'],
       'no-structs': [false, () => (noStructs = true), 'S'],
-      cfunc: [false, (jsCFuncs = true), 'c'],
+      cfunc: [false, () => (jsCFuncs = true), 'c'],
       '@': 'files',
     },
     args,
   );
+
   if(params.help) {
     std.puts(HELP);
     return;
   }
 
-  let cFuncLists = [];
+  const cFuncLists = [];
   let files = params['@'];
 
   if(/bindings/.test(scriptArgs[0])) noStructs = jsCFuncs = true;
@@ -131,131 +189,29 @@ function main(...args) {
   if(!files.length && !os.isatty(0)) files = ['-'];
 
   for(let file of files) {
-    let str = file == '-' ? std.in.readAsString() : std.loadFile(file, 'utf-8');
-    if(file == '-') file = '<stdin>';
-    let lexer = new CLexer(str, file);
+    const str = file == '-' ? std.in.readAsString() : std.loadFile(file, 'utf-8');
 
-    const { rules, tokens } = lexer;
-    let line = [],
-      block = [];
-    let toklist = [];
-    let isCFuncList = false,
-      isCFuncCall = false,
-      cFuncListNames = [],
-      cFuncListObjects = {};
+    if(str === null) throw new Error(`cannot read '${file}'`);
 
-    for(let id of lexer) {
-      block.push(lexer.token);
+    const tokens = [...new CLexer(str, file == '-' ? '<stdin>' : file)];
 
-      if(!noStructs)
-        if(id == rules['struct'] || id == rules['typedef']) {
-          const { loc, token: tok } = lexer;
+    if(!noStructs)
+      for(let i = 0; i < tokens.length; i++) {
+        const { lexeme, loc } = tokens[i];
 
-          if(loc.column == 1) {
-            let seq,
-              line = loc.line,
-              text = '';
-            seq = parse(lexer, (tok, arr) => tok.loc.line != line && -1, tok);
-            const last = seq.filter(NonWS).at(-1);
-            if(last.type == 'lbrace') {
-              seq = parse(lexer, (tok, arr) => tok.loc.column == 1 && tok.type == 'rbrace', ...seq);
-              seq = parse(lexer, (tok, arr) => tok.type == 'semi', ...seq);
-            }
-            output.puts(seq.reduce((s, t) => s + t.lexeme, '').trim() + '\n\n');
-          }
-        }
+        if((lexeme == 'struct' || lexeme == 'typedef') && loc.column == 1) {
+          const text = Declaration(tokens, i);
 
-      if(jsCFuncs) {
-        if(id == rules['identifier']) {
-          if(lexer.lexeme == 'JSCFunctionListEntry') isCFuncList = true;
-          toklist[lexer.seq] = lexer.lexeme;
+          if(text) output.puts(text + '\n\n');
         }
       }
 
-      if(isCFuncList) {
-        if(id == rules['rbrace'] && lexer.loc.column == 1) {
-          while(block.length > 0 && ['whitespace', 'rbrace', 'singleLineComment', 'multiLineComment'].indexOf(block[0].type) != -1) block.shift();
+    if(jsCFuncs) console.log('cFuncListObjects', console.config({ depth: 10, compact: 1 }), Bindings(tokens, cFuncLists));
 
-          let firstLine = block[0].loc.line;
-          let rows = NonWS(block)
-            .reduce((acc, token) => {
-              if(['preprocessor', 'singleLineComment', 'multiLineComment'].indexOf(token.type) == -1) (acc[token.loc.line - firstLine] ??= []).push(token);
-              return acc;
-            }, [])
-            .filter(l => l.length);
-          let cfuncList = rows.slice(0, -1).map((row, i) => (i > 0 ? [row[0].lexeme].concat(CommaList(Paren(row, t => t.lexeme))) : row.filter(tok => tok.type == 'identifier').last?.lexeme));
-          let header = [cfuncList.shift(), block[0].loc + ''];
-          cfuncList = [header, cfuncList];
-
-          cFuncListNames.push(header[0]);
-
-          console.log('cfuncList', console.config({ compact: 1 }), cfuncList);
-          cFuncLists.push(cfuncList);
-
-          block.splice(0, block.length);
-        }
-      }
-      if(id == rules['whitespace']) {
-        const { pos, seq, lexeme, value, charLength } = lexer;
-      } else if(id == rules['semi']) {
-        block = TrimWS(block);
-
-        if(block.length >= 3 && NonWS(block)[1]?.type == 'equal' && block[0]?.type == 'identifier' && /_(proto|ctor)$/.test(block[0].lexeme)) {
-          isCFuncCall = true;
-        }
-
-        if(block.some(tok => ['JS_SetClassProto', 'JS_NewClass'].indexOf(tok.lexeme) != -1)) {
-          isCFuncCall = true;
-
-          while(['JS_SetClassProto', 'JS_NewClass'].indexOf(block[0].lexeme) == -1) block.shift();
-        }
-
-        if(isCFuncCall) {
-          let fnIndex = block.findIndex(tok => tok.lexeme == '(') - 1;
-          let fnName = block[fnIndex].lexeme;
-          let fnArgs = CommaList(Paren(block));
-
-          while(['ctx', 'm'].indexOf(fnArgs[0]) != -1) fnArgs.shift();
-
-          let { loc } = block[0];
-
-          if(fnName == 'JS_SetPropertyFunctionList') {
-            let [objName, cFuncListName] = fnArgs;
-            cFuncListObjects[cFuncListName] = define([objName], { loc });
-          } else if(fnName == 'JS_NewClass' || fnName == 'JS_SetClassProto') {
-            if(fnName == 'JS_NewClass') (fnArgs.shift(), fnArgs.reverse());
-            let [objName, cClassIdName] = fnArgs.slice(-2);
-            cFuncListObjects[cClassIdName] = define([objName], { loc });
-          } else if(fnIndex > 0) {
-            let objName = Lexeme(block[0]);
-            let [cCall, cName, ...rest] = fnArgs;
-
-            if(cName) cName = cName.replace(/^"|"$/g, '');
-
-            let args = MaybeNumber(cName ? [cCall, cName, ...rest] : rest);
-            cFuncListObjects[objName] = define(args, { loc });
-          }
-        }
-
-        isCFuncList = false;
-        isCFuncCall = false;
-
-        block.splice(0, block.length);
-      } else if(lexer.loc.column == 1 && id != rules['whitespace'] && id != rules['preprocessor']) {
-      }
-
-      if(cFuncListNames.indexOf(lexer.lexeme) != -1) {
-        const { lexeme, loc } = lexer;
-        isCFuncCall = true;
-      }
-
-      output.flush();
-    }
-
-    console.log('cFuncListObjects', console.config({ depth: 10, compact: 1 }), cFuncListObjects);
+    output.flush();
   }
 
-  output.puts(JSON.stringify(cFuncLists, null, 2) + '\n');
+  if(jsCFuncs) output.puts(JSON.stringify(cFuncLists, null, 2) + '\n');
 
   if(outputName) console.log(output.tell() + ` bytes written to '${outputName}'`);
   output.close();

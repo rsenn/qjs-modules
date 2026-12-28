@@ -4,8 +4,10 @@
 	line is gone from it. Left unfixed, in BUGS: -f, -r, module names, the
 	second declarator of export const.
 	* tests/unittests/test-utility-help.js: new.
-	* utilities/extract-structs.js: -h, --help. Left unfixed, in BUGS: the
-	script finds no struct and no binding table.
+	* utilities/extract-structs.js: finds struct and typedef declarations
+	and binding tables again, -c is no longer always on. -h, --help. Left
+	unfixed, in BUGS: tables built by a macro.
+	* tests/unittests/test-extract-structs.js: new.
 	* utilities/doc-api.js: -h, --help.
 	* tests/unittests/test-doc-api.js: new.
 	* utilities/resolve-imports.js: --help describes the modes and every

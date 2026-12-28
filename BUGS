@@ -252,17 +252,6 @@
     PATH=/usr/bin qjsm tests/unittests/test-typescript.js
     # SKIP: swc not found in PATH, although node would do
 
-- extract-structs-finds-no-function-lists: utilities/extract-structs.js
-  prints cFuncListObjects {} and [] for every input, even quickjs-path.c,
-  whose JSCFunctionListEntry tables and JS_SetPropertyFunctionList calls
-  it is meant to collect. Not the pp_* lexer change alone: a file without
-  any directive gives the same empty result. Its rules['preprocessor']
-  test (line 213) is dead since CLexer has no such rule. Found 2026-10-21.
-
-    qjsm utilities/extract-structs.js quickjs-path.c
-    # cFuncListObjects {}
-    # []
-
 - builtin-modules-cache-pins-default: a new name in qjsm.cmake's default
   BUILTINS_COMPILED list does not reach an existing build dir. The first
   configure caches the expanded default as BUILTIN_MODULES, and every
@@ -359,7 +348,6 @@ returns null for the name and colorAt() maps it unchecked (lib/terminal/style.js
       import { ttyWrite } from 'misc';
       for(let i = 0; i < 1000; i++) ttyWrite({ write() { return 1; }, flush() {} }, 'x');
 
-
 - wasi-stdio-not-a-tty: lib/wasi.js reports the rights of guest fds 0-2 as
   all set, FD_SEEK and FD_TELL among them, so wasi-libc's isatty() is false
   even when the host's stdio is a terminal. Found while adding the tty option.
@@ -409,15 +397,19 @@ resolve-imports-dead-options:
   -c, -e, -f, -i, -s and -v are accepted and do nothing, -v increments an
   undeclared variable.
 
-extract-structs-finds-nothing:
-  iterating the CLexer yields tokens, the script compares them with rule
-  ids, so no struct or binding table is found. -c is always on, its handler
-  runs while the option table is built.
-    qjsm utilities/extract-structs.js quickjs-queue.c
-    cFuncListObjects {}
-    []
-
 list-exports-broken-options:
   -f FILE fails with "cannot convert to object", -r DIR prints the path to
   DIR as the module path, a module name (os, path) is read as a file, and
   export const a = 1, b = 2 lists only a.
+
+extract-structs-macro-tables:
+  -c sees only tables written out as JSCFunctionListEntry name[], so the
+  ones quickjs-misc.c builds with JS_MISC_TABLE are missing.
+    qjsm utilities/extract-structs.js -c -S quickjs-misc.c
+
+resolve-imports-named-missing-export:
+  -N turns ns.name into a named import even when the module has no such
+  export, so os.getuid?.() or std.remove?.() no longer link.
+    import * as os from 'os';
+    os.getuid?.();
+    # SyntaxError: Could not find export 'getuid' in module 'os'
