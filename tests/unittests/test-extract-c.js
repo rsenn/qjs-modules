@@ -977,6 +977,13 @@ tests({
     const { lines, outline } = renderBrowser(b, 70, 12, false);
     for(const line of lines.slice(0, outline.h + 1)) eq(stringWidth(line.slice(0, line.lastIndexOf('│'))), outline.x0 - 2);
   },
+  'renderBrowser() puts the click area of a call after wide characters on its name'() {
+    const src = 'void g(void) {}\nvoid f(void) {\n  /* 漢字 */ g();\n\t/* 😀😀 */ g();\n}\n',
+      b = makeBrowser(findIdentifiers(src, 'x.c'), 'f', () => src.split('\n'));
+    const { lines, sites } = renderBrowser(b, 70, 12, false);
+    eq(sites.length, 2);
+    for(const { x0, y } of sites) eq(x0, stringWidth(lines[y - 1].slice(0, lines[y - 1].indexOf('g('))) + 1);
+  },
   'findFunctions() reports the line of the name'() {
     eq(findFunctions(FUNCS, 'f.c')[1].line, 12);
   },

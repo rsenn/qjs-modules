@@ -859,7 +859,8 @@ export function makeBrowser(ids, name, read = readLines, extra = {}) {
 }
 
 const SITE_STYLE = { call: '\x1b[4;1;38;5;81m', sel: '\x1b[1;38;5;16;48;5;220m', dep: '\x1b[4;38;5;243m' };
-const expandedCol = (line, col) => col + (line.slice(0, col - 1).match(/\t/g)?.length ?? 0);
+/* the lexer counts columns in code points, the screen in cells */
+const expandedCol = (line, col) => stringWidth([...line].slice(0, col - 1).join('').replace(/\t/g, '  ')) + 1;
 
 /* setDefine: sets (value) or removes (undefined) a macro of b.defines and re-dims everything. */
 function setDefine(b, name, value) {

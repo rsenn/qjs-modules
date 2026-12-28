@@ -1,5 +1,7 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* utilities/extract-c.js, tests/unittests/test-extract-c.js: the click
+	area of a call after wide characters sits on its name.
 	* utilities/extract-c.js, tests/unittests/test-extract-c.js: the
 	browser pads and cuts by terminal cells, wide characters no longer
 	shift the pane border.
