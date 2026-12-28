@@ -12,6 +12,9 @@
 
 	* utilities/extract-c.js (base64): util.btoa() encodes UTF-8 itself,
 	the text is no longer encoded twice.
+	* lib/terminal/internal.js (backend): node, bun and deno are detected
+	instead of qjsm, so terminal/pty loads under `qjsm -e`.
+	* tests/unittests/test-terminal-internal.js: New.
 
 	* doc/UTILITIES-REFACTOR.md, TODO.md: tasks D1-G11, the remaining
 	refactorings of utilities/ (c-functions.js, extract-c.js, scanners,
