@@ -29,6 +29,7 @@ async function main(...args) {
       output: [true, null, 'o'],
       interactive: [true, null, 'i'],
       eval: [true, null, 'e'],
+      selector: [true, null, 's'],
       '@': 'xml',
     },
     args,
@@ -104,6 +105,16 @@ async function main(...args) {
   /* -e EXPR: print the value of EXPR and leave, no prompt */
   if(params.eval !== undefined) {
     console.log(await (0, eval)(params.eval));
+    std.exit(0);
+  }
+
+  /* -s SELECTOR: print the text of the first matching node and leave */
+  if(params.selector !== undefined) {
+    const node = document.querySelector(params.selector);
+
+    if(!node) throw new Error(`no node matches '${params.selector}'`);
+
+    console.log(node.innerText);
     std.exit(0);
   }
 

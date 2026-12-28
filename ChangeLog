@@ -1,7 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
 	* utilities/xml-shell.js: http and https URLs as arguments, -e EXPR
-	prints the value of an expression and exits. A document is parsed once,
+	prints the value of an expression and exits, -s SELECTOR the text of the
+	selected node. A document is parsed once,
 	not again before the prompt.
 	* tests/unittests/test-xml-shell.js: new.
 	* examples/html2md.js: CSS, scripts, svg, templates and navigation no

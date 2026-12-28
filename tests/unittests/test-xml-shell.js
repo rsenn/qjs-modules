@@ -37,6 +37,17 @@ await tests({
     eq(status, 0);
     eq(output, 'text of item\n');
   },
+  async '-s prints the text of the selected node, fails without a match'() {
+    const found = await shell(`${base}/doc.xml`, '', '-s', 'root > item');
+
+    eq(found.status, 0);
+    eq(found.output, 'text of item\n');
+
+    const missing = await shell(`${base}/doc.xml`, '', '-s', 'nothing');
+
+    eq(missing.status, 1);
+    assert(missing.output.includes("no node matches 'nothing'"), missing.output);
+  },
   async 'fails on an HTTP error status'() {
     const { status, output } = await shell(`${base}/missing.xml`, '\\q\n');
 
