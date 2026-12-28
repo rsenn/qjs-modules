@@ -1,4 +1,8 @@
 #!/usr/bin/env qjsm
+/* highlight.js: syntax-highlight source files, the lexer is chosen by the
+ * file name.
+ *
+ * writes ANSI colours to a terminal or HTML, -l lists the output formats. */
 import { readFileSync } from 'fs';
 import { getOpt } from 'util';
 import * as std from 'std';

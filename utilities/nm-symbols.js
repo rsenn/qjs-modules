@@ -1,4 +1,10 @@
 #!/usr/bin/env qjsm
+/* nm-symbols.js: report which objects and symbols of C libraries a build
+ * really uses, from nm and objdump output.
+ *
+ *   default   unused objects and symbols seen from an entry point
+ *   -d        functions of the sources the linker stripped from every .so
+ */
 
 import { fdopen, puts, exit, loadFile, open } from 'std';
 import * as os from 'os';

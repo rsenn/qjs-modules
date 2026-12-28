@@ -1,4 +1,8 @@
 #!/usr/bin/env qjsm
+/* jsonpp.js: pretty-print or compact JSON, JSONC and JSON5 files.
+ *
+ * prints to stdout or -o FILE, -w rewrites each file in place. bare keys,
+ * single quotes and hex numbers give JSON5 output. */
 import { getOptHelp } from 'util';
 import * as std from 'std';
 import * as os from 'os';

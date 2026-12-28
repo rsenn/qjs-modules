@@ -1,4 +1,8 @@
 #!/usr/bin/env qjsm
+/* list-exports.js: list what JS modules export, one name per line or as an
+ * import statement for each file.
+ *
+ * modules are read, not run. */
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';

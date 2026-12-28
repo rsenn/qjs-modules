@@ -1,4 +1,11 @@
 #!/usr/bin/env qjsm
+/* extract-c.js: index, query and rearrange the functions, types, macros
+ * and identifiers of C sources.
+ *
+ *   listing   find by name pattern, dependencies, reachability, counts
+ *   editing   split into one file per function, amalgamate, sync a header
+ *   shell     explore a whole project interactively
+ */
 import * as fs from 'fs';
 import * as path from 'path';
 import { Pointer } from 'pointer';

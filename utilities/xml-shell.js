@@ -1,4 +1,9 @@
 #!/usr/bin/env qjsm
+/* xml-shell.js: load an XML or HTML file or URL and explore its DOM in an
+ * interactive shell.
+ *
+ * -e prints the value of an expression and -s the text of a node, then
+ * exit without the shell. */
 import * as std from 'std';
 import { readFileSync, writeFileSync } from 'fs';
 import { basename } from 'path';

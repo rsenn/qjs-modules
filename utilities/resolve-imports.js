@@ -1,4 +1,11 @@
 #!/usr/bin/env qjsm
+/* resolve-imports.js: follow the imports of ES modules.
+ *
+ *   default   bundle FILE and the files it imports into one module
+ *   -m        merge the import statements of FILE
+ *   -N        rewrite import * as ns to named imports
+ *
+ * run as list-imports.js or check-imports.js it lists or checks them. */
 import { chmodSync, closeSync, openSync, readFileSync, renameSync, sizeSync, statSync, unlinkSync, writeSync } from 'fs';
 import * as os from 'os';
 import * as path from 'path';

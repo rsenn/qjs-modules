@@ -1,4 +1,8 @@
 #!/usr/bin/env qjsm
+/* parse-ast.js: parse sources with a grammar file and print the syntax
+ * trees as JSON or as a JS literal.
+ *
+ * reads bison, flex, jison, ANTLR and BNF or EBNF grammars. */
 import { readFileSync, writeFileSync } from 'fs';
 import { Lexer } from 'lexer';
 import { getOpt } from 'util';

@@ -1,5 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* utilities/: extract-c, extract-structs, highlight, jsonpp, list-exports,
+	nm-symbols, parse-ast, resolve-imports, xml-shell.js start with a comment
+	saying what they do.
 	* utilities/resolve-imports.js: -N keeps a namespace import whose module
 	lacks a used member, or whose exports cannot be told.
 	* utilities/list-exports.js: -h, --help describes every option, a debug

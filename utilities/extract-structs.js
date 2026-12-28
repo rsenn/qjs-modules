@@ -1,4 +1,8 @@
 #!/usr/bin/env qjsm
+/* extract-structs.js: print the struct and typedef declarations of C
+ * sources and, with -c, their QuickJS binding tables as JSON.
+ *
+ * run as extract-bindings.js it prints the binding tables only. */
 import * as os from 'os';
 import { define, getOpt } from 'util';
 import { Console } from 'console';
