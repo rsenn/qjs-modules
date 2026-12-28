@@ -164,8 +164,7 @@ function isURL(arg) {
 
 /* resolves to the body text of url, rejects on an HTTP error status */
 async function download(url) {
-  /* keepAlive: a reused connection gives no headers, so gzip stays packed */
-  const response = await fetch(url, { keepAlive: false });
+  const response = await fetch(url);
 
   if(!response.ok) throw new Error(`${url}: HTTP ${response.status} ${response.statusText}`);
 
