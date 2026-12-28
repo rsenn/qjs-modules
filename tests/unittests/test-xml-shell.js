@@ -19,9 +19,13 @@ if(typeof globalThis.Bun?.serve != 'function') {
   process.exit(0);
 }
 
+/* gzip of <root><item>zipped text</item></root> with an XML declaration */
+const zipped = Uint8Array.from(atob('H4sIAAAAAAACA7Oxr8jNUShLLSrOzM+zVTLUM1Cyt7Mpys8vsbPJLEnNtavKLChITVEoSa0osdEHi9jog6UBMDfLVToAAAA='), c => c.charCodeAt(0));
+const gzip = { headers: { 'content-encoding': 'gzip' } };
+
 const server = Bun.serve({
   port: 0,
-  fetch: req => (req.url.endsWith('/doc.xml') ? new Response('<?xml version="1.0"?><root><item id="from-server">text of item</item></root>') : new Response('nope', { status: 404 })),
+  fetch: req => req.url.endsWith('/zip.xml') ? new Response(zipped, gzip) : (req.url.endsWith('/doc.xml') ? new Response('<?xml version="1.0"?><root><item id="from-server">text of item</item></root>') : new Response('nope', { status: 404 })),
 });
 const base = `http://127.0.0.1:${server.port}`;
 
@@ -61,6 +65,13 @@ await tests({
     eq(some.status, 1);
     assert(some.output.includes('HTTP 404'), some.output);
     assert(some.output.includes('text of item'), some.output);
+  },
+  async 'reads a gzip response for every argument'() {
+    const url = `${base}/zip.xml`;
+    const { status, output } = await shell(url, '', url, url, '-s', 'item');
+
+    eq(status, 0);
+    eq(output, 'zipped text\n'.repeat(3));
   },
   async '--help lists the options and exits'() {
     const { status, output } = await shell('--help', '');
