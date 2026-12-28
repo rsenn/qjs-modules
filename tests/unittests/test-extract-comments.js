@@ -196,6 +196,13 @@ tests({
     eq(['// a\n// b'], bodies('// a\n// b\nint x; // c\n/* d\ne */\n', 'c', { types: ['line'], minLines: 2 }));
   },
 
+  'a byte order mark is skipped, toBlockComments keeps it'() {
+    const [rec] = scan('\ufeff// a\nint x;\n', 'c');
+
+    eq('a', rec.body.slice(3));
+    eq('1:1:0', [rec.line, rec.column, rec.offset].join(':'));
+    eq('\ufeff/* a\n   b */\n', toBlockComments('\ufeff// a\n// b\n', 'c'));
+  },
   'toBlockComments: // runs that start their lines become one block comment'() {
     const src = '  // a\n  //\n  //   b\nint x; // c\n// d\n/// e\n// f */\n';
 

@@ -391,11 +391,3 @@ returns null for the name and colorAt() maps it unchecked (lib/terminal/style.js
       // r.mjs
       import { A } from './m.js';
       console.log(new A().f().t);
-
-extract-comments-bom
-
-  utilities/extract-comments.js without -b --in-place fails on a file that
-  starts with a BOM, the lexer finds no token at 1:1.
-
-      printf '\357\273\277// a\n' > x.c
-      qjsm utilities/extract-comments.js x.c

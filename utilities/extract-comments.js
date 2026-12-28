@@ -19,6 +19,8 @@ import { readdir } from 'os';
 import { getOpt, isMainModule } from 'util';
 import { Lexers, languageFor, lexerFor } from 'lexers';
 
+const BOM = '\ufeff';
+
 const LOC_MODES = ['line', 'offset', 'loc', 'range', 'file', 'start', 'end'];
 const TYPE_ALIASES = { line: 'line', 'c++': 'line', cpp: 'line', cxx: 'line', block: 'block', c: 'block' };
 
@@ -290,8 +292,12 @@ function keep(rec, opts) {
  *                      found before it have been yielded
  */
 export function* extractComments(source, language, opts = {}) {
-  const file = opts.file ?? '<stdin>',
-    { items, error } = findComments(source, language, file),
+  const file = opts.file ?? '<stdin>';
+
+  /* the lexers take no byte order mark, positions count from after it */
+  if(source.startsWith(BOM)) source = source.slice(1);
+
+  const { items, error } = findComments(source, language, file),
     where = lineTable(source);
 
   for(const it of items) {
@@ -333,6 +339,8 @@ export function* extractComments(source, language, opts = {}) {
  *   returns string  the converted source; a lexer error is thrown
  */
 export function toBlockComments(source, language, opts = {}) {
+  if(source.startsWith(BOM)) return BOM + toBlockComments(source.slice(1), language, opts);
+
   const out = [];
   let pos = 0;
 
@@ -501,9 +509,7 @@ function convertInPlace(file, language, suffix, opts) {
 
   /* throws on invalid UTF-8, which writing back would destroy */
   const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes),
-    /* the lexers take no byte order mark */
-    bom = source.startsWith('\ufeff') ? '\ufeff' : '',
-    result = bom + toBlockComments(source.slice(bom.length), language, { ...opts, file });
+    result = toBlockComments(source, language, { ...opts, file });
 
   if(result == source) return;
   if(typeof suffix == 'string' && suffix) writeFileSync(file + suffix, bytes);
