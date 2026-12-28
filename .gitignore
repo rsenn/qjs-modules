@@ -26,6 +26,7 @@ gmon.out
 .cproject
 .project
 .settings/
+.vscode/
 *.sublime-workspace
 
 # Misc scratch/temp files

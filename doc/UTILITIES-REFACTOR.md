@@ -363,7 +363,7 @@ yet.
 
 ### B7: use `line-table.js`
 
-- [ ] done (needs B6)
+- [x] done (needs B6)
 
 **Files:** `utilities/extract-comments.js`, `utilities/parse-ast.js`,
 `utilities/remove-dead-functions.js`, `tests/unittests/test-extract-comments.js`,
