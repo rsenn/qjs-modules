@@ -20,7 +20,8 @@ Both are also reachable through the module's `default` export object.
 | --- | --- |
 | tolerant mode | a stray closing tag is ignored (the `>` after it stays text); an open `<li>`, `<dt>`, `<dd>`, `<p>`, `<option>`, `<tr>`, `<td>`, `<th>`, `<tbody>`... is closed when a sibling starts, and `<p>`, `<li>`, `<dt>`, `<dd>` also when a block element starts |
 | `flat: true` | no element stack and no implied ends: every closing tag, matched or not, is an entry `{tagName: '/name'}` |
-| text | a run of only whitespace is dropped; otherwise just the writer's structural newlines around the content are stripped |
+| text | a run of only whitespace is dropped; otherwise the whitespace around it that holds a newline is stripped, line breaks inside stay |
+| `<pre>` | whitespace is content, only a newline right after `<pre>` is dropped (not in `flat` mode) |
 | `<style>`, `<script>`, `<textarea>`, `<title>` | content is raw text, one string per line |
 | `</>` | closes nothing |
 | input ending inside a tag | the tag is dropped (an unterminated comment or declaration keeps the rest as its `tagName`) |
@@ -29,7 +30,7 @@ Both are also reachable through the module's `default` export object.
 ### Layout of `write()`
 
 `write()` pumps the element-tree walker (`include/xml/xwalk.h`) into an `XmlWriter` with `XW_PRETTY` (indent 2, no trailing newline,
-text-only and mixed content stay on one line). An element cut by `maxDepth` is written empty (`<b />`). Both shapes of `read()` are accepted; a list whose last entry has no `children`
+text-only and mixed content stay on one line). Nothing inside `<pre>` is indented or broken. An element cut by `maxDepth` is written empty (`<b />`). Both shapes of `read()` are accepted; a list whose last entry has no `children`
 array is a flat list.
 
 | rule | tree | flat list |

@@ -5,6 +5,12 @@
 	Code blocks keep their lines, spaces around links and at line breaks
 	survive, tables are rendered.
 	* tests/unittests/test-html2md.js: new.
+	* src/xml/xread.c: a newline inside text no longer splits it and gets
+	lost, the content of <pre> keeps its white space.
+	* src/xml/xwrite.c: nothing inside <pre> is indented.
+	* examples/html2md.js: workarounds for both removed.
+	* tests/unittests/test-xml.js, tests/fixtures/xml-pull-dump.txt,
+	tests/fixtures/xml-write-golden.json: follow.
 	* lib/repl.js: tab completes the name of a directive: .br gives .break.
 	* lib/repl.js: a directive that throws or rejects prints one line; a
 	failing .i no longer ends qjsm.

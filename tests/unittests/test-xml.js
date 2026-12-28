@@ -171,6 +171,19 @@ tests({
   'xml.read: whitespace-only text between tags is dropped'() {
     eqArr(xml.read('<a>\n  <b>x</b>\n</a>'), [{ tagName: 'a', attributes: {}, children: [{ tagName: 'b', attributes: {}, children: ['x'] }] }]);
   },
+  'XMLParser and read(): a newline inside text stays, around it it is stripped'() {
+    const texts = s => drain(s)
+      .out.filter(e => e[0] === XMLParser.TEXT)
+      .map(e => e[2]);
+
+    eqArr(texts('<p>\n  a.\nB  \n\n</p>'), ['a.\nB  ']);
+    eqArr(xml.read('<p>a.\n  B\n</p>')[0].children, ['a.\n  B']);
+  },
+  '<pre>: white space is content, read() and write() round-trip it'() {
+    eqArr(xml.read('<pre>\n<b>a</b>\n  <b>c</b>\n</pre>')[0].children, [{ tagName: 'b', attributes: {}, children: ['a'] }, '\n  ', { tagName: 'b', attributes: {}, children: ['c'] }, '\n']);
+
+    for(const s of ['<pre>\n\n  a\n  b\n</pre>', '<d>\n  <PRE><b>a</b>\n <b>b</b></PRE>\n</d>', '<pre>x\ny</pre>']) eq(xml.write(xml.read(s)), s);
+  },
   'xml.read: multiple root-level siblings'() {
     eqArr(xml.read('<a/><b/>'), [
       { tagName: 'a', attributes: {} },

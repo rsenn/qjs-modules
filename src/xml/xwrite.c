@@ -7,6 +7,7 @@
 
 #include "xml/xwrite.h"
 #include <string.h>
+#include <strings.h>
 
 /**
  * \addtogroup xwrite
@@ -103,13 +104,31 @@ xwrite_open_tag(const XmlWriter* wr) {
   return wr->prev == XW_PREV_START || wr->prev == XW_PREV_ATTRIBUTE;
 }
 
+/* xwrite_is_pre: whether the open element of a frame is <pre>. */
+static int
+xwrite_is_pre(const XmlWriter* wr, const XmlWriterFrame* f) {
+  return f->name_len == 3 && !strncasecmp((const char*)wr->names.buf + f->name_off, "pre", 3);
+}
+
+/* xwrite_in_pre: whether a <pre> element is open, its white space is content. */
+static int
+xwrite_in_pre(const XmlWriter* wr) {
+  const XmlWriterFrame* f = (const XmlWriterFrame*)wr->stack.buf;
+
+  for(size_t i = 0, n = wr->stack.size / sizeof(XmlWriterFrame); i < n; i++)
+    if(xwrite_is_pre(wr, f + i))
+      return 1;
+
+  return 0;
+}
+
 /* newline plus indent for `level` open elements, for XW_PRETTY, when the
  * previous event was not text (a break next to text would become text). */
 static ssize_t
 xwrite_break(XmlWriter* wr, size_t level) {
   ssize_t w = 0;
 
-  if(wr->opts.layout != XW_PRETTY || wr->prev == XW_PREV_NONE || wr->prev == XW_PREV_TEXT)
+  if(wr->opts.layout != XW_PRETTY || wr->prev == XW_PREV_NONE || wr->prev == XW_PREV_TEXT || xwrite_in_pre(wr))
     return 0;
 
   XW_TRY(w, xwrite_out(wr, "\n", 1));
@@ -217,8 +236,13 @@ ssize_t
 xwrite_text(XmlWriter* wr, const char* str, size_t len) {
   ssize_t w = 0;
 
-  if(xwrite_open_tag(wr))
+  if(xwrite_open_tag(wr)) {
     XW_TRY(w, xwrite_out(wr, ">", 1));
+
+    /* a parser drops one newline right after <pre> */
+    if(len && str[0] == '\n' && xwrite_is_pre(wr, (const XmlWriterFrame*)(wr->stack.buf + wr->stack.size) - 1))
+      XW_TRY(w, xwrite_out(wr, "\n", 1));
+  }
 
   XW_TRY(w, xwrite_out_escaped(wr, str, len, 0));
   wr->prev = XW_PREV_TEXT;

@@ -9,6 +9,7 @@
 #include "xml/xtags.h"
 
 #include <stdlib.h>
+#include <strings.h>
 
 typedef struct xr_str {
   const char* cstr;
@@ -695,6 +696,7 @@ xr_push(xr_state_t* s, const char* name, size_t len) {
   memcpy(s->fnames + s->fnames_len, name, len);
   s->fnames_len += len;
   s->raw = !(s->flags & XR_FLAT) && xtag_is_raw_text(name, len);
+  s->pre_start = len == 3 && !strncasecmp(name, "pre", 3);
 }
 
 static const char*
@@ -739,18 +741,35 @@ xr_find(const xr_state_t* s, const char* name, size_t len) {
   return -1;
 }
 
+/* xr_in_pre: whether a <pre> element is open. */
+static int
+xr_in_pre(const xr_state_t* s) {
+  for(size_t i = 0; i < s->nframes; i++) {
+    size_t n;
+    const char* f = xr_frame_name(s, i, &n);
+
+    if(n == 3 && !strncasecmp(f, "pre", 3))
+      return 1;
+  }
+
+  return 0;
+}
+
 /* xr_flush_text: sends the text run as the XE_TEXT events xml.c makes of it.
  *
  *   an element with raw text      one event per line, leading white space of the run dropped
- *   anything else                 white space only is dropped, else the run without the newline
- *                                 (and the indentation after it) it starts with and the newline
- *                                 (and what follows) it ends with
+ *   inside <pre>                  the run as it is, less a newline right after <pre>
+ *   anything else                 white space only is dropped, else the run without the white
+ *                                 space around it that holds a newline
  *
  * entities are decoded. */
 static void
 xr_flush_text(xr_state_t* s, XrOut* o) {
   char* buf = s->text_accum.buf;
   size_t size = s->text_accum.len, text_pos = 0;
+  int pre = !s->raw && xr_in_pre(s), pre_start = s->pre_start;
+
+  s->pre_start = 0;
 
   while(text_pos < size) {
     char* pos = buf + text_pos;
@@ -770,20 +789,37 @@ xr_flush_text(xr_state_t* s, XrOut* o) {
         nl++;
 
       real_len = n = nl;
-    } else {
-      size_t total = remain, lead_strip = 0, trail_strip = 0, last_nl;
+    } else if(pre) {
+      size_t skip = 0;
 
-      if(scan_whitenskip(pos, total) == total)
+      if(pre_start)
+        skip = pos[0] == '\n' ? 1 : (remain > 1 && pos[0] == '\r' && pos[1] == '\n') ? 2 : 0;
+
+      pos += skip;
+      text_pos += skip;
+      real_len = n = remain - skip;
+    } else {
+      size_t lead = scan_whitenskip(pos, remain), end = remain, nl;
+
+      if(lead == remain)
         break;
 
-      if(total > 0 && pos[0] == '\n')
-        lead_strip = scan_whitenskip(pos, total);
+      if(pos[0] != '\n')
+        lead = 0;
 
-      last_nl = byte_rchr(pos, total, '\n');
-      trail_strip = (last_nl < total && last_nl >= lead_strip) ? total - last_nl : 0;
-      pos += lead_strip;
-      text_pos += lead_strip;
-      real_len = n = total - lead_strip - trail_strip;
+      while(scan_whitenskip(pos + end - 1, 1))
+        end--;
+
+      /* the trailing white space goes from its first newline on */
+      if((nl = byte_chr(pos + end, remain - end, '\n')) < remain - end)
+        end += nl;
+      else
+        end = remain;
+
+      pos += lead;
+      text_pos = size;
+      real_len = 0;
+      n = end - lead;
     }
 
     text_pos += real_len;

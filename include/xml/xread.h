@@ -89,7 +89,7 @@ typedef struct xr_state {
   unsigned flags;                       /* XR_* */
   const char* const* self_closing_tags; /* void elements, null terminated: set after xr_state_init_flags() to change */
   unsigned cs;                          /* lexer state */
-  unsigned closing : 1, self_closing : 1, is_pi : 1, raw : 1;
+  unsigned closing : 1, self_closing : 1, is_pi : 1, raw : 1, pre_start : 1;
   int quote;                   /* closing quote of the attribute value being read */
   size_t raw_m;                /* raw text element: bytes of </name> matched so far */
   SourcePos tag_pos, cand_pos; /* where the current tag starts, and the '<' that may start </name> */

@@ -14,12 +14,10 @@ import { XMLParser } from 'xml';
  * @returns {string}      Markdown output
  */
 export function html2md(input) {
-  const code = [];
-  /* the parser drops a line break inside text, a space survives it */
-  const source = extractPre(input, code).replace(/\s*\n\s*/g, ' ');
-  const p = new XMLParser(source, { tolerant: true, selfClosingTags: VOID_TAGS });
+  const p = new XMLParser(input, { tolerant: true, selfClosingTags: VOID_TAGS });
   const stack = [];
   let md = '',
+    code = null,
     skip = 0,
     cell = 0,
     pad = false,
@@ -66,6 +64,11 @@ export function html2md(input) {
         if(frame.skip) skip++;
         if(skip) break;
 
+        if(code) {
+          if(tag === 'br') code.text += '\n';
+          break;
+        }
+
         if(tag === 'main' && main === null) main = md.length;
 
         if(/^h[1-6]$/.test(tag)) {
@@ -75,6 +78,8 @@ export function html2md(input) {
           newline(2);
         } else if(tag === 'tr' || tag === 'dt' || tag === 'dd') {
           newline();
+        } else if(tag === 'pre') {
+          code = { lang: '', text: '' };
         } else if(tag === 'br') {
           newline();
         } else if(tag === 'th' || tag === 'td') {
@@ -103,11 +108,19 @@ export function html2md(input) {
         const frame = stack[stack.length - 1];
 
         if(frame) frame.attrs[ev.name.toLowerCase()] = ev.value;
+
+        /* the class of <pre> or the <code> inside it names the language */
+        if(code && ev.name === 'class') code.lang ||= /(?:\bbrush:\s*|\blang(?:uage)?-)([\w+#-]+)/.exec(ev.value)?.[1] ?? '';
         break;
       }
 
       case XMLParser.TEXT: {
         if(skip) break;
+
+        if(code) {
+          code.text += ev.value;
+          break;
+        }
 
         let text = ev.value
           .replace(/\s+/g, ' ')
@@ -139,20 +152,20 @@ export function html2md(input) {
           break;
         }
 
+        /* inside a code block only its own end counts */
+        if(code && tag !== 'pre') break;
+
         if(tag === 'main') mainEnd ??= md.length;
 
         if(/^h[1-6]$/.test(tag) || BLOCK_TAGS.has(tag)) {
           newline(2);
-        } else if(tag === 'pre') {
-          const block = code[attrs['data-code']];
+        } else if(tag === 'pre' && code) {
+          /* a label holding just the language name repeats the fence */
+          if(code.lang) md = md.replace(new RegExp(`(^|\\n)${code.lang}\\s*$`, 'i'), '$1');
 
-          if(block) {
-            /* a label holding just the language name repeats the fence */
-            if(block.lang) md = md.replace(new RegExp(`(^|\\n)${block.lang}\\s*$`, 'i'), '$1');
-
-            newline(2);
-            md += '```' + block.lang + '\n' + block.text + '\n```\n\n';
-          }
+          newline(2);
+          md += '```' + code.lang + '\n' + code.text.replace(/\s+$/, '') + '\n```\n\n';
+          code = null;
         } else if(tag === 'th' || tag === 'td') {
           cell--;
         } else if(tag === 'tr') {
@@ -206,29 +219,6 @@ const VOID_TAGS = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', '
 const SKIP_TAGS = new Set(['aside', 'button', 'dialog', 'footer', 'head', 'nav', 'noscript', 'script', 'select', 'style', 'svg', 'template', 'textarea', 'title']);
 
 const BLOCK_TAGS = new Set(['article', 'blockquote', 'div', 'header', 'main', 'p', 'section']);
-
-/* extractPre: replaces the content of each <pre> with an index into code.
- * XMLParser drops whitespace between elements, which a code block needs. */
-function extractPre(input, code) {
-  return String(input).replace(/(<pre\b[^>]*>)([\s\S]*?)<\/pre\s*>/gi, (match, open, body) => {
-    const lang = /(?:\bbrush:\s*|\blang(?:uage)?-)([\w+#-]+)/.exec(open + body.slice(0, 200))?.[1] ?? '';
-    const text = body
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/?[a-z][^>]*>/gi, '')
-      .replace(/&#?\w+;/g, decodeEntity)
-      .replace(/^\r?\n/, '')
-      .replace(/\s+$/, '');
-
-    return `<pre data-code="${code.push({ lang, text }) - 1}"></pre>`;
-  });
-}
-
-function decodeEntity(entity) {
-  for(const ev of new XMLParser(`<a>${entity}</a>`, { tolerant: true })) if(ev.type === XMLParser.TEXT) return ev.value;
-
-  return ' ';
-}
 
 const isUrl = arg => /^https?:\/\//i.test(arg);
 

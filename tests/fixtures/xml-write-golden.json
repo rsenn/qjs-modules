@@ -250,7 +250,7 @@
     "src": "<pre>line1\nline2\n  line3</pre>"
    },
    "opts": {},
-   "expect": "<pre>line1\nline2line3</pre>"
+   "expect": "<pre>line1\nline2\n  line3</pre>"
   },
   {
    "name": "write flat multiline",
@@ -260,7 +260,7 @@
     "flat": true
    },
    "opts": {},
-   "expect": "<pre>line1\nline2line3</pre>"
+   "expect": "<pre>line1\nline2\n  line3</pre>"
   },
   {
    "name": "serializer multiline",
@@ -271,14 +271,13 @@
       "tagName": "pre",
       "attributes": {},
       "children": [
-       "line1\nline2",
-       "line3"
+       "line1\nline2\n  line3"
       ]
      }
     ]
    },
    "opts": {},
-   "expect": "<pre>line1\nline2line3</pre>"
+   "expect": "<pre>line1\nline2\n  line3</pre>"
   },
   {
    "name": "write tree mixed",
