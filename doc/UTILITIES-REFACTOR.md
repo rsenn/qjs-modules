@@ -735,7 +735,7 @@ Functions move as they are, `extract-c.js` imports them back. One commit each, w
 
 ### E1: `callTree` to `lang/graph.js`
 
-- [ ] done
+- [x] done
 
 **Files:** `utilities/extract-c.js`, `lib/lang/graph.js`, `tests/unittests/test-extract-c.js`,
 `doc/js/lang.md`.

@@ -107,6 +107,7 @@ or binding of each reference (`in`) to the referenced name.
 | `callees(ids, name)` | call sites `[{ callee, file, line, column }]` out of `name`, functions with a body only |
 | `callers(ids, name)` | `[{ caller, file, line, column }]` into `name` |
 | `reachable(ids, name, up = false)` | `Set` of functions reachable through calls, `name` included; `up` follows callers |
+| `callTree(ids, name, opts)` | the calls below `name` as an indented tree, a recursion marked with `↻`; `opts.depth` levels to descend, default 3, `opts.up` walks callers, `opts.paint(kind, text)` colors the output |
 | `isDefined(ids, name)` | true if `name` has a function body in the index |
 
 A function used only by another unused function is not listed by

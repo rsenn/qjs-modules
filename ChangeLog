@@ -23,6 +23,7 @@
 
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/lang/graph.js, utilities/extract-c.js, tests/unittests/test-extract-c.js, doc/js/lang.md: callTree() moved to lang/graph.js, the library version takes a paint function, extract-c.js keeps a wrapper with the old signature (color default isatty(1)); a plain-text test of a three function tree with a recursion.
 	* lib/c-functions.js, doc/js/c-functions.md deleted: the module was
 	folded into lib/lang/c.js (tasks D1-D7); its last importer,
 	utilities/source-scanner.js, now takes skipParens/skipQualifiers

@@ -16,6 +16,7 @@ import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule, btoa } from 'util';
 import { which } from 'bun/util';
 import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
+import { callTree as treeText } from 'lang/graph.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { pad, stringWidth, stripAnsi, truncate } from 'terminal/core';
 import { clamp } from 'terminal/internal';
@@ -710,22 +711,10 @@ function setFilter(args) {
  *   boolean opts.color   default: stdout is a terminal
  */
 export function callTree(ids, name, opts = {}) {
-  const depth = opts.depth ?? 3;
-  const paint = (opts.color ?? isatty(1)) ? (code, t) => `\x1b[38;5;${code}m${t}\x1b[0m` : (code, t) => t;
-  const out = [paint(COLOR.kind.function, name)];
+  const colors = { function: COLOR.kind.function, gutter: COLOR.gutter, dim: COLOR.dim, warn: COLOR.warn };
+  const paint = (opts.color ?? isatty(1)) ? (kind, t) => `\x1b[38;5;${colors[kind]}m${t}\x1b[0m` : undefined;
 
-  const walk = (n, prefix, path) => {
-    const next = [...new Set(opts.up ? callers(ids, n).map(s => s.caller) : callees(ids, n).map(s => s.callee))];
-    for(const [i, c] of next.entries()) {
-      const last = i == next.length - 1;
-      const cycle = path.includes(c);
-      out.push(prefix + paint(COLOR.gutter, last ? '└─ ' : '├─ ') + paint(isDefined(ids, c) ? COLOR.kind.function : COLOR.dim, c) + (cycle ? paint(COLOR.warn, ' ↻') : ''));
-      if(!cycle && path.length < depth) walk(c, prefix + paint(COLOR.gutter, last ? '   ' : '│  '), [...path, c]);
-    }
-  };
-
-  walk(name, '', [name]);
-  return out.join('\n');
+  return treeText(ids, name, { ...opts, paint });
 }
 
 const fileInfoCache = new Map();

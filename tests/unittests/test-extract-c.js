@@ -1,6 +1,7 @@
 import { callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findPrototypes, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
 import { browserEvent, callTree, format, formatRows, placedIdentifier, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64, defaultEditor } from '../../utilities/extract-c.js';
 import { stringWidth, truncate } from '../../lib/terminal/core.js';
+import { callTree as plainTree } from '../../lib/lang/graph.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 import { tmpfile, SEEK_SET, getenv } from 'std';
 import { mkdtempSync, writeFileSync, rmSync, chmodSync } from 'fs';
@@ -360,6 +361,11 @@ tests({
     const t = callTree(cgIds(), 'main', { depth: 3, color: false });
     assert(t.includes('mid ↻'), t);
     assert(!callTree(cgIds(), 'main', { depth: 1, color: false }).includes('leaf'));
+  },
+  'callTree() of lang/graph.js is plain text'() {
+    const ids = findIdentifiers('void c(void) {}\nvoid b(void) { c(); b(); }\nint main(void) { b(); return 0; }\n', 'a.c');
+
+    eq(plainTree(ids, 'main'), 'main\n└─ b\n   ├─ c\n   └─ b ↻');
   },
   'parseInput() splits keys and SGR mouse reports'() {
     const ev = parseInput('\x1b[A\x1b[<0;12;5M\x1b[<65;3;4M\x1b[<0;1;1m\x1b[Zq\r\x7f\x1b');
