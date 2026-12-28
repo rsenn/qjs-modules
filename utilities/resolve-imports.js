@@ -7,7 +7,7 @@
  *   -S        the reverse, named imports to import * as ns
  *
  * run as list-imports.js or check-imports.js it lists or checks them. */
-import { chmodSync, closeSync, openSync, readFileSync, renameSync, sizeSync, statSync, unlinkSync, writeSync } from 'fs';
+import { closeSync, openSync, readFileSync, sizeSync, writeSync } from 'fs';
 import { isatty } from 'os';
 import { resolve, dirname, normalize, relative, getcwd, isAbsolute, exists, isDirectory, join, isFile, extname } from 'path';
 import { define, difference, error, getOpt, getTypeName, intersection, isObject, mapWrapper, memoize, nonenumerable, quote, randInt, toArrayBuffer, toString, types, unique, startInteractive } from 'util';
@@ -21,6 +21,7 @@ import { merge, parse, print } from 'module-lexer';
 import { findUses } from 'lang/js.js';
 import { legacyMainResolve, packageExportsResolve, readPackageJson } from 'loaders/packages';
 import { err as std_err, puts as std_puts, exit, in as std_in, gc } from 'std';
+import { writeAtomic } from './lib/write-atomic.js';
 
 /* äöü */
 const inspectSymbol = Symbol.for('quickjs.inspect.custom');
@@ -259,37 +260,44 @@ function FileWriter(file, mode = 0o755) {
   });
 }
 
-/* writes `file`.new, then renames it over `file` (atomic; the original keeps its mode) */
+/* collects what is written to `file` and replaces it at close (atomic; the original keeps
+ * its mode); `file` has to exist already. ArrayBuffers are kept and written as they came. */
 function FileReplacer(file) {
-  let mode = 0o644;
+  const chunks = [];
 
-  try {
-    mode = statSync(file).mode & 0o7777;
-  } catch(e) {}
+  return {
+    file,
+    puts: str => chunks.push(str),
+    write(buf, len) {
+      if(typeof buf == 'string') chunks.push(buf);
+      else chunks.push(types.isArrayBuffer(buf) ? buf : toArrayBuffer(buf));
 
-  const temp = file + '.new';
-  const fd = openSync(temp, 'w', mode);
-
-  return define(FdWriter(fd, file), {
-    close: () => {
-      closeSync(fd);
-
-      const size = sizeSync(temp);
-
-      try {
-        chmodSync(temp, mode);
-        renameSync(temp, file);
-      } catch(error) {
-        try {
-          unlinkSync(temp);
-        } catch(e) {}
-
-        throw new Error(`FileReplacer renameSync() error: ${error.message}`);
-      }
-
-      console.log(`${file} written (${size} bytes)`);
+      return len ?? (buf.byteLength ?? buf.length);
     },
-  });
+    close() {
+      writeAtomic(file, chunks.length == 1 ? chunks[0] : mergeChunks(chunks));
+
+      console.log(`${file} written (${sizeSync(file)} bytes)`);
+    },
+  };
+}
+
+/* joins the strings and ArrayBuffers of a FileReplacer into one string or one ArrayBuffer */
+function mergeChunks(chunks) {
+  if(chunks.every(chunk => typeof chunk == 'string')) return chunks.join('');
+
+  const parts = chunks.map(chunk => (typeof chunk == 'string' ? toArrayBuffer(chunk) : chunk));
+  const buf = new ArrayBuffer(parts.reduce((n, part) => n + part.byteLength, 0));
+  const bytes = new Uint8Array(buf);
+
+  let offset = 0;
+
+  for(const part of parts) {
+    bytes.set(new Uint8Array(part), offset);
+    offset += part.byteLength;
+  }
+
+  return buf;
 }
 
 function FdWriter(fd, file) {

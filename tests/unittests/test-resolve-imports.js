@@ -1,6 +1,6 @@
 /* utilities/resolve-imports.js: bundling a file import, and --module-map (-M NAME=PATH),
  * which turns an import specifier like 'extendArray' into a file import so it is bundled. */
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, symlinkSync, chmodSync, statSync, existsSync, rmSync } from 'fs';
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, symlinkSync, chmodSync, statSync, rmSync, readdirSync } from 'fs';
 import { open, O_WRONLY, O_CREAT, O_TRUNC, exec, close } from 'os';
 import { resolve, dirname, join } from 'path';
 import { getenv } from 'std';
@@ -124,6 +124,7 @@ tests({
   'list-imports lists the imports of the given file, builtins included'() {
     write('li.js', "import { greet } from './helper.js';\nimport * as os from 'os';\nimport def, { a as b } from 'somepkg';\nconst x = 1;\nimport late from './libdir/helper.js';\nconst d = await import('./sub.js');\nconst r = require('./main.js');\n");
     symlinkSync(script, join(dir, 'list-imports.js'));
+    symlinkSync(join(dirname(script), 'lib'), join(dir, 'lib'));
 
     const log = join(dir, 'li.log');
     const fd = open(log, O_WRONLY | O_CREAT | O_TRUNC, 0o644);
@@ -201,14 +202,13 @@ tests({
   '--merge rewrites the file in place and keeps its mode'() {
     write('mg.js', "import { a } from 'os';\nimport { b } from 'os';\nconsole.log(a, b);\n");
     chmodSync(join(dir, 'mg.js'), 0o640);
-    write('mg.js.new', 'stale');
 
     const r = run('-m', 'mg.js');
 
     eq(r.status, 0);
     eq(read('mg.js'), "import { a, b } from 'os';\nconsole.log(a, b);\n");
     eq(statSync(join(dir, 'mg.js')).mode & 0o777, 0o640);
-    assert(!existsSync(join(dir, 'mg.js.new')), 'temporary file left behind');
+    assert(!readdirSync(dir).some(name => name.startsWith('mg.js.')), 'temporary file left behind');
   },
 
   'an import after other statements is bundled too'() {
