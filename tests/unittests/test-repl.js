@@ -65,6 +65,7 @@ tests({
     eq('nodes ', r.getCompletions('\\nodes', 6).tab.join());
     eq(2, r.getCompletions('.no', 3).pos);
     eq('', r.getCompletions('.zz', 3).tab.join());
+    assert(r.getCompletions('.', 1).tab.includes('nodes'));
   },
 
   'extractDirective strips the backslash'() {
