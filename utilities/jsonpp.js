@@ -4,12 +4,12 @@
  * prints to stdout or -o FILE, -w rewrites each file in place. bare keys,
  * single quotes and hex numbers give JSON5 output. */
 import { getOptHelp } from 'util';
-import { fdopen, open, out as std_out, err as std_err, exit } from 'std';
-import { open as os_open, O_RDONLY, read as os_read, close as os_close, stat, remove, rename } from 'os';
+import { open, out as std_out, err as std_err, exit } from 'std';
+import { open as os_open, O_RDONLY, read as os_read, close as os_close } from 'os';
 import { JsonParser, JsonWriter } from 'json';
 import { toString, toArrayBuffer } from 'util';
 import { ArrayBufferSink } from 'arraybuffer_sink';
-import { mkstempSync, nameSync } from 'fs';
+import { writeAtomic } from './lib/write-atomic.js';
 
 const { OBJECT, OBJECT_END, ARRAY, ARRAY_END, KEY, STRING, TRUE, FALSE, NULL, NUMBER, COMMENT } = JsonParser;
 
@@ -36,38 +36,6 @@ function fileReader(file, beforeRead) {
       if(file !== '-') os_close(fd);
     },
   };
-}
-
-/* Replaces `file` with `text` atomically: written and flushed to a sibling temp file
- * (same directory, so rename(2) stays on one filesystem), which keeps the original's
- * permission bits, then renamed over it. On any failure the temp file is removed and
- * the original is untouched. */
-function writeAtomic(file, text) {
-  const [st, err] = stat(file);
-
-  if(err) throw new Error(`cannot stat '${file}'`);
-
-  let tmp;
-  const fd = mkstempSync((tmp = `${file}.jsonpp-XXXXXX`));
-  if(fd < 0) throw new Error(`cannot create '${tmp}'`);
-  else tmp = nameSync(fd);
-  const f = fdopen(fd, 'w');
-
-  try {
-    if(typeof text == 'string') f.puts(text);
-    else f.write(text, 0, text.byteLength);
-    f.flush();
-    if(f.error()) throw new Error(`write '${tmp}' failed`);
-  } catch(error) {
-    f.close();
-    remove(tmp);
-    throw error;
-  }
-
-  if(f.close() !== 0 || rename(tmp, file) !== 0) {
-    remove(tmp);
-    throw new Error(`cannot replace '${file}'`);
-  }
 }
 
 /* Streams the token sequence produced by JsonParser straight to output text —

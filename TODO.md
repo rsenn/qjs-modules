@@ -18,7 +18,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [ ] [A3](doc/UTILITIES-REFACTOR.md#a3-visiblelength-and-plainlen-in-extract-cjs) `visibleLength` and `plainLen` in `extract-c.js` (done)
 - [ ] [B1](doc/UTILITIES-REFACTOR.md#b1-skipparens-and-skipqualifiers) `skipParens` and `skipQualifiers`
 - [ ] [B2](doc/UTILITIES-REFACTOR.md#b2-helper-for-atomic-file-replacement) helper for atomic file replacement
-- [ ] [B3](doc/UTILITIES-REFACTOR.md#b3-jsonppjs-uses-the-helper) `jsonpp.js` uses the helper (needs B2)
+- [x] [B3](doc/UTILITIES-REFACTOR.md#b3-jsonppjs-uses-the-helper) `jsonpp.js` uses the helper (needs B2)
 - [ ] [B4](doc/UTILITIES-REFACTOR.md#b4-move-modulesjs-uses-the-helper) `move-modules.js` uses the helper (needs A1, B2)
 - [ ] [B5](doc/UTILITIES-REFACTOR.md#b5-resolve-importsjs-uses-the-helper) `resolve-imports.js` uses the helper (needs B2)
 - [ ] [B6](doc/UTILITIES-REFACTOR.md#b6-offset-to-line-and-column) offset to line and column

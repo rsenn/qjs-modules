@@ -246,7 +246,7 @@ export function writeAtomic(file, data)
 
 ### B3: `jsonpp.js` uses the helper
 
-- [ ] done (needs B2)
+- [x] done (needs B2)
 
 **Files:** `utilities/jsonpp.js`, new `tests/unittests/test-jsonpp.js`.
 
