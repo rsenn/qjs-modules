@@ -10,8 +10,8 @@ This supersedes the sparse root-level `TODO` file; its four items are folded in 
 
 ## Utilities refactoring (2026-12-28)
 
-Duplicated code in `utilities/` and `examples/`. Files, steps and checks per task are in
-[doc/UTILITIES-REFACTOR.md](doc/UTILITIES-REFACTOR.md). A: same behaviour. B: share copies. C: behaviour changes, only if wanted.
+Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. Files, steps and checks per task are in
+[doc/UTILITIES-REFACTOR.md](doc/UTILITIES-REFACTOR.md). A: same behaviour. B: share copies. C: behaviour changes, only if wanted. D: fold `c-functions.js`, only after a yes. E: out of `extract-c.js`. F: scanners. G: import tools.
 
 - [ ] [A1](doc/UTILITIES-REFACTOR.md#a1-isfile-in-move-modulesjs) `isFile` in `move-modules.js`
 - [ ] [A2](doc/UTILITIES-REFACTOR.md#a2-base64-in-extract-cjs) `base64` in `extract-c.js`
@@ -30,6 +30,37 @@ Duplicated code in `utilities/` and `examples/`. Files, steps and checks per tas
 - [ ] [C2](doc/UTILITIES-REFACTOR.md#c2-pad-in-unused-functionsjs) `pad` in `unused-functions.js` (behaviour change)
 - [ ] [C3](doc/UTILITIES-REFACTOR.md#c3-findexe-in-extract-cjs) `findExe` in `extract-c.js` (behaviour change)
 - [ ] [C4](doc/UTILITIES-REFACTOR.md#c4-escapehtml-in-highlightjs) `escapeHtml` in `highlight.js` (behaviour change)
+- [ ] [D1](doc/UTILITIES-REFACTOR.md#d1-findfunctions-skips-trailing-attributes) `findFunctions` skips trailing attributes
+- [ ] [D2](doc/UTILITIES-REFACTOR.md#d2-name-offset-declaration-start-and-lines-in-findfunctions) name offset, declaration start and lines in `findFunctions`
+- [ ] [D3](doc/UTILITIES-REFACTOR.md#d3-prototype-finder) prototype finder (needs D2)
+- [ ] [D4](doc/UTILITIES-REFACTOR.md#d4-compare-the-old-and-new-finders) compare the old and new finders (needs D1, D3)
+- [ ] [D5](doc/UTILITIES-REFACTOR.md#d5-port-remove-dead-functionsjs) port `remove-dead-functions.js` (needs D4)
+- [ ] [D6](doc/UTILITIES-REFACTOR.md#d6-port-nm-symbolsjs) port `nm-symbols.js` (needs D4)
+- [ ] [D7](doc/UTILITIES-REFACTOR.md#d7-delete-libc-functionsjs) delete `lib/c-functions.js` (needs D5, D6)
+- [ ] [E1](doc/UTILITIES-REFACTOR.md#e1-calltree-to-langgraphjs) `callTree` to `lang/graph.js`
+- [ ] [E2](doc/UTILITIES-REFACTOR.md#e2-record-placement-to-langcjs) record placement to `lang/c.js`
+- [ ] [E3](doc/UTILITIES-REFACTOR.md#e3-fileinfo-to-langcjs) `fileInfo` to `lang/c.js` (behaviour change)
+- [ ] [E4](doc/UTILITIES-REFACTOR.md#e4-bodyrange-and-recordinfo-to-langcjs) `bodyRange` and `recordInfo` to `lang/c.js` (needs E3)
+- [ ] [E5](doc/UTILITIES-REFACTOR.md#e5-preprocess-to-langcprojectjs) `preprocess` to `lang/c/project.js`
+- [ ] [E6](doc/UTILITIES-REFACTOR.md#e6-compiler-defines-and-include-paths) compiler defines and include paths
+- [ ] [F1](doc/UTILITIES-REFACTOR.md#f1-span-removal-to-langcjs) span removal to `lang/c.js` (needs B7, D5)
+- [ ] [F2](doc/UTILITIES-REFACTOR.md#f2-platform-guards-on-finddirectives) platform guards on `findDirectives`
+- [ ] [F3](doc/UTILITIES-REFACTOR.md#f3-unusedfunctions-keeps-same-named-statics-apart) `unusedFunctions` keeps same-named statics apart (behaviour change)
+- [ ] [F4](doc/UTILITIES-REFACTOR.md#f4-pin-the-output-of-source-scannerjs) pin the output of `source-scanner.js`
+- [ ] [F5](doc/UTILITIES-REFACTOR.md#f5-can-langcprojectjs-replace-the-scanner) can `lang/c/project.js` replace the scanner (needs F4)
+- [ ] [F6](doc/UTILITIES-REFACTOR.md#f6-port-source-scannerjs) port `source-scanner.js` (needs F5)
+- [ ] [F7](doc/UTILITIES-REFACTOR.md#f7-functiontable-in-unused-functionsjs) `FunctionTable` in `unused-functions.js` (needs C2, F3, F5)
+- [ ] [G1](doc/UTILITIES-REFACTOR.md#g1-pin-the-output-of-list-exportsjs) pin the output of `list-exports.js`
+- [ ] [G2](doc/UTILITIES-REFACTOR.md#g2-list-exportsjs-on-module-lexerjs) `list-exports.js` on `module-lexer.js` (needs G1)
+- [ ] [G3](doc/UTILITIES-REFACTOR.md#g3-find-the-dead-options-of-resolve-importsjs) find the dead options of `resolve-imports.js`
+- [ ] [G4](doc/UTILITIES-REFACTOR.md#g4-remove-the-dead-options-describe-the-rest) remove the dead options, describe the rest (needs G3, behaviour change)
+- [ ] [G5](doc/UTILITIES-REFACTOR.md#g5-delete-the-dead-helpers-of-resolve-importsjs) delete the dead helpers of `resolve-imports.js` (needs B10)
+- [ ] [G6](doc/UTILITIES-REFACTOR.md#g6-pin-bundler-output) pin bundler output
+- [ ] [G7](doc/UTILITIES-REFACTOR.md#g7-bundle-with-magic-string) bundle with `magic-string` (needs G4, G5, G6)
+- [ ] [G8](doc/UTILITIES-REFACTOR.md#g8-delete-filemap-and-the-writers) delete `FileMap` and the writers (needs G7)
+- [ ] [G9](doc/UTILITIES-REFACTOR.md#g9--s-rewrite-to-a-library) `-S` rewrite to a library (needs G7)
+- [ ] [G10](doc/UTILITIES-REFACTOR.md#g10--n-rewrite-to-a-library) `-N` rewrite to a library (needs G9)
+- [ ] [G11](doc/UTILITIES-REFACTOR.md#g11-byteoffsets) `ByteOffsets` (needs G10)
 
 ## `terminal/pty`
 
@@ -79,7 +110,7 @@ Two runtimes on one thread crash (`blob`, `immutableClass`, tested). Plan, inven
 One public API in `lib/lang/c.js` for C/C++ introspection; `utilities/extract-c.js` and `~/Sources/plot-cv/ast-shell.js`
 use it. Internal helper library, documented under `doc/js/`. Stays in `extract-c.js`: REPL, pager, browser, panes.
 
-- [ ] decide whether `lib/c-functions.js` is folded in
+- [ ] decide whether `lib/c-functions.js` is folded in (tasks D1-D7 above)
 - [ ] `lang/c/clang.js`: decide per item whether struct layout/size, type resolution, node navigation, `PrintAst`, the
       AST cache and C++ classes move from `plot-cv/clang-ast.js`; `index()` misses type-name and field references
 - [ ] lift `callTree` and the `-i`/`-t` shapers (`placed*`, `LOC_MODES`) out of `extract-c.js`;
@@ -2570,10 +2601,10 @@ is not needed. The `lib/lexer/markdown.js` / `lib/parser/markdown.js` split stay
 
 - [ ] step 3 fixtures and generator
 - [ ] step 4 adapters (`merve`, `cjs-module-lexer`, `es-module-lexer`, `Bun.Transpiler`)
-- [ ] step 5 rest: port `list-exports.js`
+- [ ] step 5 rest: port `list-exports.js` (tasks G1, G2)
 - [ ] step 6 `cjs-to-esm`
 - [ ] step 7 rest of resolution
-- [ ] step 8 tool cleanup
+- [ ] step 8 tool cleanup (tasks G3-G5)
 
 `utilities/resolve-imports.js` (2437 lines) is a bundler, an import lister/checker and an import merger in one file,
 with its own import/export parser inlined. That parser is the reusable part. Factor it out into `lib/` as **one core
@@ -2883,7 +2914,7 @@ move to magic-string (Tier 27).
 
 ## Tier 27 — replace `FileMap` with magic-string (plan 2026-10-20)
 
-- [ ] step 2: port the `resolve-imports.js` bundler to `lib/magic-string.js` (step 1, vendoring, is done)
+- [ ] step 2: port the `resolve-imports.js` bundler to `lib/magic-string.js` (step 1, vendoring, is done; tasks G6-G8)
 - [ ] step 3 `--sourcemap`, only if asked
 
 `FileMap` (`utilities/resolve-imports.js:1090-1500`, plus `NumericRange`, `Range`, `InRange`, `BufferFile`, `FdWriter`/`FileWriter`/`FileReplacer`/`StringWriter`/`ArrayWriter`/`DummyWriter`,

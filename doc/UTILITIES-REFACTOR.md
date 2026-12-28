@@ -1,22 +1,24 @@
 # Utilities refactoring
 
 Removes code that `utilities/` and `examples/` duplicate, either from `lib/` or
-from each other.
+from each other, and moves reusable code of `utilities/` into `lib/`.
 
 | Group | Tasks     | Kind                                  |
 | ----- | --------- | ------------------------------------- |
 | A     | A1 to A3  | use `lib/` code, same behaviour       |
 | B     | B1 to B10 | share code between copies             |
 | C     | C1 to C4  | use `lib/` code, behaviour changes    |
+| D     | D1 to D7  | fold `c-functions.js` into `lang/c.js` |
+| E     | E1 to E6  | move code of `extract-c.js` to `lib/` |
+| F     | F1 to F7  | scanners and dead code tools          |
+| G     | G1 to G11 | import and export tools               |
 
 Line numbers are those of 2026-12-28 and drift. Find the code by name:
 `grep -n 'NAME' FILE`.
 
 ## Before starting
 
-- `git status` must be clean for the files the task names. B1, B6, B7 and C4
-  touch files that the offset work (`lib/lexer/offsets.js`) changed: that work
-  has to be committed first.
+- `git status` must be clean for the files the task names.
 - B1, B6 and B7 must keep the calls to `utf16Positions()` and `indexMap()`
   from `lexer/offsets.js`.
 
@@ -59,8 +61,16 @@ eq(exec([process.execPath, script, ...args], { block: true }), 0);
 ```
 A1 ── B4        B2 ── B3, B4, B5        B6 ── B7
 A2, A3, B1, B8, B9, B10                 independent
-C1 to C4                                last, each only if wanted
+C1 to C4                                only if wanted
+D1, D2 ── D3 ── D4 ── D5, D6 ── D7      D only after a yes
+E1, E2, E5, E6, E3 ── E4                independent
+F2, F3, F4 ── F5 ── F6                  independent
+B7, D5 ── F1            C2, F3, F5 ── F7
+G1 ── G2    G3 ── G4    B10 ── G5       G4, G5, G6 ── G7 ── G8, G9 ── G10 ── G11
 ```
+
+- D7 deletes the module B1 exports from: D7 moves the two helpers to `lang/c.js`.
+- B5 changes `FileReplacer`, which G8 deletes: skip B5 if G7 comes first.
 
 ---
 
@@ -573,6 +583,576 @@ no longer counts.
    `escapeHtml`.
 
 **Done when:** the test passes and the output opens in a browser as before.
+
+---
+
+## D. Fold `c-functions.js` into `lang/c.js`
+
+Start only after a yes: `TODO.md` still lists this as a decision. D1 is a bug
+fix and worth doing either way.
+
+### D1: `findFunctions` skips trailing attributes
+
+- [ ] done
+
+**Files:** `lib/lang/c.js`, `tests/unittests/test-extract-c.js`, `BUGS`.
+
+**Now:** `findFunctions()` (`:105`) takes the identifier before the last `( )` in front of `{`, so
+`int f(void) __attribute__((unused)) { return 0; }` is named `__attribute__`.
+
+**Steps**
+
+1. Test: that source gives the one name `f`. Add `__declspec(x)` before the type and
+   `f() const {`.
+2. Skip `__attribute__((...))`, `__declspec(...)` and qualifiers after the parameter list,
+   as `skipQualifiers()` in `c-functions.js` does.
+3. Remove `c-findfunctions-attribute-name` from `BUGS`.
+
+**Done when:** the new cases and the whole of `test-extract-c.js` pass.
+
+### D2: name offset, declaration start and lines in `findFunctions`
+
+- [ ] done
+
+**Files:** `lib/lang/c.js`, `tests/unittests/test-extract-c.js`, `doc/js/lang.md`.
+
+**Now:** records are `{ name, line, column, start, end }`, `start` includes leading comments.
+`remove-dead-functions.js` needs the declaration without them.
+
+**Steps**
+
+1. Test a function with a comment above it: `declStart` is at the return type, `nameStart`
+   at the name, `declStartLine` and `endLine` are 1-based.
+2. Add `nameStart`, `declStart`, `declStartLine` and `endLine`.
+3. Document the fields.
+
+**Done when:** the new case passes, `start` is unchanged.
+
+**Watch out:** `utilities/split.js` and `extract-c.js` use `start` with the comment.
+
+### D3: prototype finder
+
+- [ ] done (needs D2)
+
+**Files:** `lib/lang/c.js`, `tests/unittests/test-extract-c.js`, `doc/js/lang.md`.
+
+**Now:** only `c-functions.js` finds prototypes (`findFunctionPrototypes`, `:184`).
+
+**Steps**
+
+1. Test `int f(int);`, a prototype with a trailing attribute, and `x = f(1);` inside a body
+   (not a prototype).
+2. Export `findPrototypes(source, filename)` with the records of D2.
+
+**Done when:** the cases pass.
+
+### D4: compare the old and new finders
+
+- [ ] done (needs D1, D3)
+
+**Files:** new `tests/unittests/test-lang-c-finders.js`.
+
+**Now:** nothing shows that the two agree on real code.
+
+**Steps**
+
+1. Run `findFunctionDefinitions`/`findFunctions` and both prototype finders over
+   `quickjs-*.c` and `src/**/*.c`.
+2. Compare name, declaration start offset and end offset.
+3. Fix each difference in `lang/c.js`, one test case each. Where the old finder is wrong,
+   list the case in the test as expected.
+
+**Done when:** no unexplained difference.
+
+### D5: port `remove-dead-functions.js`
+
+- [ ] done (needs D4)
+
+**Files:** `utilities/remove-dead-functions.js`, `tests/unittests/test-remove-dead-functions.js`.
+
+**Now:** imports both finders from `c-functions` (`:16`), uses `name`, `startLine`,
+`startOffset`, `declStartOffset`, `endOffset`.
+
+**Steps**
+
+1. Run the existing test, then import `findFunctions` and `findPrototypes` from `lang/c.js`.
+2. Map the fields: `startLine` to `line`, `startOffset` to `nameStart`, `declStartOffset`
+   to `declStart`, `endOffset` to `end`.
+3. Fix the comment at `:7`.
+
+**Done when:** `grep -c c-functions utilities/remove-dead-functions.js` prints 0, the test passes.
+
+### D6: port `nm-symbols.js`
+
+- [ ] done (needs D4)
+
+**Files:** `utilities/nm-symbols.js`, new `tests/unittests/test-nm-symbols.js`.
+
+**Now:** `findDeadFunctions()` calls `findFunctionDefinitions` (`:939`). No test.
+
+**Steps**
+
+1. Test first, as a child process (see `--help` for the flags): a temp dir with a C file of
+   one exported and one unused static function, built into a `.so` with `cc -shared`.
+   Skip when there is no `cc`.
+2. Save the JSON output on the repo itself before the change.
+3. Use `findFunctions`, map `startLine` to `line` and `declStartLine` as is.
+4. Diff the saved output against the new one.
+
+**Done when:** the test passes and the diff is empty or explained.
+
+### D7: delete `lib/c-functions.js`
+
+- [ ] done (needs D5, D6)
+
+**Files:** `lib/c-functions.js`, `lib/lang/c.js`, `utilities/source-scanner.js`,
+`doc/js/c-functions.md`, `doc/js/README.md`, `doc/js/lang.md`,
+`tests/unittests/test-lang-c-functions.js`, `TODO.md`.
+
+**Now:** no tool needs it after D5 and D6, except `source-scanner.js` if B1 is done.
+
+**Steps**
+
+1. If B1 is done: move `skipParens` and `skipQualifiers` to `lang/c.js`, export them,
+   point `source-scanner.js` and the B1 test cases there.
+2. Delete the module, its doc, its test and the line in `doc/js/README.md`.
+3. Fix the comments that name it: `grep -rn c-functions lib utilities doc tests`.
+4. Configure again, remove the installed `c-functions.js`.
+
+**Done when:** the grep finds only this file and the history, ctest passes.
+
+---
+
+## E. Move introspection out of `extract-c.js`
+
+Functions move as they are, `extract-c.js` imports them back. One commit each, with
+`tests/unittests/test-extract-c.js` passing before and after.
+
+### E1: `callTree` to `lang/graph.js`
+
+- [ ] done
+
+**Files:** `utilities/extract-c.js`, `lib/lang/graph.js`, `tests/unittests/test-extract-c.js`,
+`doc/js/lang.md`.
+
+**Now:** `callTree()` (`:710`) reads `COLOR` and `isatty` itself.
+
+**Steps**
+
+1. Test the plain text of a three function tree, with a recursion.
+2. Move it, take the colouring from `opts` (no colouring by default).
+3. In `extract-c.js` pass the colouring in.
+
+**Done when:** `lib/lang/graph.js` imports no terminal module, output on a terminal is unchanged.
+
+### E2: record placement to `lang/c.js`
+
+- [ ] done
+
+**Files:** `utilities/extract-c.js`, `lib/lang/c.js`, `tests/unittests/test-extract-c.js`,
+`doc/js/lang.md`.
+
+**Now:** `LOC_MODES` (`:554`), `placed` (`:563`), `placedIdentifier` (`:580`) and
+`endPos` (`:596`), with the symbol `SRC` (`:29`).
+
+**Steps**
+
+1. Test `--loc` with each mode on one function, keep the output.
+2. Move them, export `SRC`, import it back for `pos()` and `showable()`.
+
+**Done when:** the `--loc` output is identical.
+
+**Watch out:** `SRC` must be one symbol, a second `Symbol('src')` breaks `pos()` without an error.
+
+### E3: `fileInfo` to `lang/c.js`
+
+- [ ] done (**behaviour change**)
+
+**Files:** `utilities/extract-c.js`, `lib/lang/c.js`, `tests/unittests/test-extract-c.js`.
+
+**Now:** `fileInfo(read, file)` (`:732`) caches in `fileInfoCache` by file only, so a second
+`read` function gets the first one's text.
+
+**Steps**
+
+1. Test: two `read` functions with different text for one name give different results.
+   It fails on the old code.
+2. Move it, key the cache by `read`, then by file (`WeakMap` of `Map`).
+
+**Done when:** the new case passes.
+
+### E4: `bodyRange` and `recordInfo` to `lang/c.js`
+
+- [ ] done (needs E3)
+
+**Files:** `utilities/extract-c.js`, `lib/lang/c.js`, `tests/unittests/test-extract-c.js`.
+
+**Now:** `bodyRange` (`:773`), `recordInfo` (`:2611`), both use `OPENABLE` (`:763`).
+
+**Steps**
+
+1. Test `recordInfo` for a function, a struct and a macro.
+2. Move the three, keep `readLines` as the default `read` passed by `extract-c.js`.
+
+**Done when:** the cases pass and the browser opens a definition as before.
+
+### E5: `preprocess` to `lang/c/project.js`
+
+- [ ] done
+
+**Files:** `utilities/extract-c.js`, `lib/lang/c/project.js`,
+`tests/unittests/test-lang-c-project.js`.
+
+**Now:** `preprocess(prog, file, includes)` (`:617`) runs the compiler, prints
+`extract-c.js: ... failed` and returns `null`.
+
+**Steps**
+
+1. Test a good file, and a missing include (throws, message names the file).
+2. Move it, throw instead of printing.
+3. In `extract-c.js` catch and print the old message.
+
+**Done when:** the tool prints the same message as before, the library prints nothing.
+
+### E6: compiler defines and include paths
+
+- [ ] done
+
+**Files:** `utilities/extract-c.js`, `lib/lang/c/project.js`,
+`tests/unittests/test-lang-c-project.js`.
+
+**Now:** `compilerDefines` (`:2799`), `compilerIncludes` (`:2812`), `ownDefines` (`:2826`).
+
+**Steps**
+
+1. Test with `cc`: defines hold `__STDC__`, include paths exist. A missing compiler gives
+   an empty result.
+2. Move them, print nothing in the library.
+
+**Done when:** the cases pass.
+
+---
+
+## F. Scanners
+
+### F1: span removal to `lang/c.js`
+
+- [ ] done (needs B7, D5)
+
+**Files:** `utilities/remove-dead-functions.js`, `lib/lang/c.js`,
+`tests/unittests/test-remove-dead-functions.js`, `doc/js/lang.md`.
+
+**Now:** `lineStart` (`:84`), `lineEndInclusive` (`:88`), `removeSpans` (`:100`).
+
+**Steps**
+
+1. Test `removeSpans` on two spans, one on line 1 and one at the end without a newline.
+2. Move the three, export `removeSpans(source, spans)`.
+
+**Done when:** the tool imports it, the test passes.
+
+### F2: platform guards on `findDirectives`
+
+- [ ] done
+
+**Files:** `utilities/nm-symbols.js`, `lib/lang/c.js`, `tests/unittests/test-extract-c.js`,
+`doc/js/lang.md`.
+
+**Now:** `findPlatformGuardedLines(source)` (`:788`) parses `#if` lines itself.
+
+**Steps**
+
+1. Test first. Today a `#else` branch of `#ifdef _WIN32` counts as guarded, and so does
+   `#ifndef _WIN32`. Pin both.
+2. Write `guardedLines(source, macroRegExp)` in `lang/c.js` over `findDirectives()`,
+   returning a `Set` of line numbers without the directive lines.
+3. Use it in `nm-symbols.js` with `PLATFORM_MACRO_RE`.
+
+**Done when:** the pinned cases pass.
+
+### F3: `unusedFunctions` keeps same-named statics apart
+
+- [ ] done (**behaviour change**)
+
+**Files:** `lib/lang/c.js`, `tests/unittests/test-extract-c.js`, `BUGS`.
+
+**Now:** `unusedFunctions(ids, entries)` (`:1562`) goes by name: an unused `static h` in `q.c` is
+hidden by a used `h` in `p.c`.
+
+**Steps**
+
+1. Test those two files.
+2. Key static functions by file and name.
+3. Remove `c-unused-same-named-statics` from `BUGS`.
+
+**Done when:** the case passes.
+
+### F4: pin the output of `source-scanner.js`
+
+- [ ] done
+
+**Files:** `tests/unittests/test-source-scanner.js`, new files in `tests/fixtures/source-scanner/`.
+
+**Now:** the test does not cover every record kind.
+
+**Steps**
+
+1. Fixture: `proto`, `decl` and `ref` records, a `static`, nested `#if`/`#else`, a
+   function-pointer use and a quoted local include.
+2. Record the whole NDJSON output and compare it.
+
+**Done when:** the test passes on the unchanged tool.
+
+### F5: can `lang/c/project.js` replace the scanner
+
+- [ ] done (needs F4)
+
+**Files:** this file.
+
+**Now:** `source-scanner.js` has its own `tokenize` and scan (`scanTokens`, `:167`).
+`Project` and `findIdentifiers` index the same code.
+
+**Steps**
+
+1. Run both on the F4 fixture.
+2. For each record field (`type`, `file`, `range`, `conditions`, `context.in`,
+   `context.static`, `context.enclosing`) write here: same, derivable or missing.
+3. End with go or no-go.
+
+**Done when:** the table and the verdict are in this file.
+
+### F6: port `source-scanner.js`
+
+- [ ] done (needs F5)
+
+**Files:** `utilities/source-scanner.js`, `lib/lang/c/project.js`,
+`tests/unittests/test-source-scanner.js`.
+
+**Now:** only on a go from F5.
+
+**Steps**
+
+1. Add the missing fields to `project.js`, one test each.
+2. Build the records from a `Project`, delete the own scan.
+
+**Done when:** the F4 output is identical.
+
+### F7: `FunctionTable` in `unused-functions.js`
+
+- [ ] done (needs C2, F3, F5)
+
+**Files:** `utilities/unused-functions.js`, `tests/unittests/test-unused-functions.js`.
+
+**Now:** `FunctionTable` (`:86`) reads NDJSON records and counts usages per function, statics by
+file. `unusedFunctions()` only returns the unused ones.
+
+**Steps**
+
+1. Test first: feed NDJSON on stdin, check counts and the `JS_INIT_MODULE` exemption.
+2. Decide from F5: move the counting to `lang/c.js` as a function over records, or leave
+   it and write the reason here.
+
+**Done when:** the test passes and the decision is recorded.
+
+---
+
+## G. `list-exports.js` and `resolve-imports.js`
+
+Tier 26 step 5 and step 8 and Tier 27 step 2 of `TODO.md`, cut into commits.
+
+### G1: pin the output of `list-exports.js`
+
+- [ ] done
+
+**Files:** new `tests/unittests/test-list-exports.js`, new files in `tests/fixtures/list-exports/`.
+
+**Now:** only `test-utility-help.js` runs it.
+
+**Steps**
+
+1. Fixture modules: named, default, `export * from`, `export * as ns`, re-export with
+   `as`, a destructuring declaration.
+2. Run the tool on them, record the output for each option (`--help`).
+
+**Done when:** the test passes on the unchanged tool.
+
+### G2: `list-exports.js` on `module-lexer.js`
+
+- [ ] done (needs G1)
+
+**Files:** `utilities/list-exports.js`, `tests/unittests/test-list-exports.js`.
+
+**Now:** it lexes and balances brackets itself (`ImportTypes` `:66` to `ModuleExports`
+`:479`).
+
+**Steps**
+
+1. Replace the token walk of `ListExports()` (`:263`) with `parse()` from
+   `lib/module-lexer.js`. It stays a tool that loads modules.
+2. Delete the helpers without a use.
+
+**Done when:** G1 passes, or each difference is a fixed bug named in the commit.
+
+### G3: find the dead options of `resolve-imports.js`
+
+- [ ] done
+
+**Files:** this file.
+
+**Now:** `-s`, `-c`, `-f`, `-e` seem to be read by nothing, `-i` has had no effect since the
+port to `module-lexer`, `-l` is listed twice in `--help`.
+
+**Steps**
+
+1. Follow each from `getOpt` to its use.
+2. Compare the output with and without each on a two file bundle.
+3. Write the result here, one line per option.
+
+**Done when:** every option has a verdict.
+
+### G4: remove the dead options, describe the rest
+
+- [ ] done (needs G3, **behaviour change**)
+
+**Files:** `utilities/resolve-imports.js`, `tests/unittests/test-resolve-imports.js`.
+
+**Now:** `--help` prints names only.
+
+**Steps**
+
+1. Remove what G3 found dead.
+2. One description per option.
+
+**Done when:** `--help` describes each option once, the test passes.
+
+### G5: delete the dead helpers of `resolve-imports.js`
+
+- [ ] done (needs B10)
+
+**Files:** `utilities/resolve-imports.js`.
+
+**Now:** `UntilEOL`, `Until`, `WholeLine`, `Unquote`, `LiteralSequence`, `LeadingWS`, `TokIs`,
+`IsOneOf`, `ModuleExports` and the `Lexer`/`Token` import are left over.
+
+**Steps**
+
+1. `grep -nw` each name, delete the ones only used by each other.
+
+**Done when:** the test passes, each deleted name greps to nothing.
+
+**Watch out:** `ECMAScriptLexer` is still used by `NamedImports`.
+
+### G6: pin bundler output
+
+- [ ] done
+
+**Files:** `tests/unittests/test-resolve-imports.js`, new files in `tests/fixtures/resolve-imports/`.
+
+**Now:** the bundle cases check parts of the output.
+
+**Steps**
+
+1. Fixtures: nested imports, a non-ASCII and a non-BMP string before an import, `export
+   default`, a banner comment, `-U`, `-G`.
+2. Compare whole outputs.
+
+**Done when:** the cases pass on the unchanged tool.
+
+### G7: bundle with `magic-string`
+
+- [ ] done (needs G4, G5, G6)
+
+**Files:** `utilities/resolve-imports.js`, `tests/unittests/test-resolve-imports.js`.
+
+**Now:** `FileMap` cuts and joins byte ranges.
+
+**Steps**
+
+1. Read the file as text, edit it with `lib/magic-string.js`. Offsets become string
+   indices, what `parse()` returns.
+2. Join the parts with its `Bundle`.
+
+**Done when:** G6 passes unchanged.
+
+### G8: delete `FileMap` and the writers
+
+- [ ] done (needs G7)
+
+**Files:** `utilities/resolve-imports.js`.
+
+**Now:** after G7 nothing uses `FileMap`, `NumericRange`, `Range`, `InRange`, `FdWriter`,
+`FileWriter`, `FileReplacer`, `StringWriter`, `ArrayWriter`, `DummyWriter`.
+
+**Steps**
+
+1. `grep -nw` each name. Delete those without a use outside the group.
+2. A writer that in-place rewriting still needs becomes `writeAtomic()` (B2).
+
+**Done when:** G6 passes.
+
+### G9: `-S` rewrite to a library
+
+- [ ] done (needs G7)
+
+**Files:** `utilities/resolve-imports.js`, new `lib/lang/js/imports.js`, new
+`tests/unittests/test-lang-js-imports.js`, `doc/js/lang.md`.
+
+**Now:** `StarImports(file, modules)` (`:1053`) reads the file and prints warnings, with
+`NamespaceName` (`:1035`) and `RESERVED`.
+
+**Steps**
+
+1. Test: text in, `{ source, warnings }` out, for a blocked and a rewritten import.
+2. Move them as `starImports(text, filename, modules)`.
+3. The tool reads the file and prints the warnings.
+
+**Done when:** the `-S` cases pass unchanged.
+
+### G10: `-N` rewrite to a library
+
+- [ ] done (needs G9)
+
+**Files:** `utilities/resolve-imports.js`, `lib/lang/js/imports.js`,
+`tests/unittests/test-lang-js-imports.js`, `doc/js/lang.md`.
+
+**Now:** `NamedImports(file, modules)` (`:936`) reads the file, prints warnings and finds a
+module's exports with `ExportNames()`, which may `import()` it.
+
+**Steps**
+
+1. Test with a stub `exportsOf`.
+2. Move it as `namedImports(text, filename, { modules, exportsOf })`, returning
+   `{ source, warnings }`. `ExportNames` stays in the tool.
+
+**Done when:** the `-N` cases pass unchanged.
+
+### G11: `ByteOffsets`
+
+- [ ] done (needs G10)
+
+**Files:** `utilities/resolve-imports.js`, maybe `lib/lexer/offsets.js`.
+
+**Now:** `ByteOffsets(text, length)` (`:164`) maps string indices to UTF-8 offsets.
+
+**Steps**
+
+1. After G10 `grep -nw ByteOffsets`.
+2. No use left: delete. A use left: move it next to `byteMap()` in `lexer/offsets.js`,
+   with a test on a non-BMP string.
+
+**Done when:** the tool has no offset code of its own.
+
+---
+
+## Decisions needed, no task yet
+
+- `GetStructTypedefs`/`GetTypedefMap` of `plot-cv/ast-shell.js`, and struct layout,
+  type resolution, `PrintAst`, the AST cache and the C++ classes of
+  `plot-cv/clang-ast.js`: what moves to `lib/lang/`. Another repo, `TODO.md`
+  lists it under `lib/lang`.
+
+Features, not refactoring, stay in `TODO.md` only: Tier 26 steps 3, 4, 6 and the
+import-map options of step 7, Tier 27 `--sourcemap`.
 
 ---
 

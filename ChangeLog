@@ -1,5 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/UTILITIES-REFACTOR.md, TODO.md: tasks D1-G11, the remaining
+	refactorings of utilities/ (c-functions.js, extract-c.js, scanners,
+	import tools).
 	* lib/lang/c/clang.js: offset, end and columns count string indices and
 	code points like lang/c.js, not the bytes clang reports.
 	* lib/lexer/offsets.js: add byteMap().
