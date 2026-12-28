@@ -428,12 +428,3 @@ extract-structs-macro-tables:
   imports skipQualifiers from c-functions and declares it again. qjsm takes the
   local one, an ES module must reject this.
     grep -n skipQualifiers utilities/source-scanner.js
-
-extract-c-pads-wide-characters-by-length
-utilities/extract-c.js pads rows with .length, not terminal cells, so a
-CJK character shifts the pane border by one column:
-
-  ' '.repeat(cols - stripAnsi(left).length)     /* '漢'.length 1, 2 cells */
-
-renderBrowser() and the right pane builders; stringWidth() of
-terminal/core counts cells.

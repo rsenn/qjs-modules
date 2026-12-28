@@ -17,7 +17,7 @@ import { getOpt, isMainModule, btoa } from 'util';
 import { which } from 'bun/util';
 import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
-import { stripAnsi, truncate } from 'terminal/core';
+import { pad, stringWidth, stripAnsi, truncate } from 'terminal/core';
 import { clamp } from 'terminal/internal';
 import { Screen } from 'terminal/screen';
 import process from 'process';
@@ -81,8 +81,8 @@ function highlightC(text, marks, paint, width) {
       const n = out.length - 1;
       const room = Math.max(0, width - vis[n]);
       const part = seg.replace(/\t/g, '  ');
-      const cut = part.length > room ? part.slice(0, Math.max(0, room - 1)) + '…' : part;
-      vis[n] += cut.length;
+      const cut = truncate(part, room);
+      vis[n] += stringWidth(cut);
       out[n] += paint(mark ? (mark[2] ?? 'mark') : code, cut);
     }
   };
@@ -106,7 +106,7 @@ function highlightC(text, marks, paint, width) {
       );
     }
   } catch(e) {
-    return text.split('\n').map(l => l.slice(0, width));
+    return text.split('\n').map(l => truncate(l, width, ''));
   }
   return out;
 }
@@ -912,7 +912,7 @@ function defsLines(b, w, h, paint) {
     const val = defsValue(b, x.name);
     const right = `${val} ${x.uses}`.trim();
     const label = truncate(x.name, Math.max(1, w - right.length - 1), '');
-    const text = label + ' '.repeat(Math.max(1, w - label.length - right.length)) + right;
+    const text = label + ' '.repeat(Math.max(1, w - stringWidth(label) - right.length)) + right;
     lines.push(d.top + i == d.sel ? paint('mark', text) : val.startsWith('=') ? paint(255, text) : paint(COLOR.dim, text));
   }
 
@@ -981,7 +981,7 @@ function outlineLines(b, fr, w, h, paint) {
 
     const num = String(x.line);
     const label = truncate(`${KIND_GLYPH[x.kind]} ${x.name}`, Math.max(1, w - num.length - 1), '');
-    const text = label + ' '.repeat(Math.max(1, w - label.length - num.length)) + num;
+    const text = label + ' '.repeat(Math.max(1, w - stringWidth(label) - num.length)) + num;
     const here = x.name == fr.name;
     lines.push(o.top + i == o.sel ? paint('mark', text) : x.off ? paint(COLOR.dim, text) : here ? paint(255, text) : paint(COLOR.kind[x.kind] ?? COLOR.dim, text));
   }
@@ -1051,7 +1051,7 @@ function treeLines(b, fr, w, h, paint) {
     }
 
     const text = truncate(`${'  '.repeat(r.depth)}${r.dir ? (r.open ? '▾ ' : '▸ ') + r.name + '/' : (b.parsed(r.path) ? '● ' : '  ') + r.name}`, w, '');
-    const row = text + ' '.repeat(Math.max(0, w - stripAnsi(text).length));
+    const row = pad(text, w);
     lines.push(t.top + i == t.sel ? paint('mark', row) : r.dir ? paint(COLOR.dim, row) : r.path == fr.file ? paint(255, row) : b.parsed(r.path) ? paint(COLOR.kind.function ?? 255, row) : row);
   }
 
@@ -1154,7 +1154,7 @@ function structLines(b, fr, w, h, paint) {
     }
 
     text = truncate(text, w, '');
-    lines.push(st.top + i == st.sel ? paint('mark', text + ' '.repeat(Math.max(0, w - stripAnsi(text).length))) : paint(color, text));
+    lines.push(st.top + i == st.sel ? paint('mark', pad(text, w)) : paint(color, text));
   }
 
   return lines;
@@ -1179,7 +1179,7 @@ function findLines(b, fr, w, h, paint) {
     const kind = b.ids.peek ? b.ids.peek(r.name)?.declaration?.kind : b.ids.get(r.name)?.declaration?.kind;
     const text = truncate(`${KIND_GLYPH[kind] ?? '·'} ${r.name}${r.file ? '  ' + r.file : ''}`, w, '');
 
-    lines.push(f.top + i == f.sel ? paint('mark', text + ' '.repeat(Math.max(0, w - stripAnsi(text).length))) : paint(COLOR.kind[kind] ?? COLOR.dim, text));
+    lines.push(f.top + i == f.sel ? paint('mark', pad(text, w)) : paint(COLOR.kind[kind] ?? COLOR.dim, text));
   }
 
   return lines;
@@ -1344,7 +1344,7 @@ export function renderBrowser(b, cols, rows, color = true) {
 
     for(let i = 0; i < h; i++) {
       const left = truncate(out[i], cols, '');
-      out[i] = left + ' '.repeat(Math.max(0, cols - stripAnsi(left).length)) + paint(COLOR.gutter, '│') + right[i];
+      out[i] = pad(left, cols) + paint(COLOR.gutter, '│') + right[i];
     }
 
     outline = { x0: cols + 2, y0: 2, h: h - 1, w: pw, kind: b.find ? 'find' : b.struct ? 'layout' : b.tree ? 'files' : b.defs ? 'defines' : 'outline' };

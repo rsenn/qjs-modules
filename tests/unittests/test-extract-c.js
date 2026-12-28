@@ -1,6 +1,6 @@
 import { callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
 import { browserEvent, callTree, format, formatRows, placedIdentifier, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64, defaultEditor } from '../../utilities/extract-c.js';
-import { truncate } from '../../lib/terminal/core.js';
+import { stringWidth, truncate } from '../../lib/terminal/core.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 import { tmpfile, SEEK_SET, getenv } from 'std';
 import { mkdtempSync, writeFileSync, rmSync, chmodSync } from 'fs';
@@ -969,6 +969,13 @@ tests({
   'findFunctions() includes the leading comment and return type'() {
     const [add] = findFunctions(FUNCS, 'f.c');
     assert(FUNCS.slice(add.start, add.end).startsWith('/* adds */\nstatic int\nadd('));
+  },
+  'renderBrowser() keeps the pane border in place next to wide characters'() {
+    const src = 'int f(void) {\n  /* 漢字漢字 */\n  return 0; /* 漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字 */\n}\n',
+      b = makeBrowser(findIdentifiers(src, 'w.c'), 'f', () => src.split('\n'));
+    browserEvent(b, { type: 'key', key: 'o' }, renderBrowser(b, 70, 12, false));
+    const { lines, outline } = renderBrowser(b, 70, 12, false);
+    for(const line of lines.slice(0, outline.h + 1)) eq(stringWidth(line.slice(0, line.lastIndexOf('│'))), outline.x0 - 2);
   },
   'findFunctions() reports the line of the name'() {
     eq(findFunctions(FUNCS, 'f.c')[1].line, 12);

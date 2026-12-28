@@ -1,5 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* utilities/extract-c.js, tests/unittests/test-extract-c.js: the
+	browser pads and cuts by terminal cells, wide characters no longer
+	shift the pane border.
 	* cmake/qjsm.cmake: terminal_form_MODULES lists terminal/internal, a
 	fresh compile of lib/terminal/form.js failed without it.
 	* tests/cmake/terminal-module-imports.cmake, CMakeLists.txt: check
