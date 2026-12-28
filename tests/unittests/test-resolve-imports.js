@@ -305,9 +305,28 @@ tests({
     assert(/keeping '\* as x': the exports of 'nope' cannot be told/.test(r.stdout), r.stdout);
   },
 
+  '-NMODULES rewrites only the imports of these modules'() {
+    const text = "import * as os from 'os';\nimport * as std from 'std';\nimport * as path from 'path';\nstd.puts(path.basename('a') + os.getpid());\n";
+    const only = (...names) =>
+      names.reduce((s, n) => s.replace(`* as ${n}`, `{ ${{ os: 'getpid', std: 'puts', path: 'basename' }[n]} }`).replace(`${n}.`, ''), text);
+
+    for(const [args, expected] of [
+      [['-Nos'], only('os')],
+      [['-Nos,std'], only('os', 'std')],
+      [['--named-imports=path'], only('path')],
+      [['-Nos', '-Npath'], only('os', 'path')],
+      [['-Nfs'], text],
+      [['--named-imports'], only('os', 'std', 'path')],
+    ]) {
+      write('nm2.js', text);
+      eq(run(...args, 'nm2.js').status, 0);
+      eq(read('nm2.js'), expected);
+    }
+  },
+
   '--help describes every option'() {
     const r = run('--help'),
-      options = readFileSync(script, 'utf-8').matchAll(/^      '?([a-z-]+)'?: \[(?:false|true|'NAME=PATH'), .*, (?:'(\w)'|null)\],$/gm);
+      options = readFileSync(script, 'utf-8').matchAll(/^      '?([a-z-]+)'?: \[(?:false|true|'NAME=PATH'|'\[MODULES\]'), .*, (?:'(\w)'|null)\],$/gm);
     let count = 0;
 
     eq(r.status, 0);

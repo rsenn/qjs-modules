@@ -927,10 +927,11 @@ async function ExportNames(spec, file, seen = new Set()) {
  * is imported as ns_a. A namespace used any other way (ns[x], f(ns), a
  * variable also called ns) stays as it is, with a warning on stderr. So does
  * one with a member its module does not export.
+ * modules limits it to imports of those specifiers, [] is all of them.
  *
  *   returns Promise<string|null>   null when there is nothing to rewrite
  */
-async function NamedImports(file) {
+async function NamedImports(file, modules = []) {
   const bytebuf = BufferFile(file),
     text = toString(bytebuf),
     toByte = ByteOffsets(text, bytebuf.byteLength);
@@ -943,7 +944,7 @@ async function NamedImports(file) {
   for(const r of imports) {
     if(r.kind != 'import-statement') continue;
 
-    for(const { imported, local } of r.bindings) if(imported == '*') namespaces.set(local, { spec: r.path, start: toByte(r.range[0]), end: toByte(r.range[1]), members: new Map(), edits: [] });
+    for(const { imported, local } of r.bindings) if(imported == '*' && (!modules.length || modules.includes(r.path))) namespaces.set(local, { spec: r.path, start: toByte(r.range[0]), end: toByte(r.range[1]), members: new Map(), edits: [] });
   }
 
   if(!namespaces.size) return null;
@@ -1055,7 +1056,8 @@ Modes (default: bundle):
       --check-imports    print nothing; fail if a static import does not resolve
   -m, --merge            rewrite the one FILE in place: one import statement per
                          module, at the place of the first
-  -N, --named-imports    rewrite each FILE in place: import * as ns becomes
+  -N[MODULES], --named-imports[=MODULES]
+                         rewrite each FILE in place: import * as ns becomes
                          import { a, b }, and ns.a, ns?.a become a
 
 Bundle:
@@ -1079,6 +1081,9 @@ Merge (-m):
   -u, --remove-unused    also drop the imported names FILE does not use
 
 Named imports (-N):
+  MODULES, comma separated and repeatable (-Nos,std -Nfs), limits the rewrite
+  to the imports of these specifiers, as written: fs does not match node:fs.
+  MODULES follows -N without a space, -N FILE rewrites all of FILE.
   A member whose name FILE already uses is imported as ns_name. A namespace
   is kept, with a warning, when it is used in any other way (ns[x], f(ns), a
   variable also called ns), when its module lacks a member (a missing ns.a is
@@ -1121,6 +1126,9 @@ Examples:
 `;
 
 async function main(...args) {
+  /* -NMODULES: empty is every module */
+  const namedModules = [];
+
   Object.assign(globalThis, {
     ProcessFile,
     IsBuiltin,
@@ -1216,7 +1224,7 @@ async function main(...args) {
       'no-read-package': [false, () => (readPackage = false), 'P'],
       userscript: [false, () => (userScript = true), 'U'],
       'remove-unused': [false, null, 'u'],
-      'named-imports': [false, null, 'N'],
+      'named-imports': ['[MODULES]', v => (typeof v == 'string' && namedModules.push(...v.split(',')), true), 'N'],
       time: [false, () => (showTiming = true), 't'],
       '@': 'files',
     }),
@@ -1289,7 +1297,7 @@ async function main(...args) {
   /* rewrites only the named files, in place unless -o or standard input */
   if(params['named-imports']) {
     for(const file of files) {
-      const str = await NamedImports(file);
+      const str = await NamedImports(file, namedModules);
 
       if(outputFile || file == STDIN_NAME) {
         out ??= FdWriter(1, 'stdout');
