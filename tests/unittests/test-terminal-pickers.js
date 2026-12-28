@@ -1,6 +1,6 @@
 // @portable: also run on node, bun and deno by ctest (tests/deno-import-map.json for deno)
 /* lib/terminal/widgets.js color pickers: palettePicker, paletteKey, rgbPicker, rgbKey, xterm256Rgb. */
-import { paletteKey, palettePicker, rgbKey, rgbPicker, xterm256Rgb } from '../../lib/terminal/widgets.js';
+import { hex, paletteKey, palettePicker, rgbKey, rgbPicker, xterm256Rgb } from '../../lib/terminal/widgets.js';
 import { decodeKeys, stripAnsi } from '../../lib/terminal.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
@@ -8,6 +8,12 @@ import { assert, eq, tests } from '../../lib/tinytest.js';
 const mouse = (b, x, y, up = false) => decodeKeys(`\x1b[<${b};${x};${y}${up ? 'm' : 'M'}`).keys[0].key;
 
 tests({
+  'hex: two digits per channel'() {
+    eq(hex([0, 128, 255]), '#0080ff');
+    eq(hex([255, 0, 0]), '#ff0000');
+    eq(hex([8, 8, 8]), '#080808');
+  },
+
   'xterm256Rgb: system, cube and gray ramp'() {
     eq(String(xterm256Rgb(9)), '255,0,0');
     eq(String(xterm256Rgb(16)), '0,0,0');

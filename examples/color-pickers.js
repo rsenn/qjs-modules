@@ -1,6 +1,6 @@
 #!/usr/bin/env qjsm
 /* color-pickers.js: the xterm 256-color and 24-bit color pickers of terminal/widgets, keyboard and mouse.
- * depends on: terminal (palettePicker, paletteKey, rgbPicker, rgbKey, decodeKeys, mouseEnable).
+ * depends on: terminal (palettePicker, paletteKey, rgbPicker, rgbKey, hex, decodeKeys, mouseEnable).
  * rule: the widgets only build lines and reduce keys, this script owns the tty, the loop and the focus.
  *
  *   qjsm examples/color-pickers.js    # q, esc or ctrl-c quits and prints the chosen colors
@@ -8,7 +8,7 @@
  */
 
 import process from 'process';
-import { EAGAIN, alternateScreen, cursorHide, cursorShow, decodeKeys, disableRawMode, enableRawMode, mouseDisable, mouseEnable, paletteKey, palettePicker, rgbKey, rgbPicker, style, ttyRead, ttyWrite, xterm256Rgb } from 'terminal';
+import { EAGAIN, alternateScreen, cursorHide, cursorShow, decodeKeys, disableRawMode, enableRawMode, hex, mouseDisable, mouseEnable, paletteKey, palettePicker, rgbKey, rgbPicker, style, ttyRead, ttyWrite, xterm256Rgb } from 'terminal';
 
 const out = process.stdout;
 const write = s => ttyWrite(out, s);
@@ -18,8 +18,6 @@ const PALETTE = { row: 3, col: 2 };
 const RGB = { row: 3, col: 38, width: 32 };
 
 const state = { index: 196, rgb: [255, 136, 0], channel: 0, focus: 'palette' };
-
-const hex = rgb => '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
 
 /* the picker a mouse report starts on, null outside both */
 function pickerAt({ x, y }) {
