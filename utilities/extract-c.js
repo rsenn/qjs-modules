@@ -17,6 +17,7 @@ import { getOpt, isMainModule, btoa } from 'util';
 import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { stripAnsi } from 'terminal/core';
+import { clamp } from 'terminal/internal';
 import { Screen } from 'terminal/screen';
 import process from 'process';
 import { splitLib, joinLib, amalgamate, followUps } from 'lang/c/split.js';
@@ -1352,8 +1353,6 @@ export function renderBrowser(b, cols, rows, color = true) {
 
   return { lines: out, crumbs, sites, bodyH, outline };
 }
-
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /** Scrolls frame `fr` so that its selected call site is on screen. */
 function reveal(fr, bodyH) {
