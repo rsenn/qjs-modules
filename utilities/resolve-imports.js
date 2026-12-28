@@ -977,6 +977,87 @@ function NamedImports(file) {
   return result + toString(bytebuf.slice(pos));
 }
 
+/* every option of getOpt() in main() has its entry here */
+const HELP = `Usage: resolve-imports.js [OPTIONS] FILE...
+       list-imports.js [OPTIONS] FILE...     same as --list-imports
+       check-imports.js [OPTIONS] FILE...    same as --check-imports
+
+Follows the imports of ES modules. A FILE of -, or no FILE when standard input
+is not a terminal, reads a script from standard input.
+
+Modes (default: bundle):
+  (none)                 print FILE as one module: each imported file is put in
+                         place of its import statement, between banner comments.
+                         Imports of builtins and search path modules are
+                         collected into one header at the top.
+      --list-imports     print "FILE:MODULE NAME..." per import of FILE, dynamic
+                         imports and require() included
+      --check-imports    print nothing; fail if a static import does not resolve
+  -m, --merge            rewrite the one FILE in place: one import statement per
+                         module, at the place of the first
+  -N, --named-imports    rewrite each FILE in place: import * as ns becomes
+                         import { a, b }, and ns.a, ns?.a become a
+
+Bundle:
+  -o, --output FILE      write to FILE instead of stdout (also with -m and -N)
+  -r, --recursive        follow the imports of imported files (default)
+  -R, --no-recursive     leave the imports of imported files as they are
+  -M, --module-map NAME=PATH
+                         treat the specifier NAME as the file PATH and bundle
+                         it, a directory PATH also maps NAME/sub/path;
+                         repeatable
+  -I, --remove-imports   no header: builtin imports stay where they are
+  -C, --remove-comments  drop the comments
+  -E, --remove-exports   drop export { a, b } lists, export before a
+                         declaration stays
+  -G, --global-exports   append Object.assign(globalThis, {...}) with the names
+                         of the export lists and export ... from statements of
+                         FILE, repeat to include files one level deeper (-GG)
+  -U, --userscript       wrap in a ==UserScript== header and a function
+
+Merge (-m):
+  -u, --remove-unused    also drop the imported names FILE does not use
+
+Named imports (-N):
+  A member whose name FILE already uses is imported as ns_name. A namespace
+  used in any other way (ns[x], f(ns), a variable also called ns) is kept, with
+  a warning. Members are not checked against the module: a missing ns.a was
+  undefined, import { a } of it fails to load.
+
+Reports, next to any mode that follows imports:
+  -d, --show-dependencies
+                         tree of the files each file imports (stderr)
+  -l, --print-files      name each file as it is processed
+  -L, --no-print-files   do not
+      --print-imports    print "FILE:MODULE NAME..." per import of each file
+
+Resolving:
+  Specifiers resolve as qjsm resolves them, relative to the importing file, and
+  packages in node_modules through their package.json. A path may leave out .js.
+  -p, --read-package     apply "_moduleAliases" of ./package.json first
+  -P, --no-read-package  do not (default)
+
+Other:
+  -q, --quiet            no diagnostics, only results and errors
+  -x, --debug            more diagnostics, repeatable (or DEBUG=N)
+  -O, --log FILE         write the command line and the processed files to FILE
+  -t, --time             report each file as it is lexed
+  -y, --interactive      start a REPL afterwards
+  -h, --help             show this help
+
+Accepted without effect: -c, -e, -f, -i, -s, -v.
+
+Exit status is 1 for an unresolved import or a usage error.
+
+Examples:
+  resolve-imports.js -o bundle.js main.js
+  resolve-imports.js -M lexer=./lib/lexer -o bundle.js main.js
+  resolve-imports.js -m -u script.js
+  resolve-imports.js -N script.js
+  resolve-imports.js -N -o new.js script.js
+  list-imports.js -q src/*.js
+`;
+
 function main(...args) {
   Object.assign(globalThis, {
     ProcessFile,
@@ -1082,22 +1163,12 @@ function main(...args) {
 
   //if(debug > 1) console.log('main', { debug, logFile, quiet, exp, onlyImports, relativeTo, outputFile, recursive, removeExports, removeImports, removeComments, globalExports, showDeps, printImports, printFiles, readPackage, userScript, showTiming, });
 
-  function ShowHelp() {
-    let entries = Object.entries(opts);
-    let maxlen = entries.reduce((acc, [name]) => (acc > name.length ? acc : name.length), 0);
-
-    let s = Object.entries(opts).reduce(
-      (acc, [name, [hasArg, fn, shortOpt]]) =>
-        acc + (`    ${(shortOpt ? '-' + shortOpt + ',' : '').padStart(4, ' ')} --${name.padEnd(maxlen, ' ')} ` + (hasArg ? (typeof hasArg == 'boolean' ? 'ARG' : hasArg) : '')).padEnd(40, ' ') + '\n',
-      `Usage: ${path.basename(scriptArgs[0])} [OPTIONS] <FILES...>\n\n`,
-    );
-    std.puts(s + '\n');
-    std.exit(0);
-  }
-
   if(!debug) if (process.env.DEBUG) debug = +process.env.DEBUG;
 
-  if(params.help) ShowHelp();
+  if(params.help) {
+    std.puts(HELP);
+    std.exit(0);
+  }
 
   /* validated here: an exception thrown from inside the option handler would be swallowed */
   for(const spec of moduleMapSpecs) AddModuleMap(spec);

@@ -288,6 +288,21 @@ tests({
     assert(/keeping '\* as os'.*line 3/.test(r.stdout), r.stdout);
   },
 
+  '--help describes every option'() {
+    const r = run('--help'),
+      options = fs.readFileSync(script, 'utf-8').matchAll(/^      '?([a-z-]+)'?: \[(?:false|true|'NAME=PATH'), .*, (?:'(\w)'|null)\],$/gm);
+    let count = 0;
+
+    eq(r.status, 0);
+
+    for(const [, name, short] of options) {
+      count++;
+      assert(short && 'cefisv'.includes(short) ? r.stdout.includes(`-${short}`) : r.stdout.includes(`--${name}`), name);
+    }
+
+    assert(count > 30, `${count} options`);
+  },
+
   'cleanup'() {
     fs.rmSync(dir, { recursive: true, force: true });
   },

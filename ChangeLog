@@ -1,5 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* utilities/resolve-imports.js: --help describes the modes and every
+	option, with examples. Left unfixed, in BUGS: -m with several files,
+	-o -, the -t message, options without effect.
 	* utilities/resolve-imports.js: -N, --named-imports rewrites import * as
 	ns to import { a, b } and ns.a to a, in place or to -o FILE. A member
 	whose name is taken is imported as ns_a, a namespace used in any other

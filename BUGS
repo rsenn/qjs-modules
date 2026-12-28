@@ -391,3 +391,20 @@ returns null for the name and colorAt() maps it unchecked (lib/terminal/style.js
       // r.mjs
       import { A } from './m.js';
       console.log(new A().f().t);
+
+resolve-imports-merge-many-files:
+  -m with two files writes the first, then fails: the writer of the first
+  is reused after close().
+    qjsm utilities/resolve-imports.js -m a.js b.js
+    TypeError: invalid file handle
+
+resolve-imports-output-dash:
+  -o - writes a file named '-' instead of standard output.
+
+resolve-imports-time-literal:
+  -t prints "Lexing a.js took ${end - start}ms", the string is in single
+  quotes.
+
+resolve-imports-dead-options:
+  -c, -e, -f, -i, -s and -v are accepted and do nothing, -v increments an
+  undeclared variable.
