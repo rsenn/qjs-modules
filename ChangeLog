@@ -1,5 +1,7 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/UTILITIES-REFACTOR.md: new, tasks that remove code utilities/
+	and examples/ duplicate.
 	* doc/utilities/: extract-c.md, jsonpp.md, move-modules.md and
 	quickjs-json.md moved here from utilities/.
 	* utilities/resolve-imports.js: -S[MODULES], --star-imports[=MODULES]
