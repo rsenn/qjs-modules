@@ -327,7 +327,7 @@ all cases pass.
 
 ### B6: offset to line and column
 
-- [ ] done
+- [x] done
 
 **Files:** new `utilities/lib/line-table.js`, new
 `tests/unittests/test-line-table.js`, `CMakeLists.txt`.

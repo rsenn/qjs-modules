@@ -21,7 +21,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [x] [B3](doc/UTILITIES-REFACTOR.md#b3-jsonppjs-uses-the-helper) `jsonpp.js` uses the helper (needs B2)
 - [x] [B4](doc/UTILITIES-REFACTOR.md#b4-move-modulesjs-uses-the-helper) `move-modules.js` uses the helper (needs A1, B2)
 - [ ] [B5](doc/UTILITIES-REFACTOR.md#b5-resolve-importsjs-uses-the-helper) `resolve-imports.js` uses the helper (needs B2)
-- [ ] [B6](doc/UTILITIES-REFACTOR.md#b6-offset-to-line-and-column) offset to line and column
+- [x] [B6](doc/UTILITIES-REFACTOR.md#b6-offset-to-line-and-column) offset to line and column
 - [ ] [B7](doc/UTILITIES-REFACTOR.md#b7-use-line-tablejs) use `line-table.js` (needs B6)
 - [ ] [B8](doc/UTILITIES-REFACTOR.md#b8-hex-in-the-terminal-widgets) `hex` in the terminal widgets
 - [ ] [B9](doc/UTILITIES-REFACTOR.md#b9-one-clamp-for-the-terminal-code) one `clamp` for the terminal code

@@ -1439,7 +1439,7 @@ install(FILES ${INSTALL_SCRIPTS} DESTINATION bin PERMISSIONS OWNER_EXECUTE OWNER
                                                              GROUP_READ WORLD_EXECUTE WORLD_READ)
 
 # modules the scripts above import as ./lib/<name>.js
-install(FILES utilities/lib/list-picker.js utilities/lib/walk-files.js utilities/lib/write-atomic.js DESTINATION bin/lib)
+install(FILES utilities/lib/list-picker.js utilities/lib/line-table.js utilities/lib/walk-files.js utilities/lib/write-atomic.js DESTINATION bin/lib)
 
 install(FILES utilities/quickjs-gdb.py DESTINATION share/quickjs/gdb)
 
