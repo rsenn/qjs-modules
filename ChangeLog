@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* examples/html2md.js: CSS, scripts, svg, templates and navigation no
+	longer leak into the output, a document with <main> is reduced to it.
+	Code blocks keep their lines, spaces around links and at line breaks
+	survive, tables are rendered.
+	* tests/unittests/test-html2md.js: new.
 	* lib/repl.js: tab completes the name of a directive: .br gives .break.
 	* lib/repl.js: a directive that throws or rejects prints one line; a
 	failing .i no longer ends qjsm.
