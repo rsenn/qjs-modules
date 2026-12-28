@@ -10,6 +10,8 @@
 
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/unittests/test-write-atomic.js: load the helper from its real
+	path and use tinytest, it could not run before.
 	* utilities/extract-c.js (base64): util.btoa() encodes UTF-8 itself,
 	the text is no longer encoded twice.
 	* lib/terminal/internal.js (backend): node, bun and deno are detected

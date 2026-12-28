@@ -1,185 +1,91 @@
-import { writeAtomic } from '../utilities/lib/write-atomic.js';
+/* utilities/lib/write-atomic.js: replacing a file keeps its mode and leaves no temp file */
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, mkdirSync, chmodSync, statSync, rmSync } from 'fs';
+import { join } from 'path';
+import { getenv } from 'std';
+import { assert, eq, tests } from '../../lib/tinytest.js';
+import { writeAtomic } from '../../utilities/lib/write-atomic.js';
 
-let passed = 0;
-let failed = 0;
+const root = mkdtempSync(join(getenv('TMPDIR') || '/tmp', 'write-atomic-'));
+const list = dir => readdirSync(dir).filter(name => name != '.' && name != '..').join();
+const read = file => readFileSync(file, 'utf-8');
+const mode = file => statSync(file).mode & 0o7777;
 
-function assert(condition, message) {
-  if (condition) {
-    passed++;
-  } else {
-    failed++;
-    throw new Error(message);
-  }
+/* a new directory holding one file 't' */
+function make(name, data = 'original') {
+  const dir = join(root, name);
+
+  mkdirSync(dir);
+  writeFileSync(join(dir, 't'), data);
+
+  return [dir, join(dir, 't')];
 }
 
-function assertDirContents(dir, expected) {
-  const entries = require('sys').readdirSync(dir);
-  const entrySet = new Set(entries);
-  const expectedSet = new Set(expected);
-  // Check that the directory contains exactly the expected files
-  for (const e of expectedSet) {
-    if (!entrySet.has(e)) throw new Error(`Expected '${e}' in ${dir}, but missing`);
-  }
-  for (const e of entrySet) {
-    if (!expectedSet.has(e)) throw new Error(`Unexpected '${e}' in ${dir}`);
-  }
-}
-
-function cleanupDir(dir) {
+function throws(fn) {
   try {
-    const entries = require('sys').readdirSync(dir);
-    for (const e of entries) {
-      const path = dir + '/' + e;
-      try {
-        const stat = require('fs').statSync(path);
-        if (stat.isFile()) require('fs').unlinkSync(path);
-        else if (stat.isDirectory()) cleanupDir(path);
-      } catch(e) {}
-    }
-  } catch(e) {}
-}
-
-// Test 1: string replaces the content
-try {
-  const testDir = '/tmp/test-write-atomic-1';
-  cleanupDir(testDir);
-  require('fs').mkdirSync(testDir, { recursive: true });
-  const testFile = testDir + '/test.txt';
-  require('fs').writeFileSync(testFile, 'original content');
-  
-  writeAtomic(testFile, 'new content');
-  
-  const content = require('fs').readFileSync(testFile, 'utf8');
-  assert(content === 'new content', 'Test 1: string replace - content mismatch');
-  assertDirContents(testDir, ['test.txt']);
-  cleanupDir(testDir);
-} catch(e) {
-  failed++;
-  console.log('Test 1 FAILED:', e.message);
-}
-
-// Test 2: ArrayBuffer replaces the content, bytes equal
-try {
-  const testDir = '/tmp/test-write-atomic-2';
-  cleanupDir(testDir);
-  require('fs').mkdirSync(testDir, { recursive: true });
-  const testFile = testDir + '/test.bin';
-  const originalBuf = Buffer.from([0x01, 0x02, 0x03, 0x04]);
-  require('fs').writeFileSync(testFile, originalBuf);
-  
-  const newBuf = Buffer.from([0x05, 0x06, 0x07, 0x08]);
-  writeAtomic(testFile, newBuf);
-  
-  const content = require('fs').readFileSync(testFile);
-  assert(content.equals(newBuf), 'Test 2: ArrayBuffer replace - bytes mismatch');
-  assertDirContents(testDir, ['test.bin']);
-  cleanupDir(testDir);
-} catch(e) {
-  failed++;
-  console.log('Test 2 FAILED:', e.message);
-}
-
-// Test 3: mode 0o755 is kept
-try {
-  const testDir = '/tmp/test-write-atomic-3';
-  cleanupDir(testDir);
-  require('fs').mkdirSync(testDir, { recursive: true });
-  const testFile = testDir + '/test.sh';
-  require('fs').writeFileSync(testFile, '#!/bin/bash\necho hello', { mode: 0o755 });
-  
-  const oldMode = require('fs').statSync(testFile).mode;
-  writeAtomic(testFile, 'new content');
-  
-  const newMode = require('fs').statSync(testFile).mode;
-  // Mode should be preserved (may have some umask bits, check the lower 12 bits)
-  assert((newMode & 0o7777) === (oldMode & 0o7777), 'Test 3: mode 0o755 not kept');
-  assertDirContents(testDir, ['test.sh']);
-  cleanupDir(testDir);
-} catch(e) {
-  failed++;
-  console.log('Test 3 FAILED:', e.message);
-}
-
-// Test 4: mode 0o600 is kept
-try {
-  const testDir = '/tmp/test-write-atomic-4';
-  cleanupDir(testDir);
-  require('fs').mkdirSync(testDir, { recursive: true });
-  const testFile = testDir + '/test.private';
-  require('fs').writeFileSync(testFile, 'secret', { mode: 0o600 });
-  
-  const oldMode = require('fs').statSync(testFile).mode;
-  writeAtomic(testFile, 'new secret');
-  
-  const newMode = require('fs').statSync(testFile).mode;
-  assert((newMode & 0o7777) === (oldMode & 0o7777), 'Test 4: mode 0o600 not kept');
-  assertDirContents(testDir, ['test.private']);
-  cleanupDir(testDir);
-} catch(e) {
-  failed++;
-  console.log('Test 4 FAILED:', e.message);
-}
-
-// Test 5: missing file throws and creates nothing
-try {
-  const testDir = '/tmp/test-write-atomic-5';
-  cleanupDir(testDir);
-  require('fs').mkdirSync(testDir, { recursive: true });
-  const testFile = testDir + '/nonexistent.txt';
-  
-  try {
-    writeAtomic(testFile, 'content');
-    failed++;
-    assert(false, 'Test 5: should have thrown for missing file');
+    fn();
   } catch(e) {
-    // File should not exist
-    try {
-      require('fs').statSync(testFile);
-      failed++;
-      assert(false, 'Test 5: file should not exist after error');
-    } catch(e2) {
-      // Expected - file doesn't exist
-    }
+    return true;
   }
-  assertDirContents(testDir, []);
-  cleanupDir(testDir);
-} catch(e) {
-  failed++;
-  console.log('Test 5 FAILED:', e.message);
+
+  return false;
 }
 
-// Test 6: file in a read-only dir throws, content unchanged (skip when root)
-try {
-  if (process.getuid && process.getuid() === 0) {
-    console.log('Test 6 SKIPPED: running as root, read-only dir test skipped');
-    passed++;
-  } else {
-    const testDir = '/tmp/test-write-atomic-6';
-    cleanupDir(testDir);
-    require('fs').mkdirSync(testDir, { recursive: true });
-    const readonlyDir = testDir + '/readonly';
-    require('fs').mkdirSync(readonlyDir, { mode: 0o40755 });
-    const testFile = readonlyDir + '/test.txt';
-    require('fs').writeFileSync(testFile, 'original');
-    
-    let threw = false;
-    try {
-      writeAtomic(testFile, 'new content');
-    } catch(e) {
-      threw = true;
-    }
-    assert(threw, 'Test 6: should have thrown for read-only dir');
-    
-    // File content should be unchanged
-    const content = require('fs').readFileSync(testFile, 'utf8');
-    assert(content === 'original', 'Test 6: file content changed after error');
-    assertDirContents(testDir, ['readonly']);
-    cleanupDir(testDir);
-  }
-} catch(e) {
-  failed++;
-  console.log('Test 6 FAILED:', e.message);
-}
+tests({
+  'a string replaces the content'() {
+    const [dir, file] = make('string');
 
-console.log(`\nResults: ${passed} passed, ${failed} failed`);
-if (failed > 0) process.exit(1);
+    writeAtomic(file, 'new \u00e4\u00f6\u00fc content');
+
+    eq(read(file), 'new \u00e4\u00f6\u00fc content');
+    eq(list(dir), 't');
+  },
+
+  'an ArrayBuffer replaces the content byte for byte'() {
+    const [dir, file] = make('buffer');
+
+    writeAtomic(file, new Uint8Array([0, 255, 10, 128]).buffer);
+
+    eq(new Uint8Array(readFileSync(file).slice().buffer).join(), '0,255,10,128');
+    eq(list(dir), 't');
+  },
+
+  'the mode is kept'() {
+    for(const bits of [0o755, 0o600]) {
+      const [, file] = make('mode-' + bits);
+
+      chmodSync(file, bits);
+      writeAtomic(file, 'new');
+
+      eq(mode(file), bits);
+    }
+  },
+
+  'a missing file throws and nothing is created'() {
+    const [dir] = make('missing');
+
+    assert(throws(() => writeAtomic(join(dir, 'nope'), 'new')), 'no error');
+    eq(list(dir), 't');
+  },
+
+  'a read-only directory throws and the file is unchanged'() {
+    const [dir, file] = make('readonly');
+
+    chmodSync(dir, 0o555);
+
+    /* root writes into it anyway */
+    let writable = !throws(() => writeFileSync(join(dir, 'probe'), ''));
+
+    if(!writable) assert(throws(() => writeAtomic(file, 'new')), 'no error');
+
+    chmodSync(dir, 0o755);
+
+    if(!writable) {
+      eq(read(file), 'original');
+      eq(list(dir), 't');
+    }
+  },
+
+  'cleanup'() {
+    rmSync(root, { recursive: true, force: true });
+  },
+});
