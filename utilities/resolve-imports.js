@@ -2,7 +2,7 @@
 import { chmodSync, closeSync, openSync, readFileSync, renameSync, sizeSync, statSync, unlinkSync, writeSync } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { curry, define, difference, error, getOpt, getset, getTypeName, intersection, isObject, mapWrapper, memoize, nonenumerable, quote, randInt, toArrayBuffer, toString, types, unique, startInteractive } from 'util';
+import { define, difference, error, getOpt, getTypeName, intersection, isObject, mapWrapper, memoize, nonenumerable, quote, randInt, toArrayBuffer, toString, types, unique, startInteractive } from 'util';
 import { Console } from 'console';
 import extendArray from 'extendArray';
 import extendArrayBuffer from 'extendArrayBuffer';
@@ -85,7 +85,6 @@ const header = (globalThis.header = []),
 
 const dependencyTree = memoize(arg => [], dependencyMap);
 
-const bufferMap = getset(bufferRef);
 let identifiersUsed;
 
 const STDIN_NAME = '<stdin>.js';
@@ -212,21 +211,7 @@ const compact = (n, more = {}) =>
     maxArrayLength: 100,
     ...more,
   });
-const AddUnique = (arr, item) => (arr.indexOf(item) == -1 ? arr.push(item) : null);
 
-const IsOneOf = curry((n, value) => (Array.isArray(n) ? n.some(num => num === value) : n === value));
-const TokIs = curry((type, lexeme, tok) => {
-  if(tok != undefined) {
-    if(lexeme != undefined) if (typeof lexeme == 'string' && !IsOneOf(lexeme, tok.lexeme)) return false;
-
-    if(type !== undefined) {
-      if(typeof type == 'string' && !IsOneOf(type, tok.type)) return false;
-      if(typeof type == 'number' && !IsOneOf(type, tok.id)) return false;
-    }
-
-    return true;
-  }
-});
 
 const PutsFunction = outFn => str => {
   const b = types.isArrayBuffer(str) ? str : toArrayBuffer(str);
@@ -422,18 +407,6 @@ function PackageDirectory(dir) {
   } catch(e) {}
 }
 
-function ModuleExports(file) {
-  let m;
-  try {
-    if((m = moduleList.find(m => new RegExp(file).test(getModuleName(m)))) || (m = loadModule(file))) {
-      let list = getModuleExports(m);
-      return Object.keys(list);
-    }
-  } catch(error) {
-    console.error('ERROR', error.message + '\n' + error.stack);
-  }
-}
-
 function AddDep(source, file) {
   source = NormalizePath(source);
 
@@ -444,41 +417,6 @@ function AddDep(source, file) {
 function LeadingWS(str) {
   let m = str.match(/[^\s]/);
   return m?.index ?? 0;
-}
-
-function Unquote(lexeme) {
-  return lexeme.replace(/(^[\'\"\`]|[\'\"\`]$)/g, '');
-}
-
-function LiteralSequence(tokens) {
-  return tokens.reduce((acc, tok) => acc + tok.lexeme, '');
-}
-
-function UntilEOL(idx, tokens) {
-  return Until(idx, tokens, TokIs(null, ';'));
-}
-
-function Until(idx, tokens, pred = TokIs(null, [';', '\n'])) {
-  let i;
-  for(i = idx; tokens[i]; i++) {
-    if(pred(tokens[i])) break;
-  }
-
-  return tokens.slice(idx, i);
-}
-
-function WholeLine(idx, tokens) {
-  let i, j;
-  for(i = idx; tokens[i]; i++) {
-    if([';', '\n'].indexOf(tokens[i].lexeme) != -1) break;
-  }
-
-  for(j = idx; j > 0; j--) {
-    const tok = tokens[j - 1];
-    if(!tok || [';', '\n'].indexOf(tokens[j - 1].lexeme) != -1) break;
-  }
-
-  return tokens.slice(j, i);
 }
 
 function Range(file, start, end) {
@@ -880,48 +818,6 @@ function BufferFile(file, buf) {
   }
 
   return buf;
-}
-
-function BufferLengths(file) {
-  return buffers[file].map(b => b.byteLength);
-}
-
-function BufferOffsets(file) {
-  return buffers[file].reduce(([pos, list], b) => [pos + b.byteLength, list.concat([pos])], [0, []])[1];
-}
-
-function BufferRanges(file) {
-  return buffers[file].reduce(([pos, list], b) => [pos + b.byteLength, list.concat([[pos, b.byteLength]])], [0, []])[1];
-}
-
-function WriteFile(name, data, opts = {}) {
-  const { mode = 0o644, verbose = true } = opts;
-
-  if(typeof data == 'string') data = toArrayBuffer(data);
-
-  if(types.isArrayBuffer(data)) data = [data];
-
-  let fd = openSync(name, 'w', mode);
-  let r = 0;
-
-  for(let item of data) r += writeSync(fd, types.isArrayBuffer(item) ? item : toArrayBuffer(item + ''));
-
-  closeSync(fd);
-  let stat = statSync(name);
-
-  if(verbose) console.log(`Wrote ${name}: ${stat?.size} bytes`);
-
-  return stat?.size;
-}
-
-function DumpLexer(lex) {
-  const { size, pos, start, line, column, lineStart, lineEnd, columnIndex } = lex;
-  return 'Lexer ' + inspect({ start, pos, size });
-}
-
-function DumpToken(tok) {
-  const { length, offset, chars, loc } = tok;
-  return `★ Token ${inspect({ chars, offset, length, loc }, { depth: 1 })}`;
 }
 
 function* DependencyTree(root, indent = ' ', spacing = false, depth = 0, pre = '', fn = (name, depth) => `${name} (${depth})`) {

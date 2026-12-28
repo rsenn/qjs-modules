@@ -24,8 +24,6 @@ const TrimWS = t =>
 
 const Lexeme = t => (Array.isArray(t) ? t.map(Lexeme).join('') : t.lexeme);
 
-const WS = t => t.type == 'whitespace';
-
 const Paren = (toklist, t = tok => tok.lexeme) => {
   let start = toklist.findIndex(tok => t(tok) == '(');
   let end = toklist.findLastIndex(tok => t(tok) == ')');
@@ -50,8 +48,6 @@ const CommaList = (toklist, t = tok => tok.lexeme) => {
   if(s != '') list.push(s);
   return list;
 };
-
-const CommaJoin = list => list.reduce((acc, item) => acc.concat(acc.length ? [',', item] : [item]), []);
 
 function parse(lexer, fn = (tok, arr) => {}, ...args) {
   let i = 0,

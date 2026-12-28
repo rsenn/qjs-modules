@@ -2,10 +2,9 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { camelize, curry, define, escape, getOpt, split, startInteractive, toString, unique } from 'util';
+import { camelize, curry, define, getOpt, split, startInteractive, toString, unique } from 'util';
 import { Console } from 'console';
 import extendArray from 'extendArray';
-import inspect from 'inspect';
 import { Lexer, Token } from 'lexer';
 import ECMAScriptLexer from 'lexer/ecmascript.js';
 import * as std from 'std';
@@ -55,38 +54,6 @@ function BufferFile(file) {
   return b;
 }
 
-function BufferLengths(file) {
-  return buffers[file].map(b => b.byteLength);
-}
-
-function BufferOffsets(file) {
-  return buffers[file].reduce(([pos, list], b) => [pos + b.byteLength, list.concat([pos])], [0, []])[1];
-}
-
-function BufferRanges(file) {
-  return buffers[file].reduce(([pos, list], b) => [pos + b.byteLength, list.concat([[pos, b.byteLength]])], [0, []])[1];
-}
-
-function WriteFile(file, tok) {
-  const f = std.open(file, 'w+');
-
-  f.puts(tok);
-
-  console.log('Wrote "' + file + '": ' + tok.length + ' bytes');
-}
-
-function DumpLexer(lex) {
-  const { size, pos, start, line, column, lineStart, lineEnd, columnIndex } = lex;
-
-  return 'Lexer ' + inspect({ start, pos, size });
-}
-
-function DumpToken(tok) {
-  const { length, offset, chars, loc } = tok;
-
-  return `★ Token ${inspect({ chars, offset, length, loc }, { depth: 1 })}`;
-}
-
 const What = {
   IMPORT: 0,
   EXPORT: 1,
@@ -118,7 +85,6 @@ const IsKeyword = TokIs('keyword');
 
 const IsPunctuator = TokIs('punctuator');
 const IsIdentifier = TokIs('identifier');
-const IsStringLiteral = TokIs('stringLiteral');
 
 function ImportType(seq) {
   if(IsKeyword('import', seq[0])) seq.shift();
@@ -170,10 +136,6 @@ function IsWS(tok) {
 
 function NonWS(tokens) {
   return tokens.filter(tok => !IsWS(tok));
-}
-
-function RemoveKeyword(tokens) {
-  if(tokens[0].type == 'keyword') return tokens.shift();
 }
 
 function HasStar(tokens) {
@@ -256,22 +218,6 @@ function AddImport(tokens) {
   return imp;
 }
 
-function PrintES6Import(imp) {
-  return {
-    [ImportTypes.IMPORT_NAMESPACE]: ({ local, file }) => `import * as ${local} from '${file}';`,
-    [ImportTypes.IMPORT_DEFAULT]: ({ local, file }) => `import ${local} from '${file}';`,
-    [ImportTypes.IMPORT]: ({ local, file }) => `import { ${local.join(', ')} } from '${file}';`,
-  }[imp.type](imp);
-}
-
-function PrintCJSImport({ type, local, file }) {
-  return {
-    [ImportTypes.IMPORT_NAMESPACE]: () => `const ${local} = require('${file}');`,
-    [ImportTypes.IMPORT_DEFAULT]: () => `const ${local} = require('${file}');`,
-    [ImportTypes.IMPORT]: () => `const { ${local.join(', ')} } = require('${file}');`,
-  }[type]();
-}
-
 function* GetTokens(file, pred = ({ type }) => type == 'identifier') {
   console.log('file', file);
 
@@ -288,20 +234,6 @@ function* GetTokens(file, pred = ({ type }) => type == 'identifier') {
 
 function* TransformLexeme(gen) {
   for(const token of gen) yield token.lexeme;
-}
-
-function* GetCommands(file) {
-  let lex = GetTokens(file, ({ type }) => type != 'whitespace');
-  let a = [];
-
-  for(const tok of lex) {
-    a.push(tok);
-
-    if(tok.type == 'punctuator' && tok.lexeme == ';') {
-      yield a;
-      a = [];
-    }
-  }
 }
 
 function SortAndFilter(list, { sort, exclude, include, uppercase, 'case-sensitive': caseSensitive }) {
@@ -411,13 +343,7 @@ function ListExports(file, output, params) {
     exports = (globalThis.exports = []),
     impexp,
     cond,
-    imp = [],
-    showToken = tok => {
-      if((lexer.constructor != ECMAScriptLexer && tok.type != 'whitespace') || /^((im|ex)port|from|as)$/.test(tok.lexeme)) {
-        let a = [tok.type.padEnd(20, ' '), escape(tok.lexeme)];
-        std.err.puts(a.join('') + '\n');
-      }
-    };
+    imp = [];
 
   for(;;) {
     let { stateDepth } = lexer;

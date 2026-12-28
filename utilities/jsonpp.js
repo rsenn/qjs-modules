@@ -187,7 +187,6 @@ function main(...args) {
 
   const files = params['@'].length ? params['@'] : ['-'];
   const out = params.output ? std.open(params.output, 'w+') : std.out;
-  const put = s => out.puts(s);
 
   let failed = false;
 
