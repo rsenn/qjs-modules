@@ -633,7 +633,7 @@ fix and worth doing either way.
 
 ### D3: prototype finder
 
-- [ ] done (needs D2)
+- [x] done (needs D2)
 
 **Files:** `lib/lang/c.js`, `tests/unittests/test-extract-c.js`, `doc/js/lang.md`.
 

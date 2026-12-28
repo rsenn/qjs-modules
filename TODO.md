@@ -32,7 +32,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [x] [C4](doc/UTILITIES-REFACTOR.md#c4-escapehtml-in-highlightjs) `escapeHtml` in `highlight.js` (behaviour change)
 - [x] [D1](doc/UTILITIES-REFACTOR.md#d1-findfunctions-skips-trailing-attributes) `findFunctions` skips trailing attributes (behaviour change)
 - [x] [D2](doc/UTILITIES-REFACTOR.md#d2-name-offset-declaration-start-and-lines-in-findfunctions) name offset, declaration start and lines in `findFunctions`
-- [ ] [D3](doc/UTILITIES-REFACTOR.md#d3-prototype-finder) prototype finder (needs D2)
+- [x] [D3](doc/UTILITIES-REFACTOR.md#d3-prototype-finder) prototype finder (needs D2)
 - [ ] [D4](doc/UTILITIES-REFACTOR.md#d4-compare-the-old-and-new-finders) compare the old and new finders (needs D1, D3)
 - [ ] [D5](doc/UTILITIES-REFACTOR.md#d5-port-remove-dead-functionsjs) port `remove-dead-functions.js` (needs D4)
 - [ ] [D6](doc/UTILITIES-REFACTOR.md#d6-port-nm-symbolsjs) port `nm-symbols.js` (needs D4)

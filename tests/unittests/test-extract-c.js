@@ -1,4 +1,4 @@
-import { callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
+import { callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findPrototypes, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
 import { browserEvent, callTree, format, formatRows, placedIdentifier, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64, defaultEditor } from '../../utilities/extract-c.js';
 import { stringWidth, truncate } from '../../lib/terminal/core.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
@@ -983,6 +983,18 @@ tests({
     eq(f.nameStart, src.indexOf('f(void)'));
     eq(f.declStartLine, 2);
     eq(f.endLine, 5);
+  },
+  'findPrototypes() lists the top level name(...); declarations'() {
+    const src = 'int g(int);\nstatic int h;\nint f(void) { return 0; }\nint k(void);\n';
+    const ps = findPrototypes(src, 'p.c');
+
+    eq(ps.map(p => p.name).join(), 'g,k');
+    const [g, k] = ps;
+    eq(g.start, g.declStart);
+    eq(g.declStart, src.indexOf('int g'));
+    eq(g.nameStart, src.indexOf('g('));
+    eq(g.end, src.indexOf(';', src.indexOf('g(')) + 1);
+    eq(k.declStartLine, 4);
   },
   'renderBrowser() keeps the pane border in place next to wide characters'() {
     const src = 'int f(void) {\n  /* 漢字漢字 */\n  return 0; /* 漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字 */\n}\n',
