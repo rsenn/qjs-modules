@@ -65,6 +65,7 @@ import { dirname, join, normalize, exists } from 'path';
 import CLexer from 'lexer/c.js';
 import { foldDirectives } from 'lexer/cpp.js';
 import { utf16Positions } from 'lexer/offsets.js';
+import { skipParens, skipQualifiers } from 'c-functions';
 import { expandPaths } from './lib/walk-files.js';
 
 const SKIP_TYPES = new Set(['whitespace', 'singleLineComment', 'multiLineComment']);
@@ -80,22 +81,6 @@ function tokenize(source, filename) {
   while((tok = lexer.nextToken())) if(!SKIP_TYPES.has(tok.type)) toks.push(utf16(tok));
 
   return foldDirectives(toks, source, filename);
-}
-
-/**
- * Skips a balanced '(' ... ')' group starting at toks[i] (an lparen). Returns the
- * index just past the matching rparen, or -1 if unbalanced.
- */
-function skipParens(toks, i) {
-  let depth = 0;
-
-  do {
-    if(toks[i].type === 'lparen') depth++;
-    else if(toks[i].type === 'rparen') depth--;
-    i++;
-  } while(i < toks.length && depth > 0);
-
-  return depth === 0 ? i : -1;
 }
 
 /**
