@@ -26,7 +26,7 @@ function lexError(src, language) {
 }
 
 tests({
-  '-i converts the files in place, -iSUFFIX keeps the originals'() {
+  '-w converts the files in place, -wSUFFIX keeps the originals'() {
     const dir = mkdtempSync(`${getenv('TMPDIR') || '/tmp'}/extract-comments-`),
       a = `${dir}/a.c`,
       b = `${dir}/b.js`,
@@ -37,33 +37,33 @@ tests({
     writeFileSync(b, '// c\n');
     writeFileSync(`${dir}/Makefile`, '# d\n');
 
-    eq(0, main('-b', '-i.orig', a));
+    eq(0, main('-b', '-w.orig', a));
     eq(source, read(a + '.orig'));
     eq('\ufeff' + toBlockComments(source.slice(1), 'c'), read(a));
     assert(read(a) != source);
 
     /* a directory: no backup without a suffix, the Makefile is left alone */
-    eq(0, main('-bi', dir));
+    eq(0, main('-bw', dir));
     eq('/* c */\n', read(b));
     eq('# d\n', read(`${dir}/Makefile`));
     assert(!existsSync(b + '.orig'));
 
-    eq(0, main('--to-block', '--in-place=~', b));
+    eq(0, main('--to-block', '--write=~', b));
     assert(!existsSync(b + '~'), 'an unchanged file gets no backup');
 
     rmSync(dir, { recursive: true, force: true });
   },
 
-  '-i refuses what it would damage'() {
+  '-w refuses what it would damage'() {
     const dir = mkdtempSync(`${getenv('TMPDIR') || '/tmp'}/extract-comments-`),
       file = `${dir}/latin1.c`,
       latin1 = new Uint8Array([47, 47, 32, 0xe9, 10]);
 
     writeFileSync(file, latin1);
 
-    eq(1, main('-i', file));
-    eq(1, main('-b', '-i', '-o', `${dir}/out`, file));
-    eq(1, main('-b', '-i', file));
+    eq(1, main('-w', file));
+    eq(1, main('-b', '-w', '-o', `${dir}/out`, file));
+    eq(1, main('-b', '-w', file));
     eq([...latin1], [...new Uint8Array(readFileSync(file).buffer.slice(0, latin1.length))]);
 
     rmSync(dir, { recursive: true, force: true });

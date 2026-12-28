@@ -10,7 +10,7 @@
 	* tests/unittests/test-xml-shell.js: new.
 	* lib/util.js (getOpt): optional arguments, '[NAME]' as has_arg. In a
 	cluster the first option with an argument takes the rest.
-	* utilities/extract-comments.js: -i[SUFFIX], --in-place[=SUFFIX] with
+	* utilities/extract-comments.js: -w[SUFFIX], --write[=SUFFIX] with
 	-b converts the files themselves. --ignore-case is now -I.
 	* utilities/extract-comments.js: a file that starts with a byte order
 	mark is read like any other, --to-block keeps the mark.

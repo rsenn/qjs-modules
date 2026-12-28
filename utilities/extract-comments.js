@@ -408,7 +408,7 @@ const OPTIONS = {
   'max-lines': [true, null],
   'no-group': [false, null, 'G'],
   'group-gap': [true, null],
-  'in-place': ['[SUFFIX]', null, 'i'],
+  write: ['[SUFFIX]', null, 'w'],
   strip: [false, null, 's'],
   lang: [true, null],
   loc: [true, null, 'L'],
@@ -446,7 +446,7 @@ Which comments:
       --lang NAME        language, instead of from the file name: ${Object.keys(Lexers).join(', ')}
 
 Output:
-  -i[SUFFIX], --in-place[=SUFFIX]
+  -w[SUFFIX], --write[=SUFFIX]
                          with -b: convert the files themselves, keeping each
                          original as FILE+SUFFIX if SUFFIX is supplied
   -s, --strip            text without the delimiters (/* */, //, #, ' * ')
@@ -465,7 +465,7 @@ Output:
   -o, --output FILE      write to FILE instead of stdout
   -h, --help             show this help
 
-Convert (c and js, one FILE unless -i):
+Convert (c and js, one FILE unless -w):
   -b, --to-block         print the source with each run of // lines that start their
                          lines as one /* */ comment, continuation lines aligned under
                          the first; the filters above pick the runs (-m: 2+ lines).
@@ -497,7 +497,7 @@ function convertInPlace(file, language, suffix, opts) {
 
 export function main(...args) {
   const params = getOpt(OPTIONS, args),
-    suffix = params['in-place'];
+    suffix = params.write;
 
   if(params.help) {
     std.puts(HELP);
@@ -535,10 +535,10 @@ export function main(...args) {
     return 1;
   }
 
-  if(suffix !== undefined && !params['to-block']) return fail(`--in-place: needs --to-block`);
-  if(suffix !== undefined && params.output) return fail(`--in-place: cannot be used with --output`);
+  if(suffix !== undefined && !params['to-block']) return fail(`--write: needs --to-block`);
+  if(suffix !== undefined && params.output) return fail(`--write: cannot be used with --output`);
 
-  /* a directory stands for the files with a lexer, -i takes of them only what
+  /* a directory stands for the files with a lexer, -w takes of them only what
    * can be converted */
   const wanted = name => {
       const language = languageFor(name);
@@ -566,7 +566,7 @@ export function main(...args) {
     for(const file of files) {
       const language = params.lang ?? languageFor(file);
 
-      if(file == '-') status = fail(`--in-place: standard input has no file to edit`);
+      if(file == '-') status = fail(`--write: standard input has no file to edit`);
       else if(language != 'c' && language != 'js') status = fail(`--to-block: ${file}: expected a c or js source`);
       else
         try {
