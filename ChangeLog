@@ -1,5 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/lang/c/clang.js: offset, end and columns count string indices and
+	code points like lang/c.js, not the bytes clang reports.
+	* lib/lexer/offsets.js: add byteMap().
 	* lib/lexer/offsets.js: new, indexMap() and utf16Positions().
 	* lib/lang/c.js, lib/lang/js.js, lib/c-functions.js,
 	utilities/source-scanner.js, utilities/highlight.js: offsets are string

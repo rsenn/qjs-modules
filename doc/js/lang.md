@@ -36,8 +36,8 @@ A `Map` from name to `{ name, declaration, prototype, references }`:
 `enumerator`, `typedef`, `macro`, `field`, `label`, and for JS `import`.
 Matching is by bare name: same-named statics in different files share one
 record. Columns are 1-based.
-From `lang/c.js` and `lang/js.js`, `offset`, `end`, `start` are JS string
-indices, `source.slice(offset, end)` is the text. Columns after a character outside the BMP count it once.
+`offset`, `end`, `start` are JS string indices, `source.slice(offset, end)` is
+the text. Columns after a character outside the BMP count it once.
 
 ## lang/c.js
 

@@ -66,6 +66,19 @@ tests({
       eq(ids.get('g').references[0].in, 'twice');
     });
   },
+  'scan() positions are string indices after non-ASCII text'() {
+    if(!haveClang) return;
+    const text = '/* \u00e9\u20ac\u{1f600} */\n/* \u00e9\u{1f600} */ int f(void) { return 0; }\nint g(void) { return /* \u00e9 */ f(); }\n';
+
+    withSource(file => {
+      const pick = p => [p.line, p.column, p.offset, p.end, p.endColumn].join();
+      const of = ids => [ids.get('f').declaration, ids.get('g').declaration, ids.get('f').references[0]].map(pick);
+      const got = scan([file]);
+
+      eq(of(got).join(' '), of(lexScan([file])).join(' '));
+      eq(text.slice(got.get('f').declaration.offset, got.get('f').declaration.end), 'f');
+    }, text);
+  },
   'types() lists struct, typedef and enum'() {
     if(!haveClang) return;
     withSource(f => {

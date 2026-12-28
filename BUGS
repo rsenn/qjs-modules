@@ -418,13 +418,3 @@ extract-structs-macro-tables:
     printf 'static int h(void) { return 1; }\nint main(void) { return h(); }\n' > p.c
     printf 'static int h(void) { return 2; }\n' > q.c
     // unusedFunctions(scan(['p.c', 'q.c'])) -> [], expected h of q.c
-
-- clang-finder-byte-offsets: scan() of lib/lang/c/clang.js takes offset
-  and end from clang's JSON AST, which counts UTF-8 bytes, so after any
-  non-ASCII character source.slice(offset, end) is the wrong text. The
-  lexer-based lang/c.js and lang/js.js give string indices.
-
-    printf '/* \303\251\303\251\303\251 */\nint f(void) { return 0; }\n' > u.c
-    qjsm -e "import('lang/c/clang.js').then(m => console.log(
-      m.scan(['u.c']).get('f').declaration))"
-    // offset 17, end 18: slice gives "o", the name f is at index 14
