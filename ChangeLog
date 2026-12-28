@@ -17,6 +17,9 @@
 	* utilities/lib/walk-files.js, list-picker.js: the directory walkers
 	and terminal checklists of six scripts, installed to bin/lib. Files
 	found in a directory come sorted.
+	* utilities/source-scanner.js: a use is reported when its function is
+	declared in a later file.
+	* tests/unittests/test-source-scanner.js: new.
 	* utilities/{nm-symbols,remove-dead-functions,runtime-diff,
 	source-scanner,unused-functions}.js: // comments are block comments.
 	* utilities/: removed the unused functions of extract-structs.js,

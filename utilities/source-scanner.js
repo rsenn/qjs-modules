@@ -14,15 +14,12 @@
    `name '(' ... ')'` shape, and both carry `static` - whether the declaration itself
    has internal linkage, relevant because a name-only usage correlation has to scope a
    static function's uses to the same file, or two same-named statics in different
-   files mask each other) or 'ref' (any other identifier that matches a name already
-   seen as a 'proto' or 'decl' - a known function - earlier in this same scan; type
+   files mask each other) or 'ref' (any other identifier that matches a name declared
+   as a 'proto' or 'decl' - a known function - anywhere in the scan; type
    names/locals/struct fields never match one, so they're never reported as 'ref').
-   Single-pass and streaming (no full pre-scan): a use reached before its matching
-   proto/decl - e.g. a .c file processed before the header declaring a function it
-   calls, depending on #include order across the given entry files - is silently not
-   reported, an accepted tradeoff for staying streamable. `range` is `[startLine,
-   endLine]` (equal for a single-token ref). Comments/whitespace are never tokenized
-   as identifiers, so they're never reported.
+   The order of the files does not matter: every file is read before the first record
+   comes out. `range` is `[startLine, endLine]` (equal for a single-token ref).
+   Comments/whitespace are never tokenized as identifiers, so they're never reported.
 
    `conditions` is the stack of enclosing `#if`/`#ifdef`/`#ifndef`/`#elif`/`#else`
    directive texts active at this token, outermost first - tracked, not evaluated (no
@@ -162,13 +159,8 @@ function directiveString(frame) {
 /**
  * Scans one file's already-tokenized stream, yielding { name, type, file, range,
  * conditions, context? } records. Calls `onInclude(resolvedPath)` for each followed
- * local #include. `knownNames` is shared across every file in a scanFiles() run:
- * a 'ref' is only emitted for a name already seen as a 'proto' or 'decl' (in this
- * file or an earlier one) - cuts out type names/locals/struct fields, which never
- * have either. Single-pass, so a use reached before its matching proto/decl (e.g. a
- * .c file processed before the header declaring a function it calls, depending on
- * #include order across the given entry files) is silently not reported - accepted
- * tradeoff for staying streamable rather than needing a full first pass.
+ * local #include. A 'proto' or 'decl' name is added to `knownNames`, a 'ref' is
+ * only yielded for a name knownNames has().
  */
 function* scanTokens(toks, file, onInclude, knownNames) {
   const conditions = [];
@@ -286,7 +278,10 @@ function* scanTokens(toks, file, onInclude, knownNames) {
  */
 export function* scanFiles(entryFiles, includeDirs = ['include'], visited = new Set()) {
   const queue = [...entryFiles];
-  const knownNames = new Set(); // shared across every file - see scanTokens()'s doc comment
+  const names = new Set(),
+    records = [];
+  /* takes every identifier for a ref, the unknown names are dropped below */
+  const knownNames = { add: name => names.add(name), has: () => true };
 
   while(queue.length) {
     const file = queue.shift();
@@ -299,16 +294,16 @@ export function* scanFiles(entryFiles, includeDirs = ['include'], visited = new 
 
     const toks = tokenize(source, resolved);
 
-    yield* scanTokens(
-      toks,
-      resolved,
-      literal => {
-        const inc = resolveInclude(literal, resolved, includeDirs);
-        if(inc) queue.push(inc);
-      },
-      knownNames,
-    );
+    const onInclude = literal => {
+      const inc = resolveInclude(literal, resolved, includeDirs);
+      if(inc) queue.push(inc);
+    };
+
+    for(const record of scanTokens(toks, resolved, onInclude, knownNames)) records.push(record);
   }
+
+  /* a name may be declared in a later file than its use */
+  for(const record of records) if(record.type != 'ref' || names.has(record.name)) yield record;
 }
 
 const OPTIONS = {
