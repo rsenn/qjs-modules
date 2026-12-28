@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* cmake/qjsm.cmake: terminal_form_MODULES lists terminal/internal, a
+	fresh compile of lib/terminal/form.js failed without it.
+	* tests/cmake/terminal-module-imports.cmake, CMakeLists.txt: check
+	every terminal/ import against these lists.
 	* utilities/extract-c.js, tests/unittests/test-extract-c.js: clipAnsi
 	is truncate() from terminal/core now, so CJK comments are cut at
 	the cell boundary and escapes stay balanced.

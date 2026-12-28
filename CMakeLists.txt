@@ -1111,6 +1111,8 @@ check_function_def(js_debugger_build_backtrace)
 add_test(NAME cmake-scan-computed-imports
          COMMAND ${CMAKE_COMMAND} -DCMAKE_CURRENT_BINARY_DIR=${CMAKE_CURRENT_BINARY_DIR} -P
                  ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmake/scan-computed-imports.cmake)
+add_test(NAME cmake-terminal-module-imports
+         COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmake/terminal-module-imports.cmake)
 
 # C unit tests of engine-free headers: tests/c/test-*.c, each a program that exits non-zero on failure
 file(GLOB C_TESTS tests/c/test-*.c)
