@@ -492,7 +492,7 @@ and the bundle cases of the test pass.
 
 ### C1: `clipAnsi` in `extract-c.js`
 
-- [ ] done (**behaviour change**)
+- [x] done (**behaviour change**)
 
 **Files:** `utilities/extract-c.js`, `tests/unittests/test-extract-c.js`.
 

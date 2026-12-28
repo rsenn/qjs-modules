@@ -16,7 +16,7 @@ import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule, btoa } from 'util';
 import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
-import { stripAnsi } from 'terminal/core';
+import { stripAnsi, truncate } from 'terminal/core';
 import { clamp } from 'terminal/internal';
 import { Screen } from 'terminal/screen';
 import process from 'process';
@@ -895,7 +895,7 @@ function defsValue(b, name) {
 /* defsLines: the right pane as the defines editor, w columns and h rows. */
 function defsLines(b, w, h, paint) {
   const d = b.defs;
-  const lines = [paint(d.focus ? 255 : COLOR.dim, clipAnsi(`defines  ${d.filter == 'all' ? 'all' : 'never defined'}  ${d.items.length}${d.query ? `  /${d.query}` : ''}`, w))];
+  const lines = [paint(d.focus ? 255 : COLOR.dim, truncate(`defines  ${d.filter == 'all' ? 'all' : 'never defined'}  ${d.items.length}${d.query ? `  /${d.query}` : ''}`, w, ''))];
   const rows = d.edit || d.search || d.file ? h - 2 : h - 1;
 
   if(d.sel < d.top) d.top = d.sel;
@@ -910,14 +910,14 @@ function defsLines(b, w, h, paint) {
 
     const val = defsValue(b, x.name);
     const right = `${val} ${x.uses}`.trim();
-    const label = clipAnsi(x.name, Math.max(1, w - right.length - 1));
+    const label = truncate(x.name, Math.max(1, w - right.length - 1), '');
     const text = label + ' '.repeat(Math.max(1, w - label.length - right.length)) + right;
     lines.push(d.top + i == d.sel ? paint('mark', text) : val.startsWith('=') ? paint(255, text) : paint(COLOR.dim, text));
   }
 
-  if(d.edit) lines.push(paint(255, clipAnsi(`${d.items[d.sel]?.name ?? ''} = ${d.edit.text}`, w - 1)) + paint(COLOR.dim, '▏'));
+  if(d.edit) lines.push(paint(255, truncate(`${d.items[d.sel]?.name ?? ''} = ${d.edit.text}`, w - 1, '')) + paint(COLOR.dim, '▏'));
   else if(d.file) lines.push(paint(255, d.file.mode + ' ' + d.file.text.slice(-Math.max(1, w - 10))) + paint(COLOR.dim, '▏'));
-  else if(d.search) lines.push(paint(255, clipAnsi(`/${d.query}`, w - 1)) + paint(COLOR.dim, '▏'));
+  else if(d.search) lines.push(paint(255, truncate(`/${d.query}`, w - 1, '')) + paint(COLOR.dim, '▏'));
 
   return lines;
 }
@@ -968,7 +968,7 @@ function keepOutlineSel(o, h) {
 /* outlineLines: the right pane, w columns and h rows: a title, then one declaration per row. */
 function outlineLines(b, fr, w, h, paint) {
   const o = b.outline;
-  const lines = [paint(o.focus ? 255 : COLOR.dim, clipAnsi(`outline  ${(fr.file ?? '').split('/').at(-1)}`, w))];
+  const lines = [paint(o.focus ? 255 : COLOR.dim, truncate(`outline  ${(fr.file ?? '').split('/').at(-1)}`, w, ''))];
 
   keepOutlineSel(o, h - 1);
   for(let i = 0; i < h - 1; i++) {
@@ -979,7 +979,7 @@ function outlineLines(b, fr, w, h, paint) {
     }
 
     const num = String(x.line);
-    const label = clipAnsi(`${KIND_GLYPH[x.kind]} ${x.name}`, Math.max(1, w - num.length - 1));
+    const label = truncate(`${KIND_GLYPH[x.kind]} ${x.name}`, Math.max(1, w - num.length - 1), '');
     const text = label + ' '.repeat(Math.max(1, w - label.length - num.length)) + num;
     const here = x.name == fr.name;
     lines.push(o.top + i == o.sel ? paint('mark', text) : x.off ? paint(COLOR.dim, text) : here ? paint(255, text) : paint(COLOR.kind[x.kind] ?? COLOR.dim, text));
@@ -1039,7 +1039,7 @@ function syncTree(b, fr) {
 function treeLines(b, fr, w, h, paint) {
   const t = b.tree;
   const parsed = t.files.filter(f => b.parsed(f)).length;
-  const lines = [paint(t.focus ? 255 : COLOR.dim, clipAnsi(`files  ${parsed} of ${t.files.length} parsed`, w))];
+  const lines = [paint(t.focus ? 255 : COLOR.dim, truncate(`files  ${parsed} of ${t.files.length} parsed`, w, ''))];
 
   keepOutlineSel(t, h - 1);
   for(let i = 0; i < h - 1; i++) {
@@ -1049,7 +1049,7 @@ function treeLines(b, fr, w, h, paint) {
       continue;
     }
 
-    const text = clipAnsi(`${'  '.repeat(r.depth)}${r.dir ? (r.open ? '▾ ' : '▸ ') + r.name + '/' : (b.parsed(r.path) ? '● ' : '  ') + r.name}`, w);
+    const text = truncate(`${'  '.repeat(r.depth)}${r.dir ? (r.open ? '▾ ' : '▸ ') + r.name + '/' : (b.parsed(r.path) ? '● ' : '  ') + r.name}`, w, '');
     const row = text + ' '.repeat(Math.max(0, w - stripAnsi(text).length));
     lines.push(t.top + i == t.sel ? paint('mark', row) : r.dir ? paint(COLOR.dim, row) : r.path == fr.file ? paint(255, row) : b.parsed(r.path) ? paint(COLOR.kind.function ?? 255, row) : row);
   }
@@ -1129,7 +1129,7 @@ function structLines(b, fr, w, h, paint) {
   const st = b.struct;
   const t = st.type;
   const head = t ? `${t.type} ${t.name ?? fr.name}  size ${t.size ?? '?'}  align ${t.align ?? '?'}` : `${fr.name}: not a struct or union`;
-  const lines = [paint(st.focus ? 255 : COLOR.dim, clipAnsi(head, w))];
+  const lines = [paint(st.focus ? 255 : COLOR.dim, truncate(head, w, ''))];
 
   keepOutlineSel(st, h - 1);
   for(let i = 0; i < h - 1; i++) {
@@ -1152,7 +1152,7 @@ function structLines(b, fr, w, h, paint) {
       color = f.offset == null ? COLOR.dim : structType(b, f.type) ? COLOR.kind.struct ?? 255 : 255;
     }
 
-    text = clipAnsi(text, w);
+    text = truncate(text, w, '');
     lines.push(st.top + i == st.sel ? paint('mark', text + ' '.repeat(Math.max(0, w - stripAnsi(text).length))) : paint(color, text));
   }
 
@@ -1162,7 +1162,7 @@ function structLines(b, fr, w, h, paint) {
 /* findLines: the right pane as the project-wide name search, w columns and h rows: the box, then the matches. */
 function findLines(b, fr, w, h, paint) {
   const f = b.find;
-  const lines = [paint(f.focus ? 255 : COLOR.dim, clipAnsi(`find ${f.text}${f.focus ? '▏' : ''}`, w))];
+  const lines = [paint(f.focus ? 255 : COLOR.dim, truncate(`find ${f.text}${f.focus ? '▏' : ''}`, w, ''))];
 
   if(f.text.length < 2) f.rows = [];
   keepOutlineSel(f, h - 1);
@@ -1171,12 +1171,12 @@ function findLines(b, fr, w, h, paint) {
     const r = f.rows[f.top + i];
 
     if(!r) {
-      lines.push(i == 0 && f.text.length < 2 ? paint(COLOR.dim, clipAnsi('type two letters of a name', w)) : i == 0 && !f.rows.length ? paint(COLOR.dim, 'no name like that') : '');
+      lines.push(i == 0 && f.text.length < 2 ? paint(COLOR.dim, truncate('type two letters of a name', w, '')) : i == 0 && !f.rows.length ? paint(COLOR.dim, 'no name like that') : '');
       continue;
     }
 
     const kind = b.ids.peek ? b.ids.peek(r.name)?.declaration?.kind : b.ids.get(r.name)?.declaration?.kind;
-    const text = clipAnsi(`${KIND_GLYPH[kind] ?? '·'} ${r.name}${r.file ? '  ' + r.file : ''}`, w);
+    const text = truncate(`${KIND_GLYPH[kind] ?? '·'} ${r.name}${r.file ? '  ' + r.file : ''}`, w, '');
 
     lines.push(f.top + i == f.sel ? paint('mark', text + ' '.repeat(Math.max(0, w - stripAnsi(text).length))) : paint(COLOR.kind[kind] ?? COLOR.dim, text));
   }
@@ -1290,7 +1290,7 @@ export function renderBrowser(b, cols, rows, color = true) {
     sites.push({ y: 3 + li, x0, x1: x0 + s.callee.length - 1, index: i, open: s.open });
   }
   const rendered = highlightC(win.join('\n'), marks, paint, Math.max(10, cols - gw - 4));
-  for(let i = 0; i < win.length; i++) if(inRanges(fr.off, fr.from + fr.top + i)) rendered[i] = paint(COLOR.dim, clipAnsi(win[i], Math.max(10, cols - gw - 4)));
+  for(let i = 0; i < win.length; i++) if(inRanges(fr.off, fr.from + fr.top + i)) rendered[i] = paint(COLOR.dim, truncate(win[i], Math.max(10, cols - gw - 4), ''));
   for(let i = 0; i < bodyH; i++)
     out.push(i < win.length ? `${paint(COLOR.dim, String(fr.from + fr.top + i).padStart(gw))} ${paint(COLOR.gutter, '│')} ${rendered[i] ?? ''}` : paint(COLOR.gutter, '~'));
 
@@ -1342,14 +1342,14 @@ export function renderBrowser(b, cols, rows, color = true) {
     const right = b.find ? findLines(b, fr, pw, h, paint) : b.struct ? structLines(b, fr, pw, h, paint) : b.tree ? treeLines(b, fr, pw, h, paint) : b.defs ? defsLines(b, pw, h, paint) : outlineLines(b, fr, pw, h, paint);
 
     for(let i = 0; i < h; i++) {
-      const left = clipAnsi(out[i], cols);
+      const left = truncate(out[i], cols, '');
       out[i] = left + ' '.repeat(Math.max(0, cols - stripAnsi(left).length)) + paint(COLOR.gutter, '│') + right[i];
     }
 
     outline = { x0: cols + 2, y0: 2, h: h - 1, w: pw, kind: b.find ? 'find' : b.struct ? 'layout' : b.tree ? 'files' : b.defs ? 'defines' : 'outline' };
   }
 
-  for(const i of [out.length - 2, out.length - 1]) out[i] = clipAnsi(out[i], full);
+  for(const i of [out.length - 2, out.length - 1]) out[i] = truncate(out[i], full, '');
 
   return { lines: out, crumbs, sites, bodyH, outline };
 }
@@ -2133,25 +2133,7 @@ export function makeInputFilter(onMouse, onCursor, onKey = () => false, grabbing
 
 /* ---- scrollback over earlier show() output ---- */
 
-/** `s` cut to `w` visible characters, escapes kept and closed with a reset. */
-export function clipAnsi(s, w) {
-  let out = '',
-    seen = 0,
-    cut = false;
 
-  for(const [t] of String(s).matchAll(/\x1b\[[0-9;]*m|[^]/gu)) {
-    if(t[0] == '\x1b') out += t;
-    else if(seen < w) {
-      out += t;
-      seen++;
-    } else {
-      cut = true;
-      break;
-    }
-  }
-
-  return out.includes('\x1b') ? out + '\x1b[0m' : out;
-}
 
 /** A scrollable list of every row of the show() outputs in `history` (`[{ value, rows }]`), oldest first, starting at the bottom. */
 export function makePager(history) {
@@ -2170,7 +2152,7 @@ export function renderPager(p, cols, rows, color = true) {
   p.top = clamp(p.top, 0, Math.max(0, p.lines.length - bodyH));
 
   const paint = color ? (code, t) => `\x1b[38;5;${code}m${t}\x1b[0m` : (code, t) => t;
-  const body = p.lines.slice(p.top, p.top + bodyH).map(l => clipAnsi(l.row ?? paint(COLOR.rule, l.text), cols));
+  const body = p.lines.slice(p.top, p.top + bodyH).map(l => truncate(l.row ?? paint(COLOR.rule, l.text), cols, ''));
 
   const text = p.message || ` scrollback ${p.top + 1}-${Math.min(p.lines.length, p.top + bodyH)} of ${p.lines.length}  ·  wheel/PgUp/PgDn/↑↓ scroll  ·  click: pointer + location  ·  q back`;
   const bar = text.slice(0, cols).padEnd(cols);

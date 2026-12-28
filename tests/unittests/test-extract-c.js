@@ -1,5 +1,6 @@
 import { callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
-import { browserEvent, callTree, format, formatRows, placedIdentifier, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, clipAnsi, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64 } from '../../utilities/extract-c.js';
+import { browserEvent, callTree, format, formatRows, placedIdentifier, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64 } from '../../utilities/extract-c.js';
+import { truncate } from '../../lib/terminal/core.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 import { tmpfile, SEEK_SET, getenv } from 'std';
 import { mkdtempSync, writeFileSync, rmSync } from 'fs';
@@ -227,10 +228,11 @@ tests({
     eq(feed('q\x1b[B\x1bx'), '');
     eq(keys.join(' '), 'pgup pgdn q down esc x');
   },
-  'clipAnsi() cuts to the visible width and keeps escapes balanced'() {
-    eq(clipAnsi('abcdef', 3), 'abc');
-    eq(clipAnsi('\x1b[31mabcdef\x1b[0m', 3), '\x1b[31mabc\x1b[0m');
-    eq(clipAnsi('ab', 5), 'ab');
+  'truncate() cuts to terminal cells and keeps escapes balanced'() {
+    eq(truncate('abcdef', 3, ''), 'abc');
+    eq(truncate('\x1b[31mabcdef\x1b[0m', 3, ''), '\x1b[31mabc\x1b[0m');
+    eq(truncate('ab', 5, ''), 'ab');
+    eq(truncate('漢字abc', 3, ''), '漢');
   },
   'a pager scrolls through every earlier show() output and exits past the end'() {
     const entry = n => ({ value: n, rows: Array.from({ length: 5 }, (_, i) => `row ${n}.${i}`) });

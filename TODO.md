@@ -26,7 +26,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [ ] [B8](doc/UTILITIES-REFACTOR.md#b8-hex-in-the-terminal-widgets) `hex` in the terminal widgets
 - [ ] [B9](doc/UTILITIES-REFACTOR.md#b9-one-clamp-for-the-terminal-code) one `clamp` for the terminal code
 - [ ] [B10](doc/UTILITIES-REFACTOR.md#b10-one-whitespace-test-in-resolve-importsjs) one whitespace test in `resolve-imports.js`
-- [ ] [C1](doc/UTILITIES-REFACTOR.md#c1-clipansi-in-extract-cjs) `clipAnsi` in `extract-c.js` (behaviour change)
+- [x] [C1](doc/UTILITIES-REFACTOR.md#c1-clipansi-in-extract-cjs) `clipAnsi` in `extract-c.js` (behaviour change)
 - [ ] [C2](doc/UTILITIES-REFACTOR.md#c2-pad-in-unused-functionsjs) `pad` in `unused-functions.js` (behaviour change)
 - [ ] [C3](doc/UTILITIES-REFACTOR.md#c3-findexe-in-extract-cjs) `findExe` in `extract-c.js` (behaviour change)
 - [ ] [C4](doc/UTILITIES-REFACTOR.md#c4-escapehtml-in-highlightjs) `escapeHtml` in `highlight.js` (behaviour change)

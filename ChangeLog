@@ -1,5 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* utilities/extract-c.js, tests/unittests/test-extract-c.js: clipAnsi
+	is truncate() from terminal/core now, so CJK comments are cut at
+	the cell boundary and escapes stay balanced.
 	* doc/api-compatibility.md: lib/password.js is not bcrypt-only.
 	* TODO.md, doc/UTILITIES-REFACTOR.md: A1-A3, B1 and B2 ticked,
 	Bun.password rows done. Left open: B5.
