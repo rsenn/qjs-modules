@@ -5,8 +5,8 @@
 	the selected node, -h/--help lists the options, the unused -o and -i
 	are gone, -e and -s run for every argument, also when several come
 	from one https host. With several arguments each result line starts
-	with "file: " or "URL ". A document is parsed once, not again before
-	the prompt.
+	with "file: " or "URL ". On a terminal the results start in one
+	column. A document is parsed once, not again before the prompt.
 	* tests/unittests/test-xml-shell.js: new.
 	* examples/html2md.js: CSS, scripts, svg, templates and navigation no
 	longer leak into the output, a document with <main> is reduced to it.

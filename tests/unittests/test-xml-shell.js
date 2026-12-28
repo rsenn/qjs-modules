@@ -81,6 +81,19 @@ await tests({
     eq(status, 0);
     eq(output, `${file}: one\n${file}: two\n`.repeat(2));
   },
+  async 'aligns the results in one column on a terminal'() {
+    const file = 'tests/fixtures/xml-shell-lines.xml';
+    /* script gives the shell a terminal, which ends lines with CR LF */
+    const command = `${process.argv[0]} utilities/xml-shell.js ${file} ./${file} -s item`;
+    const child = spawn('script', ['-qec', command, '/dev/null'], { timeout: 30000 });
+    let output = '';
+
+    child.stdout.on('data', data => (output += data));
+    child.stdin.end();
+
+    eq(await new Promise(resolve => child.on('close', resolve)), 0);
+    eq(output.replace(/\r/g, ''), `${file}:   one\n./${file}: one\n`);
+  },
   async '--help lists the options and exits'() {
     const { status, output } = await shell('--help', '');
 

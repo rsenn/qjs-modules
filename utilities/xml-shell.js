@@ -100,13 +100,17 @@ async function main(...args) {
   const batch = params.eval !== undefined || params.selector !== undefined;
   let failed = false;
 
+  /* several documents: every line says which one it is from, a terminal
+     gets the results in one column */
+  const label = arg => (isURL(arg) ? `${arg} ` : `${arg}: `);
+  const width = process.stdout.isTTY ? Math.max(0, ...params['@'].map(arg => label(arg).length)) : 0;
+
   for(let arg of params['@']) {
     try {
       globalThis.document = isURL(arg) ? parser.parseFromString(await download(arg), arg) : parser.parseFromFile(arg);
       documents.push(document);
 
-      /* several documents: every line says which one it is from */
-      if(batch) await query(params, params['@'].length > 1 ? (isURL(arg) ? `${arg} ` : `${arg}: `) : '');
+      if(batch) await query(params, params['@'].length > 1 ? label(arg).padEnd(width) : '');
     } catch(error) {
       if(!batch) throw error;
 
