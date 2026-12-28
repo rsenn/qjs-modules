@@ -26,8 +26,6 @@ async function main(...args) {
 
   let params = getOptHelp(
     {
-      output: [true, null, 'o', 'ignored'],
-      interactive: [true, null, 'i', 'ignored'],
       eval: ['EXPR', null, 'e', 'print the value of EXPR and exit'],
       selector: ['SELECTOR', null, 's', 'print the text of the node SELECTOR matches and exit'],
       '@': '*file|url',
