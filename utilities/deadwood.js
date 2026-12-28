@@ -14,8 +14,9 @@ import * as std from 'std';
 import { puts, exit } from 'std';
 import * as os from 'os';
 import { getOpt, isMainModule } from 'util';
-import { windowSize, enableRawMode, disableRawMode, setAlternateScreen, setNormalScreen, cursorHide, cursorShow, cursorPosition, eraseInLine, eraseInDisplay, reverseVideoOn, reverseVideoOff } from 'terminal';
+import { enableRawMode, disableRawMode, setAlternateScreen, setNormalScreen, cursorHide, cursorShow, cursorPosition, eraseInLine, eraseInDisplay, reverseVideoOn, reverseVideoOff } from 'terminal';
 import { readKey } from 'terminal/keys';
+import { pickList } from './lib/list-picker.js';
 import { findDeadFunctions } from './nm-symbols.js';
 import { removeDeadFunctions } from './remove-dead-functions.js';
 
@@ -62,60 +63,23 @@ export function pickFunctions(items) {
 
   if(!os.isatty(fd) || !os.isatty(std.out.fileno())) throw new Error('deadwood needs an interactive terminal (stdin/stdout) to redact the candidate list');
 
-  const selected = new Set(items.map((it, i) => (it.caution ? -1 : i)).filter(i => i >= 0));
-  let cursor = 0,
-    scroll = 0,
-    status = '';
-
   setAlternateScreen(std.out);
   cursorHide(std.out);
   enableRawMode(fd);
 
   try {
-    for(;;) {
-      const [cols, rows] = windowSize(std.out);
-      const visibleRows = Math.max(1, rows - 4);
+    const marked = new Set(items.map((it, i) => (it.caution ? -1 : i)).filter(i => i >= 0));
 
-      if(cursor < scroll) scroll = cursor;
-      if(cursor >= scroll + visibleRows) scroll = cursor - visibleRows + 1;
+    const selected = pickList(fd, {
+      view: () => items,
+      selected: marked,
+      render: s => render(items, s.selected, s.cursor, s.scroll, s.visibleRows, s.cols, s.status),
+      onChar(char) {
+        if(char == '/') return { status: regexToggle(fd, items, marked) };
+      },
+    });
 
-      render(items, selected, cursor, scroll, visibleRows, cols, status);
-      status = '';
-
-      const key = readKey(fd);
-
-      switch(key.type) {
-        case 'up':
-          cursor = Math.max(0, cursor - 1);
-          break;
-        case 'down':
-          cursor = Math.min(items.length - 1, cursor + 1);
-          break;
-        case 'pageup':
-          cursor = Math.max(0, cursor - visibleRows);
-          break;
-        case 'pagedown':
-          cursor = Math.min(items.length - 1, cursor + visibleRows);
-          break;
-        case 'space':
-          if(selected.has(cursor)) selected.delete(cursor);
-          else selected.add(cursor);
-          break;
-        case 'char':
-          if(key.char == 'j') cursor = Math.min(items.length - 1, cursor + 1);
-          else if(key.char == 'k') cursor = Math.max(0, cursor - 1);
-          else if(key.char == 'a') items.forEach((_, i) => selected.add(i));
-          else if(key.char == 'n') selected.clear();
-          else if(key.char == 'q') return null;
-          else if(key.char == '/') status = regexToggle(fd, items, selected, cols);
-          break;
-        case 'enter':
-          return items.filter((_, i) => selected.has(i));
-        case 'ctrlc':
-        case 'eof':
-          return null;
-      }
-    }
+    return selected && items.filter((_, i) => selected.has(i));
   } finally {
     disableRawMode(fd);
     cursorShow(std.out);
@@ -123,7 +87,7 @@ export function pickFunctions(items) {
   }
 }
 
-function regexToggle(fd, items, selected, cols) {
+function regexToggle(fd, items, selected) {
   const prompt = () => {
     cursorPosition(std.out, 1, 1);
     std.out.puts('/' + pattern);

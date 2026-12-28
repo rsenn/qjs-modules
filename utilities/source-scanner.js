@@ -62,11 +62,12 @@
 
 import { puts, loadFile, open, exit } from 'std';
 import * as std from 'std';
-import { isatty, readdir } from 'os';
+import { isatty } from 'os';
 import { getOpt, isMainModule } from 'util';
 import { dirname, join, normalize, exists } from 'path';
 import CLexer from 'lexer/c.js';
 import { foldDirectives } from 'lexer/cpp.js';
+import { expandPaths } from './lib/walk-files.js';
 
 const SKIP_TYPES = new Set(['whitespace', 'singleLineComment', 'multiLineComment']);
 const INCLUDE_RE = /^#\s*include\s*(["<])([^">]+)[">]/;
@@ -310,34 +311,6 @@ export function* scanFiles(entryFiles, includeDirs = ['include'], visited = new 
   }
 }
 
-function* walkFiles(dir, re) {
-  const [entries, err] = readdir(dir);
-  if(err || !entries) return;
-
-  for(const entry of entries) {
-    if(entry === '.' || entry === '..') continue;
-
-    const p = `${dir}/${entry}`;
-    const [subEntries, subErr] = readdir(p);
-
-    if(!subErr && subEntries) yield* walkFiles(p, re);
-    else if(re.test(entry)) yield p;
-  }
-}
-
-function expandPaths(paths) {
-  const files = [];
-
-  for(const p of paths) {
-    const [entries, err] = readdir(p);
-
-    if(p != '-' && !err && entries) files.push(...walkFiles(p, /\.[ch]$/i));
-    else files.push(p);
-  }
-
-  return files;
-}
-
 const OPTIONS = {
   help: [false, printHelp, 'h'],
   'include-dir': [true, (v, prev) => (prev ?? []).concat(v), 'I'],
@@ -369,7 +342,7 @@ function printHelp() {
 function main(...args) {
   const params = getOpt(OPTIONS, args);
   const includeDirs = params['include-dir'] ?? ['include'];
-  const files = expandPaths(params['@']);
+  const files = expandPaths(params['@'], name => /\.[ch]$/i.test(name));
 
   /* standard input: the file `-`, or no file at all when it is not a terminal */
   if(!files.length && !isatty(0)) files.push('-');

@@ -1438,6 +1438,9 @@ file(
 install(FILES ${INSTALL_SCRIPTS} DESTINATION bin PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ GROUP_EXECUTE
                                                              GROUP_READ WORLD_EXECUTE WORLD_READ)
 
+# modules the scripts above import as ./lib/<name>.js
+install(FILES utilities/lib/list-picker.js utilities/lib/walk-files.js DESTINATION bin/lib)
+
 install(FILES utilities/quickjs-gdb.py DESTINATION share/quickjs/gdb)
 
 symlink(resolve-imports.js "${CMAKE_INSTALL_PREFIX}/bin/list-imports.js")

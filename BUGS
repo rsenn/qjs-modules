@@ -391,3 +391,13 @@ returns null for the name and colorAt() maps it unchecked (lib/terminal/style.js
       // r.mjs
       import { A } from './m.js';
       console.log(new A().f().t);
+
+source-scanner-refs-depend-on-file-order
+
+  utilities/source-scanner.js reports a ref only for a name declared earlier
+  in the same scan. A use in a file that comes before the declaring one is
+  missing, so unused-functions.js can count too few usages.
+
+      printf 'void f(void) { g(); }\n' > a.c
+      printf 'void g(void) {}\n' > b.c
+      qjsm utilities/source-scanner.js a.c b.c    # no ref for g

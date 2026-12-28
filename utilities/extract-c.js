@@ -4,7 +4,7 @@ import * as path from 'path';
 import { Pointer } from 'pointer';
 import * as std from 'std';
 import * as os from 'os';
-import { isatty, read, readdir, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
+import { isatty, read, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
 import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule } from 'util';
 import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
@@ -13,29 +13,9 @@ import { Screen } from 'terminal/screen';
 import process from 'process';
 import { splitLib, joinLib, amalgamate, followUps } from 'lang/c/split.js';
 import { Project } from 'lang/c/project.js';
+import { expandPaths } from './lib/walk-files.js';
 
 const COMMENT = new Set(['singleLineComment', 'multiLineComment']);
-
-function* walkFiles(dir) {
-  const [entries, err] = readdir(dir);
-  if(err || !entries) return;
-
-  for(const entry of entries.filter(e => e != '.' && e != '..').sort()) {
-    const p = `${dir.replace(/\/+$/, '')}/${entry}`;
-    const [sub, subErr] = readdir(p);
-
-    if(!subErr && sub) yield* walkFiles(p);
-    else if(/\.[ch]$/i.test(entry)) yield p;
-  }
-}
-
-/** Replaces each directory in `paths` with the *.c/*.h files below it (recursively, sorted). */
-function expandPaths(paths) {
-  return paths.flatMap(p => {
-    const [entries, err] = readdir(p);
-    return p != '-' && !err && entries ? [...walkFiles(p)] : [p];
-  });
-}
 
 const KINDS = ['function', 'define', 'macro', 'typedef', 'struct', 'union', 'class', 'enum'];
 /* hidden full position of a placed record: { file, line, column, offset, end, endLine, endColumn } */
@@ -3039,7 +3019,7 @@ async function main(...args) {
     return shell(params['@'][0], params['@'][1], includes, defOps, defsFile, compiler, commandsFile);
   }
 
-  const files = expandPaths(params['@']);
+  const files = expandPaths(params['@'], name => /\.[ch]$/i.test(name));
 
   /* standard input: the file `-`, or no file at all when it is not a terminal */
   if(!files.length && !params.help && !isatty(0)) files.push('-');

@@ -15,9 +15,9 @@
  * sh, cmake, make, ini, xml, bnf (also EBNF, yacc), csv (no comments). */
 import * as std from 'std';
 import { readFileSync, writeFileSync } from 'fs';
-import { readdir } from 'os';
 import { getOpt, isMainModule } from 'util';
 import { Lexers, languageFor, lexerFor } from 'lexers';
+import { expandPaths } from './lib/walk-files.js';
 
 const BOM = '\ufeff';
 
@@ -394,28 +394,6 @@ export function toLines(rec, withFile) {
   return rec.body.split('\n').map((text, i) => (prefix(rec.textLine + i) + text).trimEnd() + '\n');
 }
 
-function* walkFiles(dir) {
-  const [entries, err] = readdir(dir);
-  if(err || !entries) return;
-
-  for(const entry of entries.filter(e => !e.startsWith('.') && e != 'node_modules').sort()) {
-    const p = `${dir.replace(/\/+$/, '')}/${entry}`,
-      [sub, subErr] = readdir(p);
-
-    if(!subErr && sub) yield* walkFiles(p);
-    else if(languageFor(entry) && languageFor(entry) != 'csv') yield p;
-  }
-}
-
-/* replaces each directory in `paths` by the files below it with a lexer,
- * those of them that `wanted` accepts */
-function expandPaths(paths, wanted = () => true) {
-  return paths.flatMap(p => {
-    const [entries, err] = readdir(p);
-    return !err && entries ? [...walkFiles(p)].filter(wanted) : [p];
-  });
-}
-
 const OPTIONS = {
   pattern: [true, null, 'p'],
   'ignore-case': [false, null, 'I'],
@@ -560,8 +538,14 @@ export function main(...args) {
   if(suffix !== undefined && !params['to-block']) return fail(`--in-place: needs --to-block`);
   if(suffix !== undefined && params.output) return fail(`--in-place: cannot be used with --output`);
 
-  /* -i takes from a directory only what can be converted */
-  const files = expandPaths(paths, suffix === undefined ? undefined : f => /^(c|js)$/.test(params.lang ?? languageFor(f))),
+  /* a directory stands for the files with a lexer, -i takes of them only what
+   * can be converted */
+  const wanted = name => {
+      const language = languageFor(name);
+
+      return !!language && language != 'csv' && (suffix === undefined || /^(c|js)$/.test(params.lang ?? language));
+    },
+    files = expandPaths(paths, wanted, name => name.startsWith('.') || name == 'node_modules'),
     opts = {
       group: !params['no-group'],
       gap,

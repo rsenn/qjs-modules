@@ -14,6 +14,9 @@
 	-b converts the files themselves. --ignore-case is now -I.
 	* utilities/extract-comments.js: a file that starts with a byte order
 	mark is read like any other, --to-block keeps the mark.
+	* utilities/lib/walk-files.js, list-picker.js: the directory walkers
+	and terminal checklists of six scripts, installed to bin/lib. Files
+	found in a directory come sorted.
 	* utilities/{nm-symbols,remove-dead-functions,runtime-diff,
 	source-scanner,unused-functions}.js: // comments are block comments.
 	* utilities/: removed the unused functions of extract-structs.js,

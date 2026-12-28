@@ -38,7 +38,7 @@ import { puts, exit } from 'std';
 import * as os from 'os';
 import { getOpt, isMainModule } from 'util';
 import { windowSize, enableRawMode, disableRawMode, setAlternateScreen, setNormalScreen, cursorHide, cursorShow, cursorPosition, eraseInLine, eraseInDisplay, reverseVideoOn, reverseVideoOff, rgbForeground, sgr } from 'terminal';
-import { readKey } from 'terminal/keys';
+import { pickList } from './lib/list-picker.js';
 
 const COLOR_UNUSED = [255, 85, 85]; // light red
 const COLOR_ONCE = [255, 255, 85]; // yellow
@@ -198,64 +198,22 @@ function ingestAndShow(input, table, cols, visibleRows) {
 
 /* --- interactive picker ------------------------------------------------------------ */
 
-function pick(table, fd, cols0) {
-  const selected = new Set();
-  let cursor = 0,
-    scroll = 0,
-    unusedOnly = false,
-    status = '';
+function pick(table, fd) {
+  let unusedOnly = false;
 
-  for(;;) {
-    const [cols, rows] = windowSize(std.out);
-    const visibleRows = Math.max(1, rows - 4);
+  const selected = pickList(fd, {
+    view: () => (unusedOnly ? table.items.filter(it => table.usagesOf(it) === 0) : table.items),
+    id: it => it.key,
+    render: s => render(table, s.view, s.selected, s.cursor, s.scroll, s.visibleRows, s.cols, unusedOnly, s.status),
+    onChar(char) {
+      if(char != 'u') return;
 
-    const view = unusedOnly ? table.items.filter(it => table.usagesOf(it) === 0) : table.items;
-    if(cursor >= view.length) cursor = Math.max(0, view.length - 1);
-    if(cursor < scroll) scroll = cursor;
-    if(cursor >= scroll + visibleRows) scroll = cursor - visibleRows + 1;
+      unusedOnly = !unusedOnly;
+      return { cursor: 0 };
+    },
+  });
 
-    render(table, view, selected, cursor, scroll, visibleRows, cols, unusedOnly, status);
-    status = '';
-
-    const key = readKey(fd);
-
-    switch(key.type) {
-      case 'up':
-        cursor = Math.max(0, cursor - 1);
-        break;
-      case 'down':
-        cursor = Math.min(view.length - 1, cursor + 1);
-        break;
-      case 'pageup':
-        cursor = Math.max(0, cursor - visibleRows);
-        break;
-      case 'pagedown':
-        cursor = Math.min(view.length - 1, cursor + visibleRows);
-        break;
-      case 'space':
-        if(view[cursor]) {
-          const k = view[cursor].key;
-          if(selected.has(k)) selected.delete(k);
-          else selected.add(k);
-        }
-        break;
-      case 'char':
-        if(key.char === 'j') cursor = Math.min(view.length - 1, cursor + 1);
-        else if(key.char === 'k') cursor = Math.max(0, cursor - 1);
-        else if(key.char === 'a') view.forEach(it => selected.add(it.key));
-        else if(key.char === 'n') selected.clear();
-        else if(key.char === 'u') {
-          unusedOnly = !unusedOnly;
-          cursor = 0;
-        } else if(key.char === 'q') return null;
-        break;
-      case 'enter':
-        return table.items.filter(it => selected.has(it.key));
-      case 'ctrlc':
-      case 'eof':
-        return null;
-    }
-  }
+  return selected && table.items.filter(it => selected.has(it.key));
 }
 
 /* --- main ------------------------------------------------------------------------ */
@@ -319,7 +277,7 @@ function main(...args) {
 
     enableRawMode(fd);
     try {
-      picked = pick(table, fd, cols0);
+      picked = pick(table, fd);
     } finally {
       disableRawMode(fd);
     }

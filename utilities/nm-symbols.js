@@ -6,6 +6,7 @@ import { exec, pipe, close, waitpid, readdir, isatty } from 'os';
 import { startInteractive, getOpt, isMainModule } from 'util';
 import { findFunctionDefinitions } from 'c-functions';
 import { Console } from 'console';
+import { walkFiles } from './lib/walk-files.js';
 
 globalThis.console = new Console({ inspectOptions: { maxArrayLength: Infinity } });
 
@@ -714,25 +715,6 @@ function* searchSoFiles(paths) {
 }
 
 /**
- * Recursively walks a directory, yielding paths of files matching `re`. Directories are
- * distinguished from files the same way searchPaths() does: try readdir() on the entry.
- */
-function* walkFiles(dir, re) {
-  const [entries, err] = readdir(dir);
-  if(err || !entries) return;
-
-  for(const entry of entries) {
-    if(entry == '.' || entry == '..') continue;
-
-    const p = `${dir}/${entry}`;
-    const [subEntries, subErr] = readdir(p);
-
-    if(!subErr && subEntries) yield* walkFiles(p, re);
-    else if(re.test(entry)) yield p;
-  }
-}
-
-/**
  * Runs a single 'nm -A' across all .so files (one exec, not one per file - os.exec()'s
  * fork+exec closes every inherited fd up to the process's fd-table size first, which
  * on a system with a large 'ulimit -n' makes each call noticeably slow, so batching
@@ -862,7 +844,7 @@ function relocationTargetName(value) {
  * @returns {Set<string>}
  */
 function collectRelocationReferencedSymbols(soPaths) {
-  const objFiles = soPaths.flatMap(p => [...walkFiles(p, /\.o$/i)]).filter(f => !/\/CMakeFiles\/CMakeTmp\//.test(f));
+  const objFiles = soPaths.flatMap(p => [...walkFiles(p, name => /\.o$/i.test(name))]).filter(f => !/\/CMakeFiles\/CMakeTmp\//.test(f));
 
   const symbols = new Set();
   if(objFiles.length == 0) return symbols;
@@ -923,7 +905,7 @@ export function findDeadFunctions(sourceDirs, soPaths) {
   const referencedSymbols = collectRelocationReferencedSymbols(soPaths);
   const compiledNames = compiledFileNames(soPaths);
 
-  const files = [...sourceDirs.flatMap(dir => [...walkFiles(dir, /\.[ch]$/i)]), ...rootModuleFiles()];
+  const files = [...sourceDirs.flatMap(dir => [...walkFiles(dir, name => /\.[ch]$/i.test(name))]), ...rootModuleFiles()];
 
   const deadFunctions = [];
   const notCompiled = [];
