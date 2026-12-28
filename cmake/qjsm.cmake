@@ -642,16 +642,29 @@ macro(qjsm_external_sidecar _sc_file)
   if(NOT EXISTS "${${_bm_mod}_MODULE_LIBRARY}")
     message(
       WARNING
-        "BUILTIN_MODULES entry '${_sc_file}' -- ${${_bm_mod}_MODULE_LIBRARY} not built (configure the project with -DBUILD_STATIC=ON)"
+        "sidecar '${_sc_file}' -- ${${_bm_mod}_MODULE_LIBRARY} not built (configure the project with -DBUILD_STATIC=ON)"
     )
   else()
     list(APPEND EXTERNAL_MODULES "${_bm_mod}")
     message(STATUS "qjsm: external module '${_bm_mod}' from ${${_bm_mod}_MODULE_LIBRARY}")
     set(${_bm_mod}_MODULE "${${_bm_mod}_MODULE}"
-        CACHE STRING "Static library and dependencies of external module '${_bm_mod}', found via BUILTIN_MODULES")
+        CACHE STRING "Static library and dependencies of external module '${_bm_mod}', found via its sidecar")
     set(${_bm_mod}_MODULE_LINK_FLAGS "${${_bm_mod}_MODULE_LINK_FLAGS}"
         CACHE STRING "Link flags of external module '${_bm_mod}'")
   endif()
+endmacro()
+
+# qjsm_external_sidecars()
+#
+# Replaces every quickjs-<mod>.module.cmake path in EXTERNAL_MODULES by <mod>: one module
+# of a project that builds several, with the libraries it links.
+macro(qjsm_external_sidecars)
+  foreach(_ext ${EXTERNAL_MODULES})
+    if(_ext MATCHES "/quickjs-[^/]+\\.module\\.cmake$")
+      list(REMOVE_ITEM EXTERNAL_MODULES "${_ext}")
+      qjsm_external_sidecar("${_ext}")
+    endif()
+  endforeach()
 endmacro()
 
 # qjsm_init_builtins()
@@ -1188,6 +1201,8 @@ macro(qjsm_process_builtins)
   # this file (e.g. a real find_package(nanovg) would also set nanovg_LIBRARY).
   set(EXTERNAL_MODULES "${EXTERNAL_MODULES}" CACHE STRING
                                                    "Externally-built native modules to statically link into qjsm")
+
+  qjsm_external_sidecars()
 
   set(NATIVE_BUILTIN_HEADER "")
   set(QJSM_STATIC_LIBS "")

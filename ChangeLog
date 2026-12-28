@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* cmake/qjsm.cmake: EXTERNAL_MODULES takes quickjs-<name>.module.cmake
+	paths, so one module of a project that builds several can be linked
+	into qjsm.
+	* tests/cmake/external-module-sidecars.cmake: test for it.
 	* CMakeLists.txt, cmake/qjsm.cmake: the static wasi-sdk build finishes,
 	with wasi-libc's mman, signal, getpid and clock emulations. sockets and
 	child_process are left out, MODULE_WASM is forced off on WASI and

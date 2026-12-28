@@ -422,3 +422,11 @@ extract-structs-macro-tables:
   imports skipQualifiers from c-functions and declares it again. qjsm takes the
   local one, an ES module must reject this.
     grep -n skipQualifiers utilities/source-scanner.js
+
+- inspect-float-tag-nan-boxing: on a 32 bit build (NaN boxing, seen on WASI)
+  console.log() of a computed float throws "Unhandled value tag in
+  inspect_value". `quickjs-inspect.c` compares `JS_VALUE_GET_TAG()` with
+  `JS_TAG_FLOAT64`; `JS_VALUE_GET_NORM_TAG()` is what normalizes it.
+
+    wasmer run --volume .:/w qjsm.wasm -- /w/f.js
+    // f.js: console.log(Math.sin(1));
