@@ -51,7 +51,7 @@ text. No `std`, `os` or terminal.
 | Function | Returns |
 |---|---|
 | `lex(source, file)` | tokens without whitespace, directives folded |
-| `findFunctions(source, file)` | `[{ name, line, column, start, end }]` of function definitions, leading comments included |
+| `findFunctions(source, file)` | `[{ name, line, column, start, end, nameStart, declStart, declStartLine, endLine }]` of function definitions, leading comments included |
 | `findTypes(source, file)` | struct, union, class, enum, typedef and `using` records, fields with LP64 `offset` and `size` |
 | `findDefines(source, file)` | `#define` constants and macros |
 | `findDirectives(source, file)` | every `#` line: `{ directive, text, line, ..., cond? }`, `cond` the `#if` conditions the line sits under |

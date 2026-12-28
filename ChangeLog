@@ -1,3 +1,11 @@
+2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/lang/c.js, doc/js/lang.md, tests/unittests/test-extract-c.js:
+	findFunctions() records gain nameStart, declStart, declStartLine, endLine
+	(and keep start/line/column/end); declStart is at the return type, past
+	the leading comment, so remove-dead-functions.js reads the declaration
+	without its comment.
+
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/lang/c.js, tests/unittests/test-extract-c.js: findFunctions()

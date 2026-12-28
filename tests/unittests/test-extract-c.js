@@ -974,6 +974,16 @@ tests({
     for(const src of ['int f(void) __attribute__((unused)) { return 0; }', '__declspec(dllexport) int f(void) { return 0; }', 'int f() const { return 0; }'])
       eq(findFunctions(src, 'a.c').map(f => f.name).join(), 'f');
   },
+  'findFunctions() gives the declaration without its comment'() {
+    const src = '/* c */\nstatic int\nf(void) {\n  return 0;\n}\n';
+    const [f] = findFunctions(src, 'a.c');
+
+    eq(f.start, 0);
+    eq(f.declStart, src.indexOf('static'));
+    eq(f.nameStart, src.indexOf('f(void)'));
+    eq(f.declStartLine, 2);
+    eq(f.endLine, 5);
+  },
   'renderBrowser() keeps the pane border in place next to wide characters'() {
     const src = 'int f(void) {\n  /* 漢字漢字 */\n  return 0; /* 漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字 */\n}\n',
       b = makeBrowser(findIdentifiers(src, 'w.c'), 'f', () => src.split('\n'));

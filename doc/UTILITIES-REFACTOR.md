@@ -613,7 +613,7 @@ fix and worth doing either way.
 
 ### D2: name offset, declaration start and lines in `findFunctions`
 
-- [ ] done
+- [x] done
 
 **Files:** `lib/lang/c.js`, `tests/unittests/test-extract-c.js`, `doc/js/lang.md`.
 
