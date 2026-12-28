@@ -1,3 +1,8 @@
+2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/repl.js: tab completes the name of a directive: .br gives .break.
+	* tests/unittests/test-repl.js: directive name completion.
+
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/terminal/capture.js (VirtualScreen): blanks of one background are

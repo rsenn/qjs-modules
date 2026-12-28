@@ -55,6 +55,18 @@ tests({
     assert(tab.includes('max'), tab.join());
   },
 
+  'getCompletions completes a directive name'() {
+    const r = new REPL('d', false);
+
+    r.directives.node = r.directives.nodes = [() => {}, ''];
+
+    eq('node,nodes', r.getCompletions('.no', 3).tab.join());
+    eq('break ', r.getCompletions('.br', 3).tab.join());
+    eq('nodes ', r.getCompletions('\\nodes', 6).tab.join());
+    eq(2, r.getCompletions('.no', 3).pos);
+    eq('', r.getCompletions('.zz', 3).tab.join());
+  },
+
   'extractDirective strips the backslash'() {
     eq('i', repl.extractDirective('\\i path'));
   },
