@@ -1,3 +1,13 @@
+2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
+
+	* utilities/move-modules.js: the local isFile is gone, path.isFile
+	used instead.
+	* tests/unittests/test-move-modules.js: new.
+	* utilities/extract-c.js: base64() is btoa() now, the B64 table is
+	gone; visibleLength and plainLen are gone too, stripAnsi() from
+	terminal/core used instead.
+	* TODO.md: A1, A2 and A3 of doc/UTILITIES-REFACTOR.md done.
+
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
 	* doc/UTILITIES-REFACTOR.md, TODO.md: tasks D1-G11, the remaining

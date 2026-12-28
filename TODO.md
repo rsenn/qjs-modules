@@ -13,9 +13,9 @@ This supersedes the sparse root-level `TODO` file; its four items are folded in 
 Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. Files, steps and checks per task are in
 [doc/UTILITIES-REFACTOR.md](doc/UTILITIES-REFACTOR.md). A: same behaviour. B: share copies. C: behaviour changes, only if wanted. D: fold `c-functions.js`, only after a yes. E: out of `extract-c.js`. F: scanners. G: import tools.
 
-- [ ] [A1](doc/UTILITIES-REFACTOR.md#a1-isfile-in-move-modulesjs) `isFile` in `move-modules.js`
-- [ ] [A2](doc/UTILITIES-REFACTOR.md#a2-base64-in-extract-cjs) `base64` in `extract-c.js`
-- [ ] [A3](doc/UTILITIES-REFACTOR.md#a3-visiblelength-and-plainlen-in-extract-cjs) `visibleLength` and `plainLen` in `extract-c.js`
+- [ ] [A1](doc/UTILITIES-REFACTOR.md#a1-isfile-in-move-modulesjs) `isFile` in `move-modules.js` (done)
+- [ ] [A2](doc/UTILITIES-REFACTOR.md#a2-base64-in-extract-cjs) `base64` in `extract-c.js` (done)
+- [ ] [A3](doc/UTILITIES-REFACTOR.md#a3-visiblelength-and-plainlen-in-extract-cjs) `visibleLength` and `plainLen` in `extract-c.js` (done)
 - [ ] [B1](doc/UTILITIES-REFACTOR.md#b1-skipparens-and-skipqualifiers) `skipParens` and `skipQualifiers`
 - [ ] [B2](doc/UTILITIES-REFACTOR.md#b2-helper-for-atomic-file-replacement) helper for atomic file replacement
 - [ ] [B3](doc/UTILITIES-REFACTOR.md#b3-jsonppjs-uses-the-helper) `jsonpp.js` uses the helper (needs B2)

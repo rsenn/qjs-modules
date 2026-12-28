@@ -13,9 +13,10 @@ import { out as std_out, popen, err, exit, in as std_in } from 'std';
 import { exec, clearTimeout, setTimeout as os_setTimeout } from 'os';
 import { isatty, read, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
 import { ttySetRaw } from 'misc';
-import { getOpt, isMainModule } from 'util';
+import { getOpt, isMainModule, btoa } from 'util';
 import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
+import { stripAnsi } from 'terminal/core';
 import { Screen } from 'terminal/screen';
 import process from 'process';
 import { splitLib, joinLib, amalgamate, followUps } from 'lang/c/split.js';
@@ -119,7 +120,6 @@ function highlightC(text, marks, paint, width) {
  *   root   code of the object `atoms` is relative to, when it is not the record itself
  */
 const tag = (s, meta) => Object.assign(new String(s), meta);
-const visibleLength = s => String(s).replace(/\x1b\[[0-9;]*m/g, '').length;
 
 /** A row from parts `[text, color, atoms?, raw?]`; a part with `atoms` becomes a clickable cell. `raw` replaces `text` in the output (pre-painted text of the same width). */
 function parts(o, list, meta = {}) {
@@ -497,7 +497,7 @@ export function locate(row, x) {
  * `x` unwrapped, or null.
  */
 export function rowAt(rows, cols, promptRow, x, y) {
-  const heights = rows.map(r => Math.max(1, Math.ceil(visibleLength(r) / cols)));
+  const heights = rows.map(r => Math.max(1, Math.ceil(stripAnsi(String(r)).length / cols)));
   let top = promptRow - heights.reduce((a, b) => a + b, 0);
 
   for(const [i, h] of heights.entries()) {
@@ -922,7 +922,6 @@ function defsLines(b, w, h, paint) {
 }
 
 const KIND_GLYPH = { function: 'f', macro: '#', define: '#', struct: 'S', union: 'U', enum: 'E', class: 'C', typedef: 't', data: 'v', enumerator: 'e' };
-const plainLen = t => t.replace(/\x1b\[[0-9;]*m/g, '').length;
 
 /* outlineItems: the declarations of file in source order, as { name, kind, line }. */
 function outlineItems(ids, file) {
@@ -1050,7 +1049,7 @@ function treeLines(b, fr, w, h, paint) {
     }
 
     const text = clipAnsi(`${'  '.repeat(r.depth)}${r.dir ? (r.open ? '▾ ' : '▸ ') + r.name + '/' : (b.parsed(r.path) ? '● ' : '  ') + r.name}`, w);
-    const row = text + ' '.repeat(Math.max(0, w - plainLen(text)));
+    const row = text + ' '.repeat(Math.max(0, w - stripAnsi(text).length));
     lines.push(t.top + i == t.sel ? paint('mark', row) : r.dir ? paint(COLOR.dim, row) : r.path == fr.file ? paint(255, row) : b.parsed(r.path) ? paint(COLOR.kind.function ?? 255, row) : row);
   }
 
@@ -1153,7 +1152,7 @@ function structLines(b, fr, w, h, paint) {
     }
 
     text = clipAnsi(text, w);
-    lines.push(st.top + i == st.sel ? paint('mark', text + ' '.repeat(Math.max(0, w - plainLen(text)))) : paint(color, text));
+    lines.push(st.top + i == st.sel ? paint('mark', text + ' '.repeat(Math.max(0, w - stripAnsi(text).length))) : paint(color, text));
   }
 
   return lines;
@@ -1178,7 +1177,7 @@ function findLines(b, fr, w, h, paint) {
     const kind = b.ids.peek ? b.ids.peek(r.name)?.declaration?.kind : b.ids.get(r.name)?.declaration?.kind;
     const text = clipAnsi(`${KIND_GLYPH[kind] ?? '·'} ${r.name}${r.file ? '  ' + r.file : ''}`, w);
 
-    lines.push(f.top + i == f.sel ? paint('mark', text + ' '.repeat(Math.max(0, w - plainLen(text)))) : paint(COLOR.kind[kind] ?? COLOR.dim, text));
+    lines.push(f.top + i == f.sel ? paint('mark', text + ' '.repeat(Math.max(0, w - stripAnsi(text).length))) : paint(COLOR.kind[kind] ?? COLOR.dim, text));
   }
 
   return lines;
@@ -1343,7 +1342,7 @@ export function renderBrowser(b, cols, rows, color = true) {
 
     for(let i = 0; i < h; i++) {
       const left = clipAnsi(out[i], cols);
-      out[i] = left + ' '.repeat(Math.max(0, cols - plainLen(left))) + paint(COLOR.gutter, '│') + right[i];
+      out[i] = left + ' '.repeat(Math.max(0, cols - stripAnsi(left).length)) + paint(COLOR.gutter, '│') + right[i];
     }
 
     outline = { x0: cols + 2, y0: 2, h: h - 1, w: pw, kind: b.find ? 'find' : b.struct ? 'layout' : b.tree ? 'files' : b.defs ? 'defines' : 'outline' };
@@ -2228,18 +2227,8 @@ export function pagerEvent(p, ev) {
   }
 }
 
-const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-
 /** Base64 of the UTF-8 bytes of `s`. */
-export function base64(s) {
-  const bytes = [...unescape(encodeURIComponent(s))].map(c => c.charCodeAt(0));
-  let out = '';
-  for(let i = 0; i < bytes.length; i += 3) {
-    const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
-    out += B64[(n >> 18) & 63] + B64[(n >> 12) & 63] + (i + 1 < bytes.length ? B64[(n >> 6) & 63] : '=') + (i + 2 < bytes.length ? B64[n & 63] : '=');
-  }
-  return out;
-}
+export const base64 = s => btoa(unescape(encodeURIComponent(s)));
 
 const findExe = name => (process.env.PATH ?? '').split(':').some(d => d && existsSync(`${d}/${name}`));
 const absolute = file => (file.startsWith('/') ? file : path.resolve(file));
@@ -2425,7 +2414,7 @@ function installMouse(repl, roots) {
     const cols = sz?.[0] ?? shown.cols;
     if(cols != shown.cols) return status('terminal was resized: run show() again');
 
-    const promptLen = visibleLength(repl.prompt ?? '');
+    const promptLen = stripAnsi(repl.prompt ?? '').length;
     const promptRow = cursorRow - Math.floor((promptLen + repl.cursorPos) / cols);
     const hit = rowAt(shown.rows, cols, promptRow, ev.x, ev.y);
     const name = ev.button == 'left' && hit && identAt(hit.row, hit.x, shown);

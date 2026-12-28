@@ -269,6 +269,8 @@ tests({
     eq(base64('ab'), 'YWI=');
     eq(base64('abc'), 'YWJj');
     eq(base64('/a/b.c:1:2'), 'L2EvYi5jOjE6Mg==');
+    eq(base64('é€😀'), 'w6nigqzwn5iA');
+    eq(base64(''), '');
   },
   'srcColAt() maps a display offset back to a source column'() {
     eq(srcColAt('int x;', 0, 0, 4), 5);

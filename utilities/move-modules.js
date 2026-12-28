@@ -4,6 +4,7 @@
  * rule: all moves are resolved against the original tree first, then files are rewritten, then moved.
  */
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'fs';
+import { isFile } from 'path';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { getOptHelp } from 'util';
@@ -46,14 +47,6 @@ function walk(dir, excluded, keep, out = []) {
 
   return out;
 }
-
-const isFile = p => {
-  try {
-    return statSync(p).isFile();
-  } catch(e) {
-    return false;
-  }
-};
 
 /* the specifier from file dir `from` to file `to`: ./ for the same dir, ../ upward */
 function specifier(from, to) {
@@ -455,7 +448,7 @@ function main(args) {
 
   if(!opts.noRefs) {
     const everyone = new Set([...scan, ...textFiles, ...moves.keys()]);
-    const isFileCached = new Map();
+    const fileCache = new Map();
     const ctx = {
       moves,
       cwd,
@@ -464,7 +457,7 @@ function main(args) {
       movedBase: new Set([...moves.keys()].map(k => path.basename(k))),
       movedDirs: new Set([...moves.keys()].map(k => path.dirname(k))),
       newPaths: [...everyone].map(p => moves.get(p) ?? p),
-      isFile: p => isFileCached.get(p) ?? (isFileCached.set(p, isFile(p)), isFileCached.get(p)),
+      isFile: p => fileCache.get(p) ?? (fileCache.set(p, isFile(p)), fileCache.get(p)),
       lineStarts: text => {
         const l = [0];
 
