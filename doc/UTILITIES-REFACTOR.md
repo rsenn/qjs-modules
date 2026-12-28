@@ -265,7 +265,7 @@ export function writeAtomic(file, data)
 
 ### B4: `move-modules.js` uses the helper
 
-- [ ] done (needs A1, B2)
+- [x] done (needs A1, B2)
 
 **Files:** `utilities/move-modules.js`, `tests/unittests/test-move-modules.js`.
 
