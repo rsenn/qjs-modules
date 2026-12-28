@@ -8,6 +8,7 @@ function shell(arg, input, ...options) {
   let output = '';
 
   child.stdout.on('data', data => (output += data));
+  child.stderr.on('data', data => (output += data));
   child.stdin.end(input);
 
   return new Promise(resolve => child.on('close', status => resolve({ status, output })));
@@ -47,6 +48,19 @@ await tests({
 
     eq(missing.status, 1);
     assert(missing.output.includes("no node matches 'nothing'"), missing.output);
+  },
+  async '-e and -s run for every argument, going on after a failure'() {
+    const url = `${base}/doc.xml`;
+    const all = await shell(url, '', url, '-s', 'item', '-e', 'documents.length');
+
+    eq(all.status, 0);
+    eq(all.output, '1\ntext of item\n2\ntext of item\n');
+
+    const some = await shell(`${base}/missing.xml`, '', url, '-s', 'item');
+
+    eq(some.status, 1);
+    assert(some.output.includes('HTTP 404'), some.output);
+    assert(some.output.includes('text of item'), some.output);
   },
   async '--help lists the options and exits'() {
     const { status, output } = await shell('--help', '');

@@ -95,25 +95,27 @@ async function main(...args) {
   globalThis.parser ??= new Parser();
   globalThis.documents ??= [];
 
+  /* -e and -s run once per document and leave, a failing one is skipped */
+  const batch = params.eval !== undefined || params.selector !== undefined;
+  let failed = false;
+
   for(let arg of params['@']) {
-    globalThis.document = isURL(arg) ? parser.parseFromString(await download(arg), arg) : parser.parseFromFile(arg);
-    documents.push(document);
+    try {
+      globalThis.document = isURL(arg) ? parser.parseFromString(await download(arg), arg) : parser.parseFromFile(arg);
+      documents.push(document);
+
+      if(batch) await query(params);
+    } catch(error) {
+      if(!batch) throw error;
+
+      process.stderr.write(`FAIL: ${arg}: ${error.message}\n`);
+      failed = true;
+    }
   }
 
-  /* -e EXPR: print the value of EXPR and leave, no prompt */
-  if(params.eval !== undefined) {
-    console.log(await (0, eval)(params.eval));
-    std.exit(0);
-  }
-
-  /* -s SELECTOR: print the text of the first matching node and leave */
-  if(params.selector !== undefined) {
-    const node = document.querySelector(params.selector);
-
-    if(!node) throw new Error(`no node matches '${params.selector}'`);
-
-    console.log(node.innerText);
-    std.exit(0);
+  if(batch) {
+    if(!params['@'].length) await query(params);
+    std.exit(failed ? 1 : 0);
   }
 
   repl = globalThis.repl = new REPL('\x1b[38;2;80;200;255m' + basename(process.argv[1], '.js').replace(/test_/, '') + ' \x1b[0m', false);
@@ -127,6 +129,19 @@ main(...scriptArgs.slice(1)).catch(error => {
   console.log(`FAIL: ${error.message}\n${error.stack}`);
   std.exit(1);
 });
+
+/* prints what -e and -s ask of the current document */
+async function query({ eval: expr, selector }) {
+  if(expr !== undefined) console.log(await (0, eval)(expr));
+
+  if(selector !== undefined) {
+    const node = document.querySelector(selector);
+
+    if(!node) throw new Error(`no node matches '${selector}'`);
+
+    console.log(node.innerText);
+  }
+}
 
 function isURL(arg) {
   return /^https?:\/\//i.test(arg);

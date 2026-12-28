@@ -2,7 +2,8 @@
 
 	* utilities/xml-shell.js: http and https URLs as arguments, -e EXPR
 	prints the value of an expression and exits, -s SELECTOR the text of the
-	selected node, -h/--help lists the options, the unused -o and -i are gone. A document is parsed once,
+	selected node, -h/--help lists the options, the unused -o and -i are gone, -e and -s run for every argument. A
+	document is parsed once,
 	not again before the prompt.
 	* tests/unittests/test-xml-shell.js: new.
 	* examples/html2md.js: CSS, scripts, svg, templates and navigation no
