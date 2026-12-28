@@ -221,7 +221,7 @@ units), and the lines of one file with U+2028. The lexer fails on two files.
 ## Users
 
 - `utilities/extract-c.js`: command line and REPL over `lang/c.js` and
-  `lang/c/split.js`. Options and examples: `utilities/extract-c.md`.
+  `lang/c/split.js`. Options and examples: `doc/utilities/extract-c.md`.
 - `~/Sources/plot-cv/ast-shell.js`: its `GetFunctionSignatures()` is
   `functions()`, `FindReferences()`, `GetRedeclChain()`, `FindUnusedStructs()`
   and `FindMemberReferences()` wrap `references()`, `redeclarations()`,

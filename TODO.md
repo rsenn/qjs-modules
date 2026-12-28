@@ -2201,7 +2201,7 @@ Steps, each green before the next:
 
 | step | change | gate |
 | --- | --- | --- |
-| 4a (done) | `git mv` `walk.[ch]` to `jwalk.[ch]`, rename `walk_*`/`Walk*` that are JSON-rule specific to `jwalk_*`/`Jwalk*`; update `quickjs-json.c`, CMake, `doc/native/json.md`, `utilities/quickjs-json.md` | `test-json.js` unchanged and green |
+| 4a (done) | `git mv` `walk.[ch]` to `jwalk.[ch]`, rename `walk_*`/`Walk*` that are JSON-rule specific to `jwalk_*`/`Jwalk*`; update `quickjs-json.c`, CMake, `doc/native/json.md`, `doc/utilities/quickjs-json.md` | `test-json.js` unchanged and green |
 | 4b (done) | extract `walk.[ch]` (stepper, stack, skip, circular, interface) and make `jwalk.c` call it with the three hooks | `test-json.js` green; differential `JsonWriter.stringify` vs `JSON.stringify` on the fuzz corpus unchanged |
 | 4c (done) | element-tree walking as `xwalk.[ch]` on `walk.h` hooks (not in `walk.c`) | `walk` has no JS surface, so the cases (getters, back-links, undefined, nested array as value, root array) were checked with a C harness; the JS-level `test-walk.js` cases ride on 4d's XML write tests |
 | 4d (done) | `xwalk.c` adapter into `xwrite`; `write(tree|list, maxDepth)` switches over (`XMLTreeSerializer` is Phase 5); delete the traversal half left by 3d: `js_xml_write_tree/list`, `js_xml_write` body, `xml_enumeration_next`, `xml_num_children` | golden test byte-identical, including `lib/dom.js` nodes; fuzz `write(read(x))` vs the old implementation equal | **Done: the tree goes through `xwalk` (`xwrite_tree` in `src/xml/xtreewrite.c`, lazy start tag, `walk_skip` at maxDepth), both emit via `xlay_*` (the flat list walks through `xwalk` too, `xwrite_tree(..., flat, ...)`).**

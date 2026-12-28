@@ -1,5 +1,7 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/utilities/: extract-c.md, jsonpp.md, move-modules.md and
+	quickjs-json.md moved here from utilities/.
 	* utilities/resolve-imports.js: -S[MODULES], --star-imports[=MODULES]
 	rewrites named imports to * as ns, the reverse of -N.
 	* lib/lang/js.js: findUses() tells where module-scope names are used.
