@@ -74,3 +74,5 @@ blah.tmp*
 /third_party/sqlite/
 /third_party/cyaml/
 /third_party/openssl/
+third_party/quickjs/
+third_party/quickjs-ng/
