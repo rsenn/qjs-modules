@@ -23,6 +23,13 @@
 
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/c-functions.js, doc/js/c-functions.md deleted: the module was
+	folded into lib/lang/c.js (tasks D1-D7); its last importer,
+	utilities/source-scanner.js, now takes skipParens/skipQualifiers
+	from lang/c.js. test-lang-c-functions.js imports lang/c.js,
+	test-lang-c-finders.js compares against fixed expectations on one
+	inline source; the installed c-functions.js removed from
+	/usr/local/lib/quickjs.
 	* utilities/remove-dead-functions.js: the port to lang/c.js,
 	findFunctionDefinitions()/findFunctionPrototypes() from
 	c-functions.js become findFunctions()/findPrototypes() from

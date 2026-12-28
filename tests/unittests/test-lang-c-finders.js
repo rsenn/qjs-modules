@@ -1,48 +1,45 @@
-/* lang/c.js finds the same functions as c-functions.js on this repo. */
+/* lang/c.js finds the functions a source declares, against fixed expectations on one source. */
 import { findFunctions, findPrototypes } from '../../lib/lang/c.js';
-import { findFunctionDefinitions, findFunctionPrototypes } from '../../lib/c-functions.js';
-import { readdirSync, readFileSync } from 'fs';
-import { resolve, dirname, join } from 'path';
 import { eq, tests } from '../../lib/tinytest.js';
 
-const root = resolve(dirname(scriptArgs[0]), '../..');
-const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(dir, e.name)) : /\.c$/.test(e.name) ? [join(dir, e.name)] : []));
-const files = [...readdirSync(root).filter(n => /^quickjs-.*\.c$/.test(n)).map(n => join(root, n)), ...walk(join(root, 'src'))];
+/* one definition per shape the finders must see: plain, static, macro-attribute
+   prefix, macro alias; prototypes between and after the definitions. */
+const src = `/* one source with every shape. */
+#define WRAP __attribute__((noinline))
 
-const keyNew = r => `${r.name} ${r.declStart} ${r.end}`;
-const keyOld = r => `${r.name} ${r.declStartOffset} ${r.endOffset}`;
-
-/* "file: key" lines where the old finder is wrong */
-const KNOWN = new Set([
-  'src/qjsm.c: missing FORMAT_STRING 87208 87952',
-  'src/qjsm.c: extra jsm_trace_malloc_printf 87208 87952',
-  'src/json/jread.c: missing jr_read_ 7022 42358',
-  'src/json/jread.c: missing jr_read 42360 42585',
-  'src/json/jread.c: extra jr_read_ 7022 42356',
-  'src/json/jread.c: extra jr_read 42357 42585',
-]);
-
-function differences(finder, oldFinder) {
-  const out = [];
-
-  for(const file of files) {
-    const src = readFileSync(file, 'utf-8');
-    const a = new Set(finder(src, file).map(keyNew)),
-      b = new Set(oldFinder(src, file).map(keyOld));
-    const name = file.slice(root.length + 1);
-
-    for(const k of b) if(!a.has(k)) out.push(`${name}: missing ${k}`);
-    for(const k of a) if(!b.has(k)) out.push(`${name}: extra ${k}`);
-  }
-
-  return out.filter(l => !KNOWN.has(l));
+int f(int x) {
+  return x + 1;
 }
 
+static int g(void)
+{
+  return 2;
+}
+
+int g(int x);
+
+__attribute__((noreturn)) void h(void);
+
+WRAP int i(int a, int b) {
+  return a + b;
+}
+
+int j(void) {
+  return j() + f(0);
+}
+
+int k(void);`;
+
 tests({
-  'definitions agree'() {
-    eq(differences(findFunctions, findFunctionDefinitions).join('\n'), '');
+  'definitions'() {
+    const fns = findFunctions(src, 'f.c');
+    eq(fns.map(f => f.name).join(), 'f,g,i,j');
+    eq(fns.map(f => src.slice(f.declStart, f.end).trim().replace(/\s+/g, ' ')).join('|'),
+      'int f(int x) { return x + 1; }|static int g(void) { return 2; }|WRAP int i(int a, int b) { return a + b; }|int j(void) { return j() + f(0); }');
   },
-  'prototypes agree'() {
-    eq(differences(findPrototypes, findFunctionPrototypes).join('\n'), '');
+  'prototypes'() {
+    const protos = findPrototypes(src, 'f.c');
+    eq(protos.map(p => p.name).join(), 'g,h,k');
+    eq(protos.map(p => src.slice(p.declStart, p.end)).join(), 'int g(int x);,__attribute__((noreturn)) void h(void);,int k(void);');
   },
 });

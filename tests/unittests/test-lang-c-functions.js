@@ -1,6 +1,5 @@
 import { eq, tests } from '../../lib/tinytest.js';
-import { findDirectives, findFunctions, findIdentifiers } from '../../lib/lang/c.js';
-import { findFunctionDefinitions, findFunctionPrototypes, skipParens, skipQualifiers } from '../../lib/c-functions.js';
+import { findDirectives, findFunctions, findIdentifiers, findPrototypes, skipParens, skipQualifiers } from '../../lib/lang/c.js';
 import CLexer from '../../lib/lexer/c.js';
 
 const spans = src => findFunctions(src, 'f.c').map(f => `${f.name}:${src.slice(f.start, f.end).trim().replace(/\s+/g, ' ')}`);
@@ -24,11 +23,11 @@ tests({
 
     eq(src.slice(findFunctions(src, 'f.c')[0].start, findFunctions(src, 'f.c')[0].end).trim().endsWith(fn), true);
 
-    const [d] = findFunctionDefinitions(src, 'f.c'),
-      [p] = findFunctionPrototypes(src, 'f.c');
+    const [d] = findFunctions(src, 'f.c'),
+      [p] = findPrototypes(src, 'f.c');
 
-    eq(src.slice(d.declStartOffset, d.endOffset), fn);
-    eq(src.slice(p.declStartOffset, p.endOffset), 'int g(void);');
+    eq(src.slice(d.declStart, d.end), fn);
+    eq(src.slice(p.declStart, p.end), 'int g(void);');
   },
   'a directive after astral characters keeps its text'() {
     const src = '/* ' + EMOJI + ' */\n#define N 1\nint x = N;\n';

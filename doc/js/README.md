@@ -106,7 +106,6 @@ How much of Node's, Bun's and Deno's surface this adds up to: [runtime-compat](.
 
 ### Utilities
 - [describe](describe.md) — describeClass()/describeObject(), also a command-line tool that dumps an API in qjsm, node, bun, deno
-- [c-functions](c-functions.md) — find C function definitions and prototypes in a source
 - [magic-string](magic-string.md) — bundled magic-string: edit a string by index, generate a source map
 - [tinytest](tinytest.md) — the zero-dependency test library of `tests/unittests/`
 - [simple-queue](simple-queue.md) — the Chromium `SimpleQueue` behind the streams

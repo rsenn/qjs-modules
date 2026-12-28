@@ -10,7 +10,7 @@
      { name, type, file, range, conditions, static?, context? }
 
    `type` is 'proto' (prototype, ends in ';'), 'decl' (definition, has a '{...}' body -
-   both detected the same way lib/c-functions.js's scanTopLevel() does: a top-level
+   both detected the same way lib/lang/c.js's findPrototypes() does: a top-level
    `name '(' ... ')'` shape, and both carry `static` - whether the declaration itself
    has internal linkage, relevant because a name-only usage correlation has to scope a
    static function's uses to the same file, or two same-named statics in different
@@ -65,7 +65,7 @@ import { dirname, join, normalize, exists } from 'path';
 import CLexer from 'lexer/c.js';
 import { foldDirectives } from 'lexer/cpp.js';
 import { utf16Positions } from 'lexer/offsets.js';
-import { skipParens, skipQualifiers } from 'c-functions';
+import { skipParens, skipQualifiers } from 'lang/c.js';
 import { expandPaths } from './lib/walk-files.js';
 
 const SKIP_TYPES = new Set(['whitespace', 'singleLineComment', 'multiLineComment']);

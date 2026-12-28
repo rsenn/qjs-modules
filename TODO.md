@@ -36,7 +36,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [x] [D4](doc/UTILITIES-REFACTOR.md#d4-compare-the-old-and-new-finders) compare the old and new finders (needs D1, D3)
 - [x] [D5](doc/UTILITIES-REFACTOR.md#d5-port-remove-dead-functionsjs) port `remove-dead-functions.js` (needs D4)
 - [x] [D6](doc/UTILITIES-REFACTOR.md#d6-port-nm-symbolsjs) port `nm-symbols.js` (needs D4)
-- [ ] [D7](doc/UTILITIES-REFACTOR.md#d7-delete-libc-functionsjs) delete `lib/c-functions.js` (needs D5, D6)
+- [x] [D7](doc/UTILITIES-REFACTOR.md#d7-delete-libc-functionsjs) delete `lib/c-functions.js` (needs D5, D6)
 - [ ] [E1](doc/UTILITIES-REFACTOR.md#e1-calltree-to-langgraphjs) `callTree` to `lang/graph.js`
 - [ ] [E2](doc/UTILITIES-REFACTOR.md#e2-record-placement-to-langcjs) record placement to `lang/c.js`
 - [ ] [E3](doc/UTILITIES-REFACTOR.md#e3-fileinfo-to-langcjs) `fileInfo` to `lang/c.js` (behaviour change)
@@ -110,7 +110,7 @@ Two runtimes on one thread crash (`blob`, `immutableClass`, tested). Plan, inven
 One public API in `lib/lang/c.js` for C/C++ introspection; `utilities/extract-c.js` and `~/Sources/plot-cv/ast-shell.js`
 use it. Internal helper library, documented under `doc/js/`. Stays in `extract-c.js`: REPL, pager, browser, panes.
 
-- [ ] decide whether `lib/c-functions.js` is folded in (tasks D1-D7 above)
+- [x] decide whether `lib/c-functions.js` is folded in (tasks D1-D7 above) - folded in, the module was deleted
 - [ ] `lang/c/clang.js`: decide per item whether struct layout/size, type resolution, node navigation, `PrintAst`, the
       AST cache and C++ classes move from `plot-cv/clang-ast.js`; `index()` misses type-name and field references
 - [ ] lift `callTree` and the `-i`/`-t` shapers (`placed*`, `LOC_MODES`) out of `extract-c.js`;

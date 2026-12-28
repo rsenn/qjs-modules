@@ -704,7 +704,7 @@ fix and worth doing either way.
 
 ### D7: delete `lib/c-functions.js`
 
-- [ ] done (needs D5, D6)
+- [x] done (needs D5, D6)
 
 **Files:** `lib/c-functions.js`, `lib/lang/c.js`, `utilities/source-scanner.js`,
 `doc/js/c-functions.md`, `doc/js/README.md`, `doc/js/lang.md`,
