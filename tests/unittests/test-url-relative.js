@@ -59,6 +59,31 @@ tests({
     eq(entries, JSON.stringify([['b', '%zz'], ['c', '\ufffdA'], ['d', '\ufffd'], ['abc', ''], ['%', ''], ['f', '%2']]));
   },
 
+  'has, set and sort'() {
+    const p = new URLSearchParams('z=1&a=2&z=3');
+
+    eq(p.has('a'), true);
+    eq(p.has('q'), false);
+    eq(p.has('z', '3'), true);
+    eq(p.has('z', '2'), false);
+
+    p.set('q', '4');
+    eq(p.toString(), 'z=1&a=2&z=3&q=4');
+    p.set('z', '5');
+    eq(p.toString(), 'z=5&a=2&q=4');
+
+    p.append('a', '0');
+    p.sort();
+    eq(p.toString(), 'a=2&a=0&q=4&z=5');
+  },
+
+  'searchParams is iterable'() {
+    const p = new URLSearchParams('a=1&b=2');
+
+    eq(JSON.stringify([...p]), '[["a","1"],["b","2"]]');
+    eq(new URLSearchParams(p).toString(), 'a=1&b=2');
+  },
+
   'directory of a script URL'() {
     eq(resolve('../../lib', 'file:///t/tests/unittests/t.js'), '/t/lib');
   },

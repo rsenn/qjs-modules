@@ -398,11 +398,7 @@ extract-structs-macro-tables:
     wasmer run --volume .:/w qjsm.wasm -- /w/f.js
     // f.js: console.log(Math.sin(1));
 
-- urlsearchparams-has-set-sort (lib/url.js): has(name) is true when some
-  entry has another name, set() of a new name inserts it before the last
-  entry, sort() compares with a boolean, so it does not sort, and there is
-  no Symbol.iterator, so [...params] and for of throw.
+- urlsearchparams-get-missing-undefined (lib/url.js): get() of a name that
+  is not there returns undefined, node and WHATWG return null.
 
-    new URLSearchParams('a=1').has('a')   // false, node true
-    const p = new URLSearchParams('z=1&a=2');
-    p.set('q', '1');                      // z=1&q=1&a=2, node z=1&a=2&q=1
+    new URLSearchParams('a=1').get('b')   // undefined, node null

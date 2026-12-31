@@ -1,5 +1,7 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/url.js: URLSearchParams#has() matches the name, set() of a new
+	name appends it, sort() sorts, and the object is iterable.
 	* lib/url.js: URL#search is the query as written, encoded as WHATWG
 	does, and searchParams stays the same object that follows it.
 	URLSearchParams keeps a bad % escape as text, replaces bad UTF-8 with
