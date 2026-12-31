@@ -198,15 +198,6 @@
     resolve-imports.js -o b.mjs ../../magic-string/dist/index.mjs
     qjsm b.mjs   # SyntaxError: invalid redefinition of global identifier
 
-- typescript-test-gated-on-swc-cli: test-typescript.js runs only when the
-  swc CLI is in PATH, but lib/loaders/typescript.js calls node's
-  module.stripTypeScriptTypes, so a box with node 22.13+ and no swc skips
-  the suite and one with swc and an old node fails it. doc/js/README.md
-  still says the loader goes through swc. Found 2026-10-21.
-
-    PATH=/usr/bin qjsm tests/unittests/test-typescript.js
-    # SKIP: swc not found in PATH, although node would do
-
 - builtin-modules-cache-pins-default: a new name in qjsm.cmake's default
   BUILTINS_COMPILED list does not reach an existing build dir. The first
   configure caches the expanded default as BUILTIN_MODULES, and every

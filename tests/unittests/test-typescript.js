@@ -6,7 +6,8 @@ import { open } from 'std';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
 const dir = `/tmp/qjsm-test-typescript-${getpid()}`;
-const hasSwc = exec(['sh', '-c', 'command -v swc >/dev/null']) === 0;
+/* the loader strips types with node 22.13+ */
+const canStrip = exec(['sh', '-c', `node -e "require('node:module').stripTypeScriptTypes('')" >/dev/null 2>&1`]) === 0;
 
 function write(name, text) {
   const f = open(`${dir}/${name}`, 'w');
@@ -72,5 +73,5 @@ const suite = {
   },
 };
 
-if(hasSwc) tests(suite);
-else console.log('SKIP: swc not found in PATH');
+if(canStrip) tests(suite);
+else console.log('SKIP: no node with module.stripTypeScriptTypes in PATH');
