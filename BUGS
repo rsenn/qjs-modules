@@ -398,13 +398,11 @@ extract-structs-macro-tables:
     wasmer run --volume .:/w qjsm.wasm -- /w/f.js
     // f.js: console.log(Math.sin(1));
 
-- url-search-reserialized (lib/url.js): URL#search returns searchParams
-  serialized again, not the query as written. WHATWG keeps the query until
-  searchParams is changed.
+- urlsearchparams-has-set-sort (lib/url.js): has(name) is true when some
+  entry has another name, set() of a new name inserts it before the last
+  entry, sort() compares with a boolean, so it does not sort, and there is
+  no Symbol.iterator, so [...params] and for of throw.
 
-    new URL('http://h/?a=%20b').search   // qjsm '?a=+b', node '?a=%20b'
-
-- urlsearchparams-bad-escape-throws (lib/url.js): a % not followed by two
-  hex digits throws URIError, node and bun keep it as text.
-
-    new URLSearchParams('b=%zz')   // bun: toString() is 'b=%25zz'
+    new URLSearchParams('a=1').has('a')   // false, node true
+    const p = new URLSearchParams('z=1&a=2');
+    p.set('q', '1');                      // z=1&q=1&a=2, node z=1&a=2&q=1

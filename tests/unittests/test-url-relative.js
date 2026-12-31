@@ -28,6 +28,37 @@ tests({
     eq(new URLSearchParams({ a: '\0\u00e9\u20ac\n' }).toString(), 'a=%00%C3%A9%E2%82%AC%0A');
   },
 
+  'search is the query as written'() {
+    eq(new URL('http://h/?a=%20b').search, '?a=%20b');
+    eq(new URL('http://h/?a=%20b c"<>\'\u00e9#x').search, '?a=%20b%20c%22%3C%3E%27%C3%A9');
+    eq(new URL("foo://h/?'a b").search, "?'a%20b");
+    eq(new URL('  http://h/?a ').search, '?a');
+    eq(new URL('http://h/?').search, '');
+  },
+
+  'search and searchParams follow each other'() {
+    const url = new URL('http://h/?a=%20b');
+    const params = url.searchParams;
+
+    url.search = '?x=1 2';
+    eq(url.search, '?x=1%202');
+    eq(url.searchParams, params);
+    eq(params.get('x'), '1 2');
+
+    params.append('y', '3');
+    eq(url.search, '?x=1+2&y=3');
+
+    params.delete('x');
+    params.delete('y');
+    eq(url.href, 'http://h/');
+  },
+
+  'a bad escape stays, bad UTF-8 is replaced'() {
+    const entries = JSON.stringify([...new URLSearchParams('b=%zz&c=%ff%41&d=%E2%82&abc&%&f=%2').entries()]);
+
+    eq(entries, JSON.stringify([['b', '%zz'], ['c', '\ufffdA'], ['d', '\ufffd'], ['abc', ''], ['%', ''], ['f', '%2']]));
+  },
+
   'directory of a script URL'() {
     eq(resolve('../../lib', 'file:///t/tests/unittests/t.js'), '/t/lib');
   },

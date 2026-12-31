@@ -1,5 +1,9 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/url.js: URL#search is the query as written, encoded as WHATWG
+	does, and searchParams stays the same object that follows it.
+	URLSearchParams keeps a bad % escape as text, replaces bad UTF-8 with
+	U+FFFD, and reads a name without = in full.
 	* lib/terminal/style.js: gradient() takes the color names style()
 	takes, and throws TypeError for an unknown color.
 	* lib/password.js: hash() and hashSync() throw TypeError for options
