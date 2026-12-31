@@ -1,5 +1,7 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/unittests/test-list-exports.js, tests/fixtures/list-exports/:
+	pin the output of utilities/list-exports.js.
 	* tests/unittests/test-typescript.js: skip only when node has no
 	module.stripTypeScriptTypes, which is what the loader calls.
 	* lib/lang/c.js: unusedFunctions() keys static functions by file, an

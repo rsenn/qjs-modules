@@ -50,7 +50,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [ ] [F5](doc/UTILITIES-REFACTOR.md#f5-can-langcprojectjs-replace-the-scanner) can `lang/c/project.js` replace the scanner (needs F4)
 - [ ] [F6](doc/UTILITIES-REFACTOR.md#f6-port-source-scannerjs) port `source-scanner.js` (needs F5)
 - [ ] [F7](doc/UTILITIES-REFACTOR.md#f7-functiontable-in-unused-functionsjs) `FunctionTable` in `unused-functions.js` (needs F3, F5)
-- [ ] [G1](doc/UTILITIES-REFACTOR.md#g1-pin-the-output-of-list-exportsjs) pin the output of `list-exports.js`
+- [x] [G1](doc/UTILITIES-REFACTOR.md#g1-pin-the-output-of-list-exportsjs) pin the output of `list-exports.js`
 - [ ] [G2](doc/UTILITIES-REFACTOR.md#g2-list-exportsjs-on-module-lexerjs) `list-exports.js` on `module-lexer.js` (needs G1)
 - [ ] [G3](doc/UTILITIES-REFACTOR.md#g3-find-the-dead-options-of-resolve-importsjs) find the dead options of `resolve-imports.js`
 - [ ] [G4](doc/UTILITIES-REFACTOR.md#g4-remove-the-dead-options-describe-the-rest) remove the dead options, describe the rest (needs G3, behaviour change)

@@ -971,7 +971,7 @@ Tier 26 step 5 and step 8 and Tier 27 step 2 of `TODO.md`, cut into commits.
 
 ### G1: pin the output of `list-exports.js`
 
-- [ ] done
+- [x] done
 
 **Files:** new `tests/unittests/test-list-exports.js`, new files in `tests/fixtures/list-exports/`.
 
