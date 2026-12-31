@@ -1,5 +1,8 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* src/utils.c: js_object_classid() calls JS_GetClassID(),
+	js_object_refcount() reads the count in front of the object.
+	* CMakeLists.txt, config.h.cmake: probe HAVE_JS_RC.
 	* utilities/resolve-imports.js: -m with several files rewrites each one,
 	it failed with "invalid file handle" after the first.
 	* lib/wasi.js: fd_fdstat_get() leaves out the seek rights when a guest

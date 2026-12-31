@@ -299,6 +299,7 @@ if(NOT "${QJS_PROBE_STAMP}" STREQUAL "${QUICKJS_PROBE_STAMP}")
     HAVE_JS_GETMODULELOADERFUNC
     HAVE_JS_GETMODULELOADEROPAQUE
     HAVE_JS_GETCLASSID
+    HAVE_JS_RC
     HAVE_JS_ISUNCATCHABLEERROR
     HAVE_JS_GETMODULESTATUS
     HAVE_JS_ISMODULEASYNC
@@ -359,6 +360,10 @@ check_library_exists("${QUICKJS_LIBRARY}" JS_GetModuleLoaderOpaque "${QUICKJS_LI
                      HAVE_JS_GETMODULELOADEROPAQUE)
 
 check_function_def(js_debugger_build_backtrace HAVE_JS_DEBUGGERBUILDBACKTRACE)
+
+# where the reference count of an object is: in front of it, or its first member
+include(CheckCSourceCompiles)
+check_c_source_compiles("#include <quickjs.h>\nint main(void) { return __js_rc != 0 ? 0 : 1; }" HAVE_JS_RC)
 
 check_library_exists("${QUICKJS_LIBRARY}" JS_GetClassID "${QUICKJS_LIBRARY_DIR}" HAVE_JS_GETCLASSID)
 

@@ -326,13 +326,20 @@ tests({
     assert(typeof p === 'bigint');
     assert(p > 0n);
   },
-  'objectClassId()/objectRefCount() return numbers'() {
+  'objectClassId() and objectRefCount() read the object'() {
     /* Values aren't asserted beyond type - see BUGS
      * (misc-objectrefcount-struct-scraping): both read raw, currently
      * misaligned offsets into the object's private layout. */
     const o = {};
-    assert(typeof objectClassId(o) === 'number');
-    assert(typeof objectRefCount(o) === 'number');
+    assert(objectClassId(o) > 0);
+    eq(objectClassId(o), objectClassId({}));
+    assert(objectClassId([]) != objectClassId(o));
+    eq(0, objectClassId(1));
+
+    const count = objectRefCount(o);
+    const held = [o, o];
+
+    eq(count + held.length, objectRefCount(o));
   },
   'getPrototypeChain() walks the prototype chain'() {
     const chain = getPrototypeChain({});

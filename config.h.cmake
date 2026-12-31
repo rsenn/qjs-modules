@@ -257,6 +257,9 @@
 /* Define this if you have the JS_GetClassId() function */
 #cmakedefine HAVE_JS_GETCLASSID 1
 
+/* quickjs.h keeps the refcount in front of the object */
+#cmakedefine HAVE_JS_RC 1
+
 /* Define this if you have the JS_GetModuleStatus() function */
 #cmakedefine HAVE_JS_GETMODULESTATUS 1
 

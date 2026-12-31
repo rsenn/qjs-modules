@@ -578,10 +578,14 @@ JSClassID
 js_object_classid(JSValueConst v) {
   void* p;
 
+#if defined(HAVE_JS_GETCLASSID) && HAVE_JS_GETCLASSID
+  return JS_IsObject(v) ? JS_GetClassID(v) : 0;
+#else
   if((p = js_value_obj(v)))
     return ((uint16_t*)p)[3];
 
   return 0;
+#endif
 }
 
 void*
@@ -599,7 +603,11 @@ js_object_refcount(JSValueConst v) {
   void* p;
 
   if((p = js_value_obj(v)))
+#ifdef HAVE_JS_RC
+    return __js_rc(p)->ref_count;
+#else
     return ((int*)p)[0];
+#endif
 
   return -1;
 }

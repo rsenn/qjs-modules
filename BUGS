@@ -145,26 +145,6 @@
                                                          // dominated by wrapper
                                                          // property access
 
-- misc-objectrefcount-struct-scraping (src/utils.c:1134-1162): same
-  struct-scraping fragility as misc-classid-struct-scraping-segfault
-  above, on a different pair of functions. `js_object_classid(v)` reads
-  `((uint16_t*)p)[3]` and `js_object_refcount(v)` reads `((int*)p)[0]` off
-  the object's raw `JSObject*` pointer, assuming a fixed private struct
-  layout. On the currently vendored QuickJS these offsets are wrong:
-  `misc.objectClassId({})` always returns 0 (a plain object's real class id
-  is non-zero) instead of throwing or erroring, and `misc.objectRefCount({})`
-  returns a different large, effectively-random int32 on every call -
-  looks like it's reading a pointer field (varies with ASLR) rather than
-  the refcount. Doesn't segfault (unlike the classId/className/classAtom
-  case), just returns silently-wrong data, which is arguably worse since
-  nothing signals the failure. tests/unittests/test-misc.js does not
-  assert on the values of objectClassId()/objectRefCount(), only that
-  they return a number.
-
-    import * as misc from 'misc';
-    misc.objectClassId({});   // 0, every time (should be a real class id)
-    misc.objectRefCount({});  // a different huge number every run
-
 - pgsql-async-connect-live-server-hangs: an async pgsql connect (set
   pq.nonblocking = true, then pq.connect(...)) against a reachable server
   never settles cleanly. with deliberately wrong credentials against a local
