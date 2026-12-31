@@ -184,19 +184,6 @@
     // expected: rejection with an authentication error
     // actual: resolves undefined; repeated callbacks; process hangs
 
-- relative-link-directory-multiarch (CMakeLists.txt): a relative
-  "lib/<multiarch>" ends up in LINK_DIRECTORIES, so every module links with
-  -Llib/x86_64-linux-gnu (and qjsm with -L<source dir>/lib/x86_64-linux-gnu),
-  and each configure prints one CMP0081 "Relative paths not allowed in
-  LINK_DIRECTORIES" dev warning per module target (34 of them). Looks like
-  the multiarch libdir (CMAKE_ARCH_LIBDIR) is used where QUICKJS_LIBRARY_DIR
-  is meant.
-
-    cmake -S . -B /tmp/b 2>&1 | grep -c CMP0081
-    grep -o -- '-Llib/[^ ]*' /tmp/b/CMakeFiles/qjs-bjson.dir/link.txt
-    // expected: 0 warnings, no relative -L
-    // actual: one warning per module, "-Llib/x86_64-linux-gnu"
-
 - stream-registered-twice (cmake/qjsm.cmake): `stream` is both a native
   module and a JS builtin name once `streams` is pulled in as a dependency;
   the builtin table gets two entries for related names. Observed while
