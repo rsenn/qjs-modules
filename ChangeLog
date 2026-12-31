@@ -1,3 +1,10 @@
+2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/repl.js: Esc Esc [5~ and Esc Esc [6~ (Alt-PgUp/PgDn under tmux),
+	and any other CSI or SS3 sequence after Esc Esc, reach their bindings
+	as one key. A lone Esc Esc runs once the current read is handled.
+	* tests/unittests/test-repl-tier30.js: test for it.
+
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
 	* cmake/qjsm.cmake: EXTERNAL_MODULES takes quickjs-<name>.module.cmake

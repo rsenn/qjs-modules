@@ -82,6 +82,30 @@ tests({
     eq('foo ', r.cmd);
   },
 
+  async 'Esc Esc before a CSI or SS3 sequence is part of that key'() {
+    const r = new REPL('p', false);
+    const keys = [];
+
+    r.piped = false;
+    r.readlineStart('', () => {});
+    const type = str => {
+      for(const c of str) r.handleByte(c.charCodeAt(0));
+    };
+
+    r.handleKey = k => keys.push(k);
+
+    type('\x1b\x1b[5~\x1b\x1b[6~\x1b\x1bOA');
+    eq(JSON.stringify(['\x1b\x1b[5~', '\x1b\x1b[6~', '\x1b\x1bOA']), JSON.stringify(keys));
+
+    /* a lone one is a key at the next byte, or once the read is over */
+    keys.length = 0;
+    type('\x1b\x1bx\x1b\x1b');
+    eq(JSON.stringify(['\x1b\x1b', 'x']), JSON.stringify(keys));
+
+    await null;
+    eq(JSON.stringify(['\x1b\x1b', 'x', '\x1b\x1b']), JSON.stringify(keys));
+  },
+
   '30.0 a bracketed paste is inserted as is'() {
     const r = new REPL('p', false);
 
