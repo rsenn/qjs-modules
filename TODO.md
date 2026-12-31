@@ -45,7 +45,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [ ] [E6](doc/UTILITIES-REFACTOR.md#e6-compiler-defines-and-include-paths) compiler defines and include paths
 - [ ] [F1](doc/UTILITIES-REFACTOR.md#f1-span-removal-to-langcjs) span removal to `lang/c.js` (needs B7, D5)
 - [ ] [F2](doc/UTILITIES-REFACTOR.md#f2-platform-guards-on-finddirectives) platform guards on `findDirectives`
-- [ ] [F3](doc/UTILITIES-REFACTOR.md#f3-unusedfunctions-keeps-same-named-statics-apart) `unusedFunctions` keeps same-named statics apart (behaviour change)
+- [x] [F3](doc/UTILITIES-REFACTOR.md#f3-unusedfunctions-keeps-same-named-statics-apart) `unusedFunctions` keeps same-named statics apart (behaviour change)
 - [ ] [F4](doc/UTILITIES-REFACTOR.md#f4-pin-the-output-of-source-scannerjs) pin the output of `source-scanner.js`
 - [ ] [F5](doc/UTILITIES-REFACTOR.md#f5-can-langcprojectjs-replace-the-scanner) can `lang/c/project.js` replace the scanner (needs F4)
 - [ ] [F6](doc/UTILITIES-REFACTOR.md#f6-port-source-scannerjs) port `source-scanner.js` (needs F5)

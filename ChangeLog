@@ -1,5 +1,7 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/lang/c.js: unusedFunctions() keys static functions by file, an
+	unused one is no longer hidden by a used one of the same name.
 	* src/utils.c: js_object_classid() calls JS_GetClassID(),
 	js_object_refcount() reads the count in front of the object.
 	* CMakeLists.txt, config.h.cmake: probe HAVE_JS_RC.

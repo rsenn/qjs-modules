@@ -317,13 +317,6 @@ extract-structs-macro-tables:
   -c sees only tables written out as JSCFunctionListEntry name[], so the
   ones quickjs-misc.c builds with JS_MISC_TABLE are missing.
     qjsm utilities/extract-structs.js -c -S quickjs-misc.c
-- c-unused-same-named-statics: unusedFunctions() of lib/lang/c.js keys by name,
-  a `static int h()` used in p.c hides an unused `static int h()` in q.c.
-
-    printf 'static int h(void) { return 1; }\nint main(void) { return h(); }\n' > p.c
-    printf 'static int h(void) { return 2; }\n' > q.c
-    // unusedFunctions(scan(['p.c', 'q.c'])) -> [], expected h of q.c
-
 - inspect-float-tag-nan-boxing: on a 32 bit build (NaN boxing, seen on WASI)
   console.log() of a computed float throws "Unhandled value tag in
   inspect_value". `quickjs-inspect.c` compares `JS_VALUE_GET_TAG()` with

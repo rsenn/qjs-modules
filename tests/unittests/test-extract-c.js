@@ -1251,6 +1251,16 @@ int add(int a, int b) {
       rmSync(dir, { recursive: true, force: true });
     }
   },
+  'unusedFunctions() keeps same-named statics apart'() {
+    const dir = mkdtempSync((getenv('TMPDIR') ?? '/tmp') + '/extract-c-');
+    writeFileSync(dir + '/p.c', 'static int h(void) { return 1; }\nint main(void) { return h(); }\n');
+    writeFileSync(dir + '/q.c', 'static int h(void) { return 2; }\n');
+    try {
+      eq(unusedFunctions(scan([dir + '/p.c', dir + '/q.c'])).map(m => m.file.slice(dir.length + 1) + ':' + m.name).join(), 'q.c:h');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
   'unusedFunctions() lists functions nothing references, recursion excluded'() {
     const dir = mkdtempSync((getenv('TMPDIR') ?? '/tmp') + '/extract-c-');
     writeFileSync(dir + '/a.c', 'int used(void) { return 1; }\nint rec(int n) { return rec(n - 1); }\nint main(void) { return used(); }\n');

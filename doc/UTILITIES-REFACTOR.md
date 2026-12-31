@@ -880,7 +880,7 @@ Functions move as they are, `extract-c.js` imports them back. One commit each, w
 
 ### F3: `unusedFunctions` keeps same-named statics apart
 
-- [ ] done (**behaviour change**)
+- [x] done (**behaviour change**)
 
 **Files:** `lib/lang/c.js`, `tests/unittests/test-extract-c.js`, `BUGS`.
 
