@@ -1,5 +1,7 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+\t* src/xml/xread.c, include/xml/xread.h: the strict lexer keeps the open
+\telements, a mismatched or stray end tag is a mismatched-end-tag error.
 \t* quickjs-inspect.c: compare JS_VALUE_GET_NORM_TAG(), a computed float
 \ton a NaN boxing build threw "Unhandled value tag in inspect_value".
 	* tests/unittests/test-list-exports.js, tests/fixtures/list-exports/:

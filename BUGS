@@ -179,17 +179,6 @@
 
     qjsm -e 'import("path.so").then(m=>print(Object.keys(m).length))'
 
-- xmlpushparser-silent-on-mismatch (src/xml/xpush.c, xpush_init): XMLPushParser
-  runs the strict lexer (xr_state_init, no XR_COMPAT), which keeps no
-  open-element stack, so a mismatched end tag is never noticed. Passing
-  XR_COMPAT fixes the mismatch but makes names lenient (<1invalid/> is no
-  longer an error) and breaks four tests of test-xml.js that pin the strict
-  errors; the fix needs an element stack in the strict lexer.
-
-    const p = new XMLPushParser(); p.write('<a>\n <b></c></a>'); p.close();
-    // expected: SyntaxError at 2:5
-    // actual: no error, p.root holds a repaired tree
-
 - resolve-imports-bundle-name-clash: the bundler concatenates files without
   renaming top-level names, so two files that declare the same name give a
   bundle that does not load. Found 2026-10-20 bundling magic-string, whose

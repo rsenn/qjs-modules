@@ -415,6 +415,26 @@ tests({
 
     eqArr(pp.root, [{ tagName: 'a', attributes: {}, children: [{ tagName: 'b', attributes: {}, children: ['text'] }] }]);
   },
+  'XMLPushParser: a mismatched end tag is a SyntaxError at its <'() {
+    for(const input of ['<a>\n <b></c></a>', '<a>\n <b></a></b>']) {
+      const pp = new XMLPushParser();
+      const e = assertThrows(() => pp.write(input));
+
+      assert(e instanceof SyntaxError);
+      eq(e.code, 'mismatched-end-tag');
+      eq(String(e.loc), '<xml>:2:5');
+    }
+
+    assertThrows(() => new XMLPushParser().write('</a>'));
+  },
+  'XMLPushParser: end tags match across chunks and after empty elements'() {
+    const pp = new XMLPushParser();
+
+    for(const c of '<a><b x="1"/><c><c/></c></a>') pp.write(c);
+
+    pp.close();
+    eq(pp.root[0].children.length, 2);
+  },
   'XMLPushParser: close() throws on an element left open'() {
     let pp = new XMLPushParser();
     pp.write('<a><b/>');

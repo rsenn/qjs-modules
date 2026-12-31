@@ -21,6 +21,7 @@ typedef enum xr_error {
   XR_E_NONE,
   XR_E_UNEXPECTED_CHARACTER,
   XR_E_UNEXPECTED_END,
+  XR_E_MISMATCHED_END_TAG,
 } xr_error_t;
 
 const char* xr_error_name(xr_error_t code);
@@ -85,7 +86,7 @@ typedef struct xr_state {
   SourcePos err_pos;
   size_t err_len;
 
-  /* XR_COMPAT only */
+  /* XR_COMPAT only, except tag_pos and the open element names */
   unsigned flags;                       /* XR_* */
   const char* const* self_closing_tags; /* void elements, null terminated: set after xr_state_init_flags() to change */
   unsigned cs;                          /* lexer state */

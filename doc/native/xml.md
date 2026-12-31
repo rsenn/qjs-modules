@@ -140,7 +140,7 @@ new XMLPushParser(options?)   // options may define callbacks; also serves as `t
 
 | Member | Args | Kind | Description |
 | --- | --- | --- | --- |
-| `write(chunk)` | 1 | method | Feeds a chunk of XML input (string or buffer). In builder mode, throws a `SyntaxError` on malformed input. In callback mode, the `error` callback is invoked instead. |
+| `write(chunk)` | 1 | method | Feeds a chunk of XML input (string or buffer). In builder mode, throws a `SyntaxError` on malformed input, an end tag that does not close the innermost open element included (`err.code` `mismatched-end-tag`). In callback mode, the `error` callback is invoked instead. |
 | `close()` | 0 | method | Signals end of input. In builder mode, throws if the document is incomplete (unclosed elements). |
 | `root` | — | getter | The `{tagName, attributes, children}` tree built so far (builder mode only). |
 | `path` | — | getter | Array of `tagName` strings from the document root down to the currently-open element, root-first (builder mode only). |

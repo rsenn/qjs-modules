@@ -97,7 +97,7 @@ xr_state_init(xr_state_t* state) {
 
 const char*
 xr_error_name(xr_error_t code) {
-  static const char* const names[] = {"", "unexpected-character", "unexpected-end"};
+  static const char* const names[] = {"", "unexpected-character", "unexpected-end", "mismatched-end-tag"};
 
   return (unsigned)code < sizeof(names) / sizeof(names[0]) ? names[code] : "";
 }
@@ -120,6 +120,23 @@ xr_state_free(xr_state_t* state) {
   free(state->val_accum.buf);
   free(state->text_accum.buf);
   memset(state, 0, sizeof(*state));
+}
+
+static void xr_push(xr_state_t*, const char*, size_t);
+static void xr_pop(xr_state_t*);
+static const char* xr_frame_name(const xr_state_t*, size_t, size_t*);
+
+/* xr_closes: whether this end tag name is the innermost open element */
+static int
+xr_closes(const xr_state_t* s, const xr_str_t* tag) {
+  const char* name;
+  size_t len;
+
+  if(!s->nframes)
+    return 0;
+
+  name = xr_frame_name(s, s->nframes - 1, &len);
+  return len == (size_t)tag->len && !memcmp(name, tag->cstr, len);
 }
 
 static void
@@ -339,6 +356,8 @@ l_text_end:
 
 l_tag:
   state->at_root = 0;
+  state->tag_pos = state->pos; /* the < just read */
+  srcpos_advance(&state->tag_pos, state->mark, cstr - 1 - state->mark);
   state->name_handle = &&l_stag_name;
   go = go_stag;
   XR_DISPATCH_NEXT();
@@ -357,6 +376,7 @@ l_stag_name:
   state->accumulating = 0;
   {
     xr_str_t tag = {state->tag_accum.buf, (int32_t)(state->tag_accum.len - 1)};
+    xr_push(state, tag.cstr, tag.len);
     cb(XE_ELEMENT_START, &tag, 0, user_data);
   }
   go = go_attrib;
@@ -366,6 +386,17 @@ l_etag_name:
   state->accumulating = 0;
   {
     xr_str_t tag = {state->tag_accum.buf, (int32_t)(state->tag_accum.len - 1)};
+
+    if(!xr_closes(state, &tag)) {
+      state->err_code = XR_E_MISMATCHED_END_TAG;
+      state->err_pos = state->tag_pos;
+      state->err_len = tag.len + 3;
+      cb(XE_ERROR, &tag, &tag, user_data);
+      state->error = 1;
+      return;
+    }
+
+    xr_pop(state);
     cb(XE_ELEMENT_END, &tag, 0, user_data);
   }
   go = go_tag_close;
@@ -373,6 +404,7 @@ l_etag_name:
 
 l_empty_element_tag: {
   xr_str_t tag = {state->tag_accum.buf, (int32_t)(state->tag_accum.len - 1)};
+  xr_pop(state);
   cb(XE_ELEMENT_END, &tag, 0, user_data);
 }
   go = go_tag_close;
