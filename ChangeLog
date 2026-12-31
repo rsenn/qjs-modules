@@ -1,5 +1,7 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+\t* quickjs-inspect.c: compare JS_VALUE_GET_NORM_TAG(), a computed float
+\ton a NaN boxing build threw "Unhandled value tag in inspect_value".
 	* tests/unittests/test-list-exports.js, tests/fixtures/list-exports/:
 	pin the output of utilities/list-exports.js.
 	* tests/unittests/test-typescript.js: skip only when node has no

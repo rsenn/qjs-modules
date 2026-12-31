@@ -209,7 +209,7 @@ options_get(InspectOptions* opts, JSContext* ctx, JSValueConst object) {
   value = JS_GetPropertyStr(ctx, object, "depth");
 
   if(!JS_IsUndefined(value) && !JS_IsException(value)) {
-    if(JS_VALUE_GET_TAG(value) == JS_TAG_FLOAT64 && isinf(JS_VALUE_GET_FLOAT64(value)))
+    if(JS_VALUE_GET_NORM_TAG(value) == JS_TAG_FLOAT64 && isinf(JS_VALUE_GET_FLOAT64(value)))
       opts->depth = INT32_MAX;
     else
       JS_ToInt32(ctx, &opts->depth, value);
@@ -220,7 +220,7 @@ options_get(InspectOptions* opts, JSContext* ctx, JSValueConst object) {
   value = JS_GetPropertyStr(ctx, object, "maxArrayLength");
 
   if(!JS_IsUndefined(value) && !JS_IsException(value)) {
-    if(JS_VALUE_GET_TAG(value) == JS_TAG_FLOAT64 && isinf(JS_VALUE_GET_FLOAT64(value)))
+    if(JS_VALUE_GET_NORM_TAG(value) == JS_TAG_FLOAT64 && isinf(JS_VALUE_GET_FLOAT64(value)))
       opts->max_array_length = UINT32_MAX;
     else
       JS_ToUint32(ctx, &opts->max_array_length, value);
@@ -231,7 +231,7 @@ options_get(InspectOptions* opts, JSContext* ctx, JSValueConst object) {
   value = JS_GetPropertyStr(ctx, object, "maxBufferLength");
 
   if(!JS_IsUndefined(value) && !JS_IsException(value)) {
-    if(JS_VALUE_GET_TAG(value) == JS_TAG_FLOAT64 && isinf(JS_VALUE_GET_FLOAT64(value)))
+    if(JS_VALUE_GET_NORM_TAG(value) == JS_TAG_FLOAT64 && isinf(JS_VALUE_GET_FLOAT64(value)))
       opts->max_buffer_length = UINT32_MAX;
     else
       JS_ToUint32(ctx, &opts->max_buffer_length, value);
@@ -242,7 +242,7 @@ options_get(InspectOptions* opts, JSContext* ctx, JSValueConst object) {
   value = JS_GetPropertyStr(ctx, object, "maxStringLength");
 
   if(!JS_IsUndefined(value) && !JS_IsException(value)) {
-    if(JS_VALUE_GET_TAG(value) == JS_TAG_FLOAT64 && isinf(JS_VALUE_GET_FLOAT64(value)))
+    if(JS_VALUE_GET_NORM_TAG(value) == JS_TAG_FLOAT64 && isinf(JS_VALUE_GET_FLOAT64(value)))
       opts->max_string_length = UINT32_MAX;
     else
       JS_ToUint32(ctx, &opts->max_string_length, value);
@@ -253,7 +253,7 @@ options_get(InspectOptions* opts, JSContext* ctx, JSValueConst object) {
   value = JS_GetPropertyStr(ctx, object, "breakLength");
 
   if(!JS_IsUndefined(value) && !JS_IsException(value)) {
-    if(JS_VALUE_GET_TAG(value) == JS_TAG_FLOAT64 && isinf(JS_VALUE_GET_FLOAT64(value)))
+    if(JS_VALUE_GET_NORM_TAG(value) == JS_TAG_FLOAT64 && isinf(JS_VALUE_GET_FLOAT64(value)))
       opts->break_length = INT32_MAX;
     else
       JS_ToInt32(ctx, &opts->break_length, value);
@@ -266,7 +266,7 @@ options_get(InspectOptions* opts, JSContext* ctx, JSValueConst object) {
   if(!JS_IsUndefined(value) && !JS_IsException(value)) {
     if(JS_VALUE_GET_TAG(value) == JS_TAG_BOOL)
       opts->compact = JS_VALUE_GET_BOOL(value) == FALSE ? INT32_MAX : INT32_MIN;
-    else if(JS_VALUE_GET_TAG(value) == JS_TAG_FLOAT64 && isinf(JS_VALUE_GET_FLOAT64(value)))
+    else if(JS_VALUE_GET_NORM_TAG(value) == JS_TAG_FLOAT64 && isinf(JS_VALUE_GET_FLOAT64(value)))
       opts->compact = INT32_MAX;
     else
       JS_ToInt32(ctx, &opts->compact, value);
@@ -878,7 +878,7 @@ inspect_number(Inspector* insp, JSValueConst value, int32_t depth) {
   JSContext* const ctx = insp->hier.opaque;
   InspectOptions* const opts = &insp->opts;
   Writer* const wr = &insp->wr;
-  int tag = JS_VALUE_GET_TAG(value);
+  int tag = JS_VALUE_GET_NORM_TAG(value);
 
   if(tag != JS_TAG_SYMBOL && opts->colors)
     writer_puts(wr, COLOR_YELLOW);
@@ -957,7 +957,7 @@ inspect_string(Inspector* insp, JSValueConst value, int32_t level) {
   JSContext* const ctx = insp->hier.opaque;
   InspectOptions* const opts = &insp->opts;
   Writer* const wr = &insp->wr;
-  int col = 0, tag = JS_VALUE_GET_TAG(value);
+  int col = 0, tag = JS_VALUE_GET_NORM_TAG(value);
   int32_t depth = INT32_IN_RANGE(level) ? level : 0;
   size_t len, pos, limit, max_len, column_start = (depth * 2);
   const char* str = JS_ToCStringLen(ctx, &len, value);
@@ -1219,7 +1219,7 @@ inspect_value(Inspector* insp, JSValueConst value, int32_t level) {
   JSContext* const ctx = insp->hier.opaque;
   InspectOptions* const opts = &insp->opts;
   Writer* const wr = &insp->wr;
-  int tag = JS_VALUE_GET_TAG(value);
+  int tag = JS_VALUE_GET_NORM_TAG(value);
   int32_t depth = INT32_IN_RANGE(level) ? level : 0;
 
   switch(tag) {

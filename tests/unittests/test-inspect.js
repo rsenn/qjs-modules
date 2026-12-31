@@ -13,6 +13,10 @@ tests({
     eq(plain(undefined), 'undefined');
     eq(plain(true), 'true');
   },
+  'inspect(computed float)'() {
+    eq(plain(Math.sin(1)), String(Math.sin(1)));
+    eq(plain([Math.sqrt(2)]), '[ ' + Math.sqrt(2) + ' ]');
+  },
   'inspect(array)'() {
     eq(plain([1, 2, 3]), '[ 1, 2, 3 ]');
   },

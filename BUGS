@@ -308,10 +308,3 @@ extract-structs-macro-tables:
   -c sees only tables written out as JSCFunctionListEntry name[], so the
   ones quickjs-misc.c builds with JS_MISC_TABLE are missing.
     qjsm utilities/extract-structs.js -c -S quickjs-misc.c
-- inspect-float-tag-nan-boxing: on a 32 bit build (NaN boxing, seen on WASI)
-  console.log() of a computed float throws "Unhandled value tag in
-  inspect_value". `quickjs-inspect.c` compares `JS_VALUE_GET_TAG()` with
-  `JS_TAG_FLOAT64`; `JS_VALUE_GET_NORM_TAG()` is what normalizes it.
-
-    wasmer run --volume .:/w qjsm.wasm -- /w/f.js
-    // f.js: console.log(Math.sin(1));
