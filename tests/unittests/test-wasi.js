@@ -284,6 +284,17 @@ tests({
     assert(!('wasi_tty' in env.wasi.getImportObject()));
     env.done();
   },
+  'host stdio on a terminal has no seek rights'() {
+    if(!existsSync('/dev/ptmx')) return;
+
+    const fd = openSync('/dev/ptmx', constants.O_RDWR);
+    const env = bound({ stdin: fd });
+
+    eq(env.imp.fd_fdstat_get(0, 200), 0);
+    eq(env.view().getBigUint64(208, true) & 36n, 0n);
+    env.done();
+    closeSync(fd);
+  },
   'a tty is a character device without seek rights'() {
     const env = terminal();
 

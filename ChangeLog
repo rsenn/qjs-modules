@@ -1,5 +1,7 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/wasi.js: fd_fdstat_get() leaves out the seek rights when a guest
+	fd is a terminal of the host, so isatty() is true in the guest.
 	* lib/url.js: URLSearchParams#get() returns null for a missing name,
 	not undefined.
 	* lib/dbi.js: connecting to PostgreSQL rejects with a PGerror when it

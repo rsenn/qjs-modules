@@ -304,12 +304,6 @@ extract-c-browse-signal-leaves-tty-raw
     qjsm utilities/extract-c.js . main    # in one terminal
     pkill -f '^qjsm utilities/extract-c'  # from another
 
-- wasi-stdio-not-a-tty: lib/wasi.js reports the rights of guest fds 0-2 as
-  all set, FD_SEEK and FD_TELL among them, so wasi-libc's isatty() is false
-  even when the host's stdio is a terminal. Found while adding the tty option.
-
-      const env = new WASI({}); // bind, then fd_fdstat_get(0, ptr): rights & 36n != 0
-
 - qjsm-rejected-top-level-await-silent: a module whose top-level await rejects
   ends qjsm with status 0 and no message, the rest of the module never runs.
   Found when a WebAssembly LinkError vanished. Root cause not looked into.
