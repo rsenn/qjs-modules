@@ -15,7 +15,7 @@ new MySQL()   // length 1
 
 | Method | Args | Description |
 | --- | --- | --- |
-| `connect(params)` | 1 | Connects using `{host, user, password, db, port, socket, …}`; resolves when ready. |
+| `connect(params)` | 1 | Connects using `{host, user, password, db, port, socket, …}`; resolves when ready, rejects with a `MySQLError` when the connection fails. |
 | `query(sql)` | 1 | Runs a query; resolves to a `MySQLResult` (alias `execute`). |
 | `close()` | 0 | Closes the connection. |
 | `escapeString(str)` | 1 | Escapes a string for safe interpolation. |

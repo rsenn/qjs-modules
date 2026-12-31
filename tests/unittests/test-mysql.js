@@ -48,11 +48,19 @@ const suite = {
     eq(0, db.affectedRows);
   },
 
-  async 'connecting to a closed port sets errno 2002'() {
+  async 'connecting to a closed port rejects with a MySQLError'() {
     const db = new MySQL();
+    let error;
 
-    await db.connect({ host: '127.0.0.1', port: 1, user: 'nobody', password: '', db: 'none' });
+    try {
+      await db.connect({ host: '127.0.0.1', port: 1, user: 'nobody', password: '', db: 'none' });
+    } catch(e) {
+      error = e;
+    }
+
+    eq(true, error instanceof MySQLError);
     eq(2002, db.errno);
+    eq(error.message, db.error);
   },
 };
 

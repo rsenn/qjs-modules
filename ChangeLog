@@ -1,5 +1,7 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* quickjs-mysql.c: a failed connect() rejects with a MySQLError, the
+	error property has the message, and instanceof MySQLError works.
 	* src/stream-utils.c: a writer or reader made from a JS object or
 	function is freed, it leaked on each ttyWrite() and new Lexer().
 	* lib/url.js: URLSearchParams#has() matches the name, set() of a new

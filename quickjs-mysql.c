@@ -697,7 +697,7 @@ js_mysql_get(JSContext* ctx, JSValueConst this_val, int magic) {
       break;
     }
     case PROP_ERROR: {
-      const char* error = mysql_info(my);
+      const char* error = mysql_error(my);
 
       ret = error && *error ? JS_NewString(ctx, error) : JS_NULL;
       break;
@@ -1005,6 +1005,20 @@ js_mysql_fd(JSContext* ctx, JSValueConst this_val) {
 #endif
 }
 
+/* settle a finished connect: resolve with the MySQL object, or reject with a
+ * MySQLError when ret is NULL. */
+static void
+js_mysql_connect_settle(JSContext* ctx, AsyncClosure* ac, MYSQL* my, MYSQL* ret) {
+  if(ret) {
+    asyncclosure_resolve(ac);
+  } else {
+    JSValue error = js_mysqlerror_new(ctx, mysql_error(my));
+
+    asyncclosure_error(ac, error);
+    JS_FreeValue(ctx, error);
+  }
+}
+
 static JSValue
 js_mysql_connect_continue(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst argv[], int magic, void* ptr) {
   AsyncClosure* ac = ptr;
@@ -1014,7 +1028,7 @@ js_mysql_connect_continue(JSContext* ctx, JSValueConst this_val, int argc, JSVal
   asyncclosure_change_event(ac, to_asyncevent(state));
 
   if(state == 0)
-    asyncclosure_resolve(ac);
+    js_mysql_connect_settle(ctx, ac, my, ret);
 
   return JS_UNDEFINED;
 }
@@ -1050,6 +1064,10 @@ js_mysql_connect(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst a
   ac = asyncclosure_new(ctx, fd, as, this_val, &js_mysql_connect_continue);
 
   asyncclosure_opaque(ac, c, connectparams_free);
+
+  /* finished without waiting, no io handler will run */
+  if(state == 0)
+    js_mysql_connect_settle(ctx, ac, my, ret);
 
   return asyncclosure_promise(ac);
 #else
@@ -2016,6 +2034,7 @@ js_mysql_init(JSContext* ctx, JSModuleDef* m) {
   JS_SetPropertyFunctionList(ctx, mysqlerror_proto, js_mysqlerror_funcs, countof(js_mysqlerror_funcs));
 
   JS_SetClassProto(ctx, js_mysqlerror_class_id, mysqlerror_proto);
+  JS_SetConstructor(ctx, mysqlerror_ctor, mysqlerror_proto);
 
   JS_NewClassID(JS_GetRuntime(ctx), &js_mysqlresult_class_id);
   JS_NewClass(JS_GetRuntime(ctx), js_mysqlresult_class_id, &js_mysqlresult_class);
