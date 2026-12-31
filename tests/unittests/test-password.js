@@ -46,6 +46,23 @@ await tests({
     assert(threw, 'expected hashSync() to throw for algorithm: "md5"');
   },
 
+  'options need an algorithm, null is no options'() {
+    const message = options => {
+      try {
+        hashSync('x', options);
+      } catch(e) {
+        return e.constructor.name + ': ' + e.message;
+      }
+      return 'no error';
+    };
+
+    eq("TypeError: Expected options.algorithm to be a string for 'hash'.", message({ cost: 4 }));
+    eq("TypeError: Expected options.algorithm to be a string for 'hash'.", message({}));
+    eq("TypeError: Expected algorithm to be a string for 'hash'.", message({ algorithm: 5 }));
+    eq("TypeError: Expected algorithm to be a string for 'hash'.", message(5));
+    eq('no error', message(null));
+  },
+
   'rejects an out-of-range cost'() {
     let threw = false;
     try {

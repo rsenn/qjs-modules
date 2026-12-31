@@ -398,16 +398,6 @@ extract-structs-macro-tables:
     printf 'static int h(void) { return 2; }\n' > q.c
     // unusedFunctions(scan(['p.c', 'q.c'])) -> [], expected h of q.c
 
-- password-options-without-algorithm: lib/password.js accepts an options
-  object with no algorithm, Bun throws.
-
-    Bun.password.hashSync('x', { cost: 4 })
-    // bun: Expected options.algorithm to be a string for 'hash'.
-    // qjsm: an argon2id hash, cost is ignored
-  imports skipQualifiers from c-functions and declares it again. qjsm takes the
-  local one, an ES module must reject this.
-    grep -n skipQualifiers utilities/source-scanner.js
-
 - inspect-float-tag-nan-boxing: on a 32 bit build (NaN boxing, seen on WASI)
   console.log() of a computed float throws "Unhandled value tag in
   inspect_value". `quickjs-inspect.c` compares `JS_VALUE_GET_TAG()` with
