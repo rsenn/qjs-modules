@@ -1,5 +1,9 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* include/char-utils.h: str_end_n() replaces str_endb(), str_ends() takes
+	a literal suffix, str_start() and str_startb() are macros.
+	* src/qjsm.c: module_has_suffix() and jsm_short_name() compare suffixes
+	by length.
 \t* utilities/list-exports.js: list every name of a declaration list or a
 \tdestructuring and those of export * from, fix -f, -r and module names.
 \t* src/xml/xread.c, include/xml/xread.h: the strict lexer keeps the open

@@ -343,16 +343,22 @@ is_module(JSContext* ctx, const char* module_name) {
   return yes ? js_strdup(ctx, module_name) : 0;
 }
 
-/* Checks whether a module name already ends in one of module_extensions. */
-static int
-module_has_suffix(const char* module_name) {
-  for(const char* ext = module_extensions; *ext; ext += str_nchrs(ext, SEMI "\n", sizeof(SEMI))) {
+/* Checks whether a module name already ends in one of module_extensions.
+ * Returns the prefix length before the matched suffix, or 0 if none match. */
+static size_t
+module_has_suffix(const char *module_name) {
+  size_t name_len = strlen(module_name);
+  const char *ext = module_extensions;
+
+  while (*ext) {
     size_t n = str_chrs(ext, SEMI "\n", sizeof(SEMI));
 
-    if(str_endb(module_name, ext, n))
-      return strlen(module_name) - n;
+    if (n > 0 && n <= name_len && memcmp(module_name + name_len - n, ext, n) == 0) 
+      return name_len - n;
 
     ext += n;
+    if (*ext)
+      ext += str_nchrs(ext, SEMI "\n", sizeof(SEMI));
   }
 
   return 0;
@@ -1220,25 +1226,28 @@ jsm_module_at(int index) {
 
   return 0;
 }
-
 /* the short name inside a loaded module's name: "/a/b/foo.js" -> "foo", "/a/foo/index.js" -> "foo" */
 static size_t
 jsm_short_name(const char* name, const char** start) {
   const char *end, *p;
   static const char* const exts[] = {".json", ".js", CONFIG_SHEXT};
-  size_t i;
+  size_t name_len, i;
 
   *start = name;
-  end = name + strlen(name);
+  name_len = strlen(name);
+  end = name + name_len;
 
   if(str_start(name, "data:"))
-    return end - name;
+    return name_len;
 
-  for(i = 0; i < countof(exts); i++)
-    if(str_ends(name, exts[i])) {
-      end -= strlen(exts[i]);
+  for(i = 0; i < countof(exts); i++) {
+    size_t ext_len = strlen(exts[i]);
+
+    if(ext_len <= name_len && memcmp(end - ext_len, exts[i], ext_len) == 0) {
+      end -= ext_len;
       break;
     }
+  }
 
   size_t bl;
 

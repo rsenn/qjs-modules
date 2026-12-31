@@ -177,30 +177,15 @@ str_nchrs(const char* in, const char needles[], size_t nn) {
 }
 
 static inline int
-str_endb(const char* in, const char* suffix, size_t n) {
-  size_t alen;
-
-  if((alen = strlen(in)) < n)
-    return 0;
-
-  return byte_equal(in + alen - n, n, suffix);
+str_end_n(const char *s, size_t s_len, const char *suf, size_t suf_len) {
+  return suf_len <= s_len && memcmp(s + s_len - suf_len, suf, suf_len) == 0;
 }
 
-/* str_ends returns 1 if in ends in suffix, 0 otherwise */
-static inline int
-str_ends(const char* in, const char* suffix) {
-  return str_endb(in, suffix, strlen(suffix));
-}
+#define str_ends(s, suffix) \
+  str_end_n((s), strlen(s), (suffix), sizeof(suffix) - 1)
 
-static inline int
-str_startb(const char* in, const char* prefix, size_t len) {
-  return !strncmp(in, prefix, len);
-}
-
-static inline int
-str_start(const char* in, const char* prefix) {
-  return str_startb(in, prefix, strlen(prefix));
-}
+#define str_startb(in, prefix,len) (!strncmp(in, prefix, len))
+#define str_start(in, prefix) (str_startb(in, prefix, strlen(prefix)))
 
 static inline size_t
 str_count(const char* in, char c) {
