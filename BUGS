@@ -288,11 +288,6 @@ resolve-imports-dead-options:
   -c, -e, -f, -i, -s and -v are accepted and do nothing, -v increments an
   undeclared variable.
 
-list-exports-broken-options:
-  -f FILE fails with "cannot convert to object", -r DIR prints the path to
-  DIR as the module path, a module name (os, path) is read as a file, and
-  export const a = 1, b = 2 lists only a.
-
 extract-structs-macro-tables:
   -c sees only tables written out as JSCFunctionListEntry name[], so the
   ones quickjs-misc.c builds with JS_MISC_TABLE are missing.

@@ -1,5 +1,7 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+\t* utilities/list-exports.js: list every name of a declaration list or a
+\tdestructuring and those of export * from, fix -f, -r and module names.
 \t* src/xml/xread.c, include/xml/xread.h: the strict lexer keeps the open
 \telements, a mismatched or stray end tag is a mismatched-end-tag error.
 \t* quickjs-inspect.c: compare JS_VALUE_GET_NORM_TAG(), a computed float

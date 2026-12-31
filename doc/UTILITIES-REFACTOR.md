@@ -987,7 +987,7 @@ Tier 26 step 5 and step 8 and Tier 27 step 2 of `TODO.md`, cut into commits.
 
 ### G2: `list-exports.js` on `module-lexer.js`
 
-- [ ] done (needs G1)
+- [x] done (needs G1)
 
 **Files:** `utilities/list-exports.js`, `tests/unittests/test-list-exports.js`.
 

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'fs';
 import { open, O_WRONLY, O_CREAT, O_TRUNC, exec, close } from 'os';
 import { resolve, dirname, join } from 'path';
 import { getenv } from 'std';
-import { eq, tests } from '../../lib/tinytest.js';
+import { assert, eq, tests } from '../../lib/tinytest.js';
 
 const here = dirname(scriptArgs[0]);
 const script = resolve(here, '../../utilities/list-exports.js');
@@ -33,6 +33,22 @@ tests({
   '-I and -X select names'() {
     eq(names('-I', '^a', '-I', '^g', 'all.js'), 'alpha Gamma');
     eq(names('-X', 'ta$', 'all.js'), 'default as all alpha Gamma x z');
+  },
+  'every name of a declaration list and a destructuring'() {
+    eq(names('multi.js'), 'a b e g h i j');
+  },
+  'export * from adds the names of that file'() {
+    eq(names('re.js'), 'one two ns first');
+  },
+  '-f keeps the names used as identifiers in a file'() {
+    eq(names('-f', 'leaf.js', 're.js'), 'one two');
+  },
+  '-r writes the path relative to a directory or a file'() {
+    eq(run('-r', '..', 'leaf.js'), "import { one, two } from './list-exports/leaf.js'");
+    eq(run('-r', 'all.js', 'leaf.js'), "import { one, two } from './leaf.js'");
+  },
+  'a module name lists the exports of that module'() {
+    assert(/^import \{ .*default as path.*dirname.* \} from 'path'$/.test(run('path')));
   },
   cleanup() {
     rmSync(dir, { recursive: true, force: true });

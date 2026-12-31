@@ -51,7 +51,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [ ] [F6](doc/UTILITIES-REFACTOR.md#f6-port-source-scannerjs) port `source-scanner.js` (needs F5)
 - [ ] [F7](doc/UTILITIES-REFACTOR.md#f7-functiontable-in-unused-functionsjs) `FunctionTable` in `unused-functions.js` (needs F3, F5)
 - [x] [G1](doc/UTILITIES-REFACTOR.md#g1-pin-the-output-of-list-exportsjs) pin the output of `list-exports.js`
-- [ ] [G2](doc/UTILITIES-REFACTOR.md#g2-list-exportsjs-on-module-lexerjs) `list-exports.js` on `module-lexer.js` (needs G1)
+- [x] [G2](doc/UTILITIES-REFACTOR.md#g2-list-exportsjs-on-module-lexerjs) `list-exports.js` on `module-lexer.js` (needs G1)
 - [ ] [G3](doc/UTILITIES-REFACTOR.md#g3-find-the-dead-options-of-resolve-importsjs) find the dead options of `resolve-imports.js`
 - [ ] [G4](doc/UTILITIES-REFACTOR.md#g4-remove-the-dead-options-describe-the-rest) remove the dead options, describe the rest (needs G3, behaviour change)
 - [ ] [G5](doc/UTILITIES-REFACTOR.md#g5-delete-the-dead-helpers-of-resolve-importsjs) delete the dead helpers of `resolve-imports.js` (needs B10)
@@ -2601,7 +2601,7 @@ is not needed. The `lib/lexer/markdown.js` / `lib/parser/markdown.js` split stay
 
 - [ ] step 3 fixtures and generator
 - [ ] step 4 adapters (`merve`, `cjs-module-lexer`, `es-module-lexer`, `Bun.Transpiler`)
-- [ ] step 5 rest: port `list-exports.js` (tasks G1, G2)
+- [x] step 5 rest: port `list-exports.js` (tasks G1, G2)
 - [ ] step 6 `cjs-to-esm`
 - [ ] step 7 rest of resolution
 - [ ] step 8 tool cleanup (tasks G3-G5)
@@ -2623,7 +2623,7 @@ pruning and CommonJS → ES module conversion.
 | 2. core, CommonJS part | done | `lib/module-lexer.js` `commonjs()`, `test-module-lexer.js` (40 cases) |
 | 3. fixtures and the generator | open | |
 | 4. adapters | open | |
-| 5. `print()`, `merge()`, port of the tools | `resolve-imports.js` done, `list-exports.js` next | `lib/module-lexer.js`, `doc/js/module-lexer.md`, `test-module-lexer.js` (45 cases), `test-resolve-imports.js` (23 cases) |
+| 5. `print()`, `merge()`, port of the tools | `resolve-imports.js` and `list-exports.js` done | `lib/module-lexer.js`, `doc/js/module-lexer.md`, `test-module-lexer.js` (45 cases), `test-resolve-imports.js` (23 cases) |
 | 6. CommonJS → ES module | open | |
 | 7. resolution | package resolution done, import maps open | `lib/loaders/packages.js`, `import.meta.resolve` in `src/qjsm.c`, `test-loaders-packages.js` |
 | 8. tool cleanup | open | |
