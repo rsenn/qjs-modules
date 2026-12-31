@@ -211,6 +211,14 @@ tests({
     assert(!readdirSync(dir).some(name => name.startsWith('mg.js.')), 'temporary file left behind');
   },
 
+  '--merge rewrites each of several files'() {
+    for(const name of ['m1.js', 'm2.js']) write(name, "import { a } from 'os';\nimport { b } from 'os';\nconsole.log(a, b);\n");
+
+    eq(run('-m', 'm1.js', 'm2.js').status, 0);
+
+    for(const name of ['m1.js', 'm2.js']) eq(read(name), "import { a, b } from 'os';\nconsole.log(a, b);\n");
+  },
+
   'an import after other statements is bundled too'() {
     write('late.js', "console.log(1);\nimport { greet } from 'mylib';\nconsole.log(greet('z'));\n");
 

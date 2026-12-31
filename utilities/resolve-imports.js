@@ -1152,7 +1152,7 @@ Modes (default: bundle):
       --list-imports     print "FILE:MODULE NAME..." per import of FILE, dynamic
                          imports and require() included
       --check-imports    print nothing; fail if a static import does not resolve
-  -m, --merge            rewrite the one FILE in place: one import statement per
+  -m, --merge            rewrite each FILE in place: one import statement per
                          module, at the place of the first
   -N[MODULES], --named-imports[=MODULES]
                          rewrite each FILE in place: import * as ns becomes
@@ -1470,15 +1470,22 @@ async function main(...args) {
         map.insertAt(start, toArrayBuffer(outstr));
         map.trim();
 
-        out ??= file == STDIN_NAME ? FdWriter(1, 'stdout') : FileReplacer(file);
+        if(outputFile || file == STDIN_NAME) {
+          out ??= FdWriter(1, 'stdout');
+          map.write(out);
+        } else {
+          const writer = FileReplacer(file);
 
-        map.write(out);
-        out.close();
+          map.write(writer);
+          writer.close();
+        }
       }
 
       doOutput = false;
     }
   }
+
+  if(params.merge) out?.close();
 
   if(debug > 3) console.log('results', console.config({ compact: 3, depth: Infinity }), results);
 
