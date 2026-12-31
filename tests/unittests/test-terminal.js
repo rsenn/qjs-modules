@@ -235,4 +235,16 @@ tests({
     same(['d ┃', 'e ┃', 'f ┃'].length, v.render(3).length);
     same(['│', '│', '┃', '┃'], scrollbar(4, 8, 4));
   },
+
+  'gradient takes color names as stops'() {
+    eq(gradient('ab', ['#cd0000', '#0000ee']), gradient('ab', ['red', 'blue']));
+
+    let error;
+    try {
+      gradient('ab', ['nope']);
+    } catch(e) {
+      error = e.message;
+    }
+    eq("unknown color 'nope'", error);
+  },
 });

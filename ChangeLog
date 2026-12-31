@@ -1,5 +1,7 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/terminal/style.js: gradient() takes the color names style()
+	takes, and throws TypeError for an unknown color.
 	* lib/password.js: hash() and hashSync() throw TypeError for options
 	without an algorithm or with one that is no string, as Bun does. null
 	is no options.

@@ -316,14 +316,6 @@ extract-c-browse-signal-leaves-tty-raw
     qjsm utilities/extract-c.js . main    # in one terminal
     pkill -f '^qjsm utilities/extract-c'  # from another
 
-- terminal-gradient-named-color: gradient() throws "cannot read property 'map' of
-null" for a stop given as a color name, which style() accepts. parseColor()
-returns null for the name and colorAt() maps it unchecked (lib/terminal/style.js,
-2026-12-27).
-
-    import { gradient } from 'terminal';
-    gradient('abc', ['red', 'blue']);
-
 - writer-from-js-object-leak: `ttyWrite()` to an object with a `write` method
   leaks 64 bytes per call: valgrind reports the `jsfunc_new()` of
   `writer_from_jsinvoke()` (`src/stream-utils.c`) as definitely lost, reached
