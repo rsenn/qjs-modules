@@ -376,8 +376,3 @@ extract-structs-macro-tables:
 
     wasmer run --volume .:/w qjsm.wasm -- /w/f.js
     // f.js: console.log(Math.sin(1));
-
-- urlsearchparams-get-missing-undefined (lib/url.js): get() of a name that
-  is not there returns undefined, node and WHATWG return null.
-
-    new URLSearchParams('a=1').get('b')   // undefined, node null

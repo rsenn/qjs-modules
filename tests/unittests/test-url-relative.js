@@ -77,6 +77,10 @@ tests({
     eq(p.toString(), 'a=2&a=0&q=4&z=5');
   },
 
+  'get() of a missing name is null'() {
+    eq(null, new URLSearchParams('a=1').get('b'));
+    eq('', new URLSearchParams('a').get('a'));
+  },
   'searchParams is iterable'() {
     const p = new URLSearchParams('a=1&b=2');
 

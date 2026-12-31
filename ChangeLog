@@ -1,5 +1,7 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/url.js: URLSearchParams#get() returns null for a missing name,
+	not undefined.
 	* lib/dbi.js: connecting to PostgreSQL rejects with a PGerror when it
 	fails, queries returned [] before.
 	* quickjs-mysql.c: a failed connect() rejects with a MySQLError, the
