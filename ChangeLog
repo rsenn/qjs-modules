@@ -1,5 +1,7 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* src/stream-utils.c: a writer or reader made from a JS object or
+	function is freed, it leaked on each ttyWrite() and new Lexer().
 	* lib/url.js: URLSearchParams#has() matches the name, set() of a new
 	name appends it, sort() sorts, and the object is iterable.
 	* lib/url.js: URL#search is the query as written, encoded as WHATWG

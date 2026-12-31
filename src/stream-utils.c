@@ -815,7 +815,7 @@ writer_from_jsinvoke(JSContext* ctx, const char* method, JSValueConst this_obj) 
 
   assert(fw);
 
-  *fw = (JSFunc){JS_DupContext(ctx), JS_NewString(ctx, method), JS_DupValue(ctx, this_obj)};
+  *fw = (JSFunc){JS_DupContext(ctx), JS_NewString(ctx, method), JS_DupValue(ctx, this_obj), .ref_count = 1};
 
   return (Writer){
       &write_jsinvoke,
@@ -1412,7 +1412,7 @@ reader_from_jsinvoke(JSContext* ctx, const char* method, JSValueConst this_obj) 
 
   assert(fw);
 
-  *fw = (JSFunc){JS_DupContext(ctx), JS_NewString(ctx, method), JS_DupValue(ctx, this_obj)};
+  *fw = (JSFunc){JS_DupContext(ctx), JS_NewString(ctx, method), JS_DupValue(ctx, this_obj), .ref_count = 1};
 
   return (Reader){
       &read_jsinvoke,
@@ -1433,7 +1433,7 @@ reader_from_jsmethod(JSContext* ctx, JSValueConst func_obj, JSValueConst this_ob
 
   assert(fr);
 
-  *fr = (JSFunc){JS_DupContext(ctx), JS_DupValue(ctx, func_obj), JS_DupValue(ctx, this_obj)};
+  *fr = (JSFunc){JS_DupContext(ctx), JS_DupValue(ctx, func_obj), JS_DupValue(ctx, this_obj), .ref_count = 1};
 
   return (Reader){
       &read_jsfunction,

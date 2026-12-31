@@ -1,6 +1,6 @@
-import { toString, toArrayBuffer, dupArrayBuffer, sliceArrayBuffer, concatArrayBuffer, searchArrayBuffer, copyArrayBuffer, compareArrayBuffer, strcmp, charCode, charLength, btoa, atob, stoa, atos, escape, unescape, quote, dequote, not, xor, and, or, bitfieldSet, bits, bitfieldToArray, arrayToBitfield, isArray, isArrayBuffer, isBigInt, isBool, isFunction, isNumber, isObject, isString, isSymbol, isUndefined, isNull, isInteger, isError, isException, isExtensible, isConstructor, isEmptyString, isUninitialized, valueType, getTypeId, getTypeStr, typeFlag, typeString, valueTag, valuePointer, objectClassId, objectRefCount, getPrototypeChain, writeObject, readObject, evalBinary, promiseState, promiseResult, valueToAtom, atomToString, dupAtom, freeAtom, error as misc_error, getPerformanceCounter, hrtime, rand, randi, srand, randb, glob, tempnam, mkstemp, access, F_OK, fstat, getpid, gettid, getppid, getuid, getgid, geteuid, getegid, uname, getpwuid, getRelease, getExecutable, getWorkingDirectory, getCommandLine, getEnvironment, O_RDONLY, GLOB_NOSORT, awaitSync, importSync, writev, readv, pwritev, preadv, preadv2, pwritev2, lineStarts, byteSwap, searchArrayBufferLast, clearScreen, clearLine, setCursorPosition, moveCursor, classId, className, classAtom } from 'misc';
+import { toString, toArrayBuffer, dupArrayBuffer, sliceArrayBuffer, concatArrayBuffer, searchArrayBuffer, copyArrayBuffer, compareArrayBuffer, strcmp, charCode, charLength, btoa, atob, stoa, atos, escape, unescape, quote, dequote, not, xor, and, or, bitfieldSet, bits, bitfieldToArray, arrayToBitfield, isArray, isArrayBuffer, isBigInt, isBool, isFunction, isNumber, isObject, isString, isSymbol, isUndefined, isNull, isInteger, isError, isException, isExtensible, isConstructor, isEmptyString, isUninitialized, valueType, getTypeId, getTypeStr, typeFlag, typeString, valueTag, valuePointer, objectClassId, objectRefCount, getPrototypeChain, writeObject, readObject, evalBinary, promiseState, promiseResult, valueToAtom, atomToString, dupAtom, freeAtom, ttyWrite, error as misc_error, getPerformanceCounter, hrtime, rand, randi, srand, randb, glob, tempnam, mkstemp, access, F_OK, fstat, getpid, gettid, getppid, getuid, getgid, geteuid, getegid, uname, getpwuid, getRelease, getExecutable, getWorkingDirectory, getCommandLine, getEnvironment, O_RDONLY, GLOB_NOSORT, awaitSync, importSync, writev, readv, pwritev, preadv, preadv2, pwritev2, lineStarts, byteSwap, searchArrayBufferLast, clearScreen, clearLine, setCursorPosition, moveCursor, classId, className, classAtom } from 'misc';
 import { mkdir, remove, open, O_CREAT, O_WRONLY, O_TRUNC, close, write, O_RDONLY as os_O_RDONLY, getcwd, O_RDWR, seek } from 'os';
-import { SEEK_SET, SEEK_CUR, tmpfile } from 'std';
+import { SEEK_SET, SEEK_CUR, tmpfile, gc } from 'std';
 import { writeFileSync } from 'fs';
 import process from 'process';
 import { assert, eq, tests } from '../../lib/tinytest.js';
@@ -20,6 +20,20 @@ function removeQuiet(path) {
 }
 
 tests({
+  'ttyWrite() lets go of a writer object'() {
+    let ref;
+
+    (() => {
+      const writer = { write: () => 1, flush() {} };
+
+      ttyWrite(writer, 'x');
+      ref = new WeakRef(writer);
+    })();
+    gc();
+
+    eq(undefined, ref.deref());
+  },
+
   /* ---- buffers & ArrayBuffers ---- */
 
   'toString() decodes bytes to a string'() {
