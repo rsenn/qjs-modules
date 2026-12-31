@@ -1,5 +1,7 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/dbi.js: connecting to PostgreSQL rejects with a PGerror when it
+	fails, queries returned [] before.
 	* quickjs-mysql.c: a failed connect() rejects with a MySQLError, the
 	error property has the message, and instanceof MySQLError works.
 	* src/stream-utils.c: a writer or reader made from a JS object or

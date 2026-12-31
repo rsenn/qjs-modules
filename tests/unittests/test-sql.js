@@ -83,6 +83,19 @@ tests({
     await exerciseDriver(sql, 'sqlite');
   },
 
+  async 'pgsql: connecting to a closed port rejects'() {
+    const sql = new SQL({ adapter: 'pgsql', host: '127.0.0.1', user: 'nobody', database: 'none', port: 1, timeout: 2 });
+    let error;
+
+    try {
+      await sql._connect();
+    } catch(e) {
+      error = e;
+    }
+
+    assert(/Connection refused/.test(error?.message), `got ${error?.message}`);
+  },
+
   async 'pgsql: same behavior as sqlite, against a live Postgres if reachable'() {
     const sql = new SQL({ adapter: 'pgsql', host: 'localhost', user: 'roman', password: 'r4eHuJ', database: 'roman', port: 5432, timeout: 10 });
 
