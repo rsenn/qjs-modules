@@ -1,5 +1,9 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/url.js: URLSearchParams#toString() and URL#search no longer
+	throw ReferenceError for a space or !'()~ in a value, they are form
+	encoded as in node. NUL stays %00.
+	* BUGS: drop the Pointer index crash, it does not happen any more.
 	* lib/repl.js: Esc Esc [5~ and Esc Esc [6~ (Alt-PgUp/PgDn under tmux),
 	and any other CSI or SS3 sequence after Esc Esc, reach their bindings
 	as one key. A lone Esc Esc runs once the current read is handled.
