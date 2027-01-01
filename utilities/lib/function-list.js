@@ -104,7 +104,7 @@ function prompt(label, rows) {
 /* runs the list until q.
  *
  *   object[]  items  from functionItems()
- *   function  open   (name) shows the function, false if it cannot
+ *   function  open   (name, item) shows the function, false if it cannot
  *   string    dir    where w writes
  */
 export function runFunctionList(items, { open, dir }) {
@@ -147,7 +147,7 @@ export function runFunctionList(items, { open, dir }) {
       onEnter(item) {
         ttySetRaw(0, true);
 
-        const ok = item && open(item.name);
+        const ok = item && open(item.name, item);
 
         screen();
         return ok ? {} : { status: `${item?.name}: cannot open` };

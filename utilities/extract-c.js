@@ -706,7 +706,7 @@ function openFrame(b, name) {
  *   function  extra.parsed   file to true once it is parsed, extra.openFile file to the first name in it
  */
 export function makeBrowser(ids, name, read = readLines, extra = {}) {
-  const b = { ids, read, stack: [], status: '', layout: null, done: false, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, io: extra.io ?? null, base: extra.base ?? new Map(), ccName: extra.compiler ?? 'cc', defsFile: extra.defsFile ?? 'defines.txt', defs: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => ''), find: null, search: extra.search ?? (q => b.complete(q).map(name => ({ name }))), struct: null, source: extra.source ?? (f => (read(f) ?? []).join('\n')), layouts: new Map(), tree: null, files: extra.files ?? (() => []), parsed: extra.parsed ?? (() => false), openFile: extra.openFile ?? (() => null) };
+  const b = { ids, read, stack: [], status: '', layout: null, done: false, toList: !!extra.toList, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, io: extra.io ?? null, base: extra.base ?? new Map(), ccName: extra.compiler ?? 'cc', defsFile: extra.defsFile ?? 'defines.txt', defs: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => ''), find: null, search: extra.search ?? (q => b.complete(q).map(name => ({ name }))), struct: null, source: extra.source ?? (f => (read(f) ?? []).join('\n')), layouts: new Map(), tree: null, files: extra.files ?? (() => []), parsed: extra.parsed ?? (() => false), openFile: extra.openFile ?? (() => null) };
   const frame = openFrame(b, name);
   if(!frame) return null;
   b.stack.push(frame);
@@ -1634,7 +1634,7 @@ function structOpen(b, row) {
 export function browserEvent(b, ev, lay) {
   const fr = b.stack.at(-1);
   const maxTop = Math.max(0, fr.lines.length - lay.bodyH);
-  const back = () => b.stack.length > 1 && b.stack.pop();
+  const back = () => (b.stack.length > 1 ? b.stack.pop() : b.toList && (b.done = true));
   b.status = '';
 
   if(b.prompt) return promptEvent(b, ev);
@@ -2602,7 +2602,7 @@ async function openRepl(vars) {
 /**
  * shell: explores a C project in the call-graph browser, reading it as the user goes.
  * arg is a directory or a source file (the one with main), symbol the first name to show,
- * default main, else the first function of the start file.
+ * else a list of the functions is the top level.
  */
 function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
   const p = Project.from(arg, { include });
@@ -2654,22 +2654,7 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
 
   const rel = f => path.relative(p.root, f);
   const firstIn = file => [...p.ids.values()].filter(e => e.declaration?.kind == 'function' && e.declaration.file == rel(file)).sort((a, b) => a.declaration.line - b.declaration.line)[0]?.name;
-  let name = symbol;
-
   if(p.start) p.open(p.start);
-
-  if(!name) {
-    name = p.ids.get('main')?.declaration ? 'main' : p.start ? firstIn(p.start) : null;
-
-    if(!name) {
-      const c = p.files().find(f => f.endsWith('.c'));
-
-      if(c) {
-        p.scan(c);
-        name = firstIn(c);
-      }
-    }
-  }
 
   const extra = {
     raw: true,
@@ -2724,14 +2709,41 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
   };
   const args = d => [...ownDefines(d, base)].map(([n, v]) => (v == '1' ? `-D ${n}` : `-D ${n}=${v}`)).join(' ');
   const start = args(defines ?? new Map());
-  const ok = name && browse(p.ids, name, extra);
+  /* the browser starts from the defines the last one left */
+  const show = name => {
+    const ok = browse(p.ids, name, extra);
 
-  if(ok && extra.result && args(extra.result) != start) console.log(`extract-c.js: defines: ${args(extra.result) || '(none)'}`);
+    if(ok) extra.defines = extra.result;
 
-  if(!ok) {
-    console.log(`extract-c.js: ${arg}: ${name ? `${name}: no function, type or macro of that name` : 'no function found to start from, name one: extract-c.js DIR NAME'}`);
-    return 1;
+    return ok;
+  };
+
+  if(symbol) {
+    if(!show(symbol)) {
+      console.log(`extract-c.js: ${arg}: ${symbol}: no function, type or macro of that name`);
+      return 1;
+    }
+  } else {
+    /* the top level: the functions of the file, or of all files of the project */
+    const files = (p.start ? [p.start] : p.files()).map(rel);
+    const items = functionItems(files, f => p.text(path.join(p.root, f)));
+
+    if(!items.length) {
+      console.log(`extract-c.js: ${arg}: no function found, name a type or macro: extract-c.js DIR NAME`);
+      return 1;
+    }
+
+    extra.toList = true;
+    runFunctionList(items, {
+      open(name, item) {
+        p.scan(path.join(p.root, item.file));
+        return show(name);
+      },
+      dir: 'split',
+    });
   }
+
+  if(extra.defines && args(extra.defines) != start) console.log(`extract-c.js: defines: ${args(extra.defines) || '(none)'}`);
 
   return 0;
 }
@@ -2830,7 +2842,7 @@ async function main(...args) {
 
     const ids = scan(files);
 
-    runFunctionList(functionItems(files), { open: name => browse(ids, name, { raw: true }), dir: splitDir ?? 'split' });
+    runFunctionList(functionItems(files), { open: name => browse(ids, name, { raw: true, toList: true }), dir: splitDir ?? 'split' });
     return 0;
   }
 
@@ -2841,7 +2853,8 @@ async function main(...args) {
   --tui                 list the functions of FILES, mark some and write each to its own file (-s DIR,
                         default split/), enter opens one in the call-graph browser
   --shell               explore a project in the call-graph browser, parsing files as they are
-                        needed: DIR or FILE (the one with main), NAME to start in (default main).
+                        needed. The top level lists the functions of FILE or of all files in DIR,
+                        enter opens one, esc comes back. With NAME it starts there.
                         Keys: Enter open, Tab next dependency, g goto a name, c callers, q quit
   -p, --pattern REGEXP  only functions/types whose name matches (default: all)
   -l, --list            print "file:line:column: name" instead of the source / IR

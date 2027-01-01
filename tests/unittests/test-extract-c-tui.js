@@ -21,10 +21,10 @@ const dir = mkdtempSync(`${std.getenv('TMPDIR') || '/tmp'}/extract-c-tui-`);
 const src = `${dir}/s.c`;
 writeFileSync(src, SOURCE);
 
-/* types keys into extract-c.js --tui, one every half second */
-const type = (keys, out) => {
+/* types keys into extract-c.js, one every half second */
+const type = (keys, out, args = `--tui -s ${out} ${src}`) => {
   const feed = keys.map(k => `sleep 0.5; printf '${k}'`).join('; ');
-  const p = std.popen(`(sleep 1; ${feed}) | timeout 30 script -qec "qjsm utilities/extract-c.js --tui -s ${out} ${src}" /dev/null 2>&1`, 'r');
+  const p = std.popen(`(sleep 1; ${feed}) | timeout 30 script -qec "qjsm utilities/extract-c.js ${args}" /dev/null 2>&1`, 'r');
   const text = p.readAsString();
 
   p.close();
@@ -68,6 +68,15 @@ await tests({
     assert(/filter: twi/.test(text));
     eq(existsSync(`${dir}/one/twice.c`), true);
     eq(existsSync(`${dir}/one/add.c`), false);
+  },
+  'the browser starts with the function list, esc comes back to it'() {
+    const text = type(['\\r', '\\033', 'q'], '', src);
+
+    /* the list is drawn, the browser opens add, then the list is drawn again */
+    const [before, ...after] = text.split('\x1b[?1000h');
+
+    assert(/2 of 2 functions/.test(before), text);
+    assert(after.length == 1 && /2 of 2 functions/.test(after[0]), text);
   },
 });
 

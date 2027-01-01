@@ -26,6 +26,9 @@
 	read function and file, two readers no longer share one text.
 	* lib/lang/c.js: OPENABLE, bodyRange() and recordInfo(), moved from
 	utilities/extract-c.js.
+	* utilities/extract-c.js: DIR or FILE without NAME starts with the
+	function list, one line each by file:line, esc at the first frame goes
+	back to it (with --tui too).
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

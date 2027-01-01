@@ -8,6 +8,19 @@ the code (and, where noted, by actually running it) — not just grepped.
 This supersedes the sparse root-level `TODO` file; its four items are folded in below (marked
 *(pre-existing)*).
 
+## extract-c: TUI and what else moves to lib/
+
+In this order, one commit each, tests first.
+
+1. (done) top level of the browser (`extract-c.js DIR|FILE` without NAME): the
+   function list of `utilities/lib/function-list.js`, one line per function sorted by
+   file:line, Enter opens it, Esc/Backspace at the first frame goes back to the list.
+2. **in progress** spinner: anything the TUI does that takes over 0.5 s shows a progress indicator
+   (`utilities/lib/spinner.js`, ticked from `lang/c.js` lex() and the project's loops).
+3. move the rest of the generic code of `extract-c.js` to `lib/lang/`: identAtColumn,
+   outlineItems, layoutOf/structRows (struct layout lookup), the -F record collection of
+   main(), the include-closure text and first-function lookup of shell(). UI stays.
+
 ## extract-js move and extract-c TUI (2027-01-01)
 
 - [x] move the JS source tools and their tests from `~/Sources/phalanx/tools` to `utilities/`

@@ -371,6 +371,14 @@ tests({
     const ev = parseInput('\x1b[A\x1b[<0;12;5M\x1b[<65;3;4M\x1b[<0;1;1m\x1b[Zq\r\x7f\x1b');
     eq(ev.map(e => (e.type == 'key' ? e.key : `${e.button}@${e.x},${e.y}${e.press ? '' : '!'}`)).join(' '), 'up left@12,5 wheeldown@3,4 left@1,1! shifttab q enter backspace esc');
   },
+  'esc at the first frame ends a browser that has a list above it'() {
+    for(const toList of [false, true]) {
+      const b = makeBrowser(findIdentifiers(CG_SRC, 'cg.c'), 'helper', cgRead, { toList });
+
+      browserEvent(b, { type: 'key', key: 'esc' }, renderBrowser(b, 70, 12, false));
+      eq(b.done, toList);
+    }
+  },
   'makeBrowser() is null for a function without a body'() {
     assert(makeBrowser(cgIds(), 'printf', cgRead) === null);
     assert(makeBrowser(cgIds(), 'mid', cgRead) !== null);
