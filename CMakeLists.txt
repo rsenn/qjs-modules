@@ -1502,6 +1502,7 @@ install(FILES
   utilities/lib/parse.js
   utilities/lib/script.js
   utilities/lib/source.js
+  utilities/lib/spinner.js
   utilities/lib/words.js
   utilities/lib/meriyah.js
   DESTINATION bin/lib)

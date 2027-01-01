@@ -1,0 +1,92 @@
+/* test-spinner.js: when utilities/lib/spinner.js draws, and who ticks it */
+import { createSpinner } from '../../utilities/lib/spinner.js';
+import { progress, setProgress } from 'lang/progress.js';
+import { lex } from 'lang/c.js';
+import { assert, eq, tests } from '../../lib/tinytest.js';
+
+/* a spinner on a clock the test moves, with what it wrote */
+function fake() {
+  const written = [],
+    clock = { t: 0 };
+  const busy = createSpinner({ write: s => written.push(s), now: () => clock.t });
+
+  return { busy, written, clock };
+}
+
+const at = (clock, t) => {
+  clock.t = t;
+  progress();
+};
+
+await tests({
+  'work under 500 ms writes nothing'() {
+    const { busy, written, clock } = fake();
+
+    eq(
+      busy('x', () => {
+        at(clock, 499);
+        return 7;
+      }),
+      7,
+    );
+    eq(written.length, 0);
+  },
+  'frames start at 500 ms, 100 ms apart, and the line is cleared'() {
+    const { busy, written, clock } = fake();
+
+    busy('reading', () => {
+      for(const t of [500, 550, 600]) at(clock, t);
+    });
+
+    eq(written.join('|'), '\r⠋ reading\x1b[K|\r⠙ reading\x1b[K|\r\x1b[K');
+  },
+  'a row is drawn with the cursor saved'() {
+    const { busy, written, clock } = fake();
+
+    busy('x', () => at(clock, 900), { row: 24 });
+
+    eq(written[0], '\x1b7\x1b[24;1H⠋ x\x1b[K\x1b8');
+    eq(written[1], '\x1b7\x1b[24;1H\x1b[K\x1b8');
+  },
+  'an inner busy() keeps the label and the time of the outer one'() {
+    const { busy, written, clock } = fake();
+
+    busy('outer', () => {
+      at(clock, 400);
+      busy('inner', () => at(clock, 500));
+    });
+
+    eq(written.length, 2);
+    assert(written[0].includes('outer'));
+  },
+  'a throw removes the hook and the line'() {
+    const { busy, written, clock } = fake();
+    let caught = false;
+
+    try {
+      busy('x', () => {
+        at(clock, 600);
+        throw new Error('no');
+      });
+    } catch(e) {
+      caught = true;
+    }
+
+    progress();
+    assert(caught);
+    eq(written.length, 2);
+  },
+  'lex() calls the hook while it reads'() {
+    let calls = 0;
+
+    setProgress(() => calls++);
+
+    try {
+      lex('int a;\n'.repeat(3000), 'a.c');
+    } finally {
+      setProgress(null);
+    }
+
+    assert(calls > 2);
+  },
+});

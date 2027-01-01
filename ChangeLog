@@ -29,6 +29,10 @@
 	* utilities/extract-c.js: DIR or FILE without NAME starts with the
 	function list, one line each by file:line, esc at the first frame goes
 	back to it (with --tui too).
+	* lib/lang/progress.js: new, a hook long loops call, used by lex() and
+	by the loops of lang/c/project.js.
+	* utilities/lib/spinner.js: new, extract-c.js shows it in the TUI when
+	work takes over 500 ms.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

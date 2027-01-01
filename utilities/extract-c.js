@@ -26,6 +26,7 @@ import { splitLib, joinLib, amalgamate, followUps } from 'lang/c/split.js';
 import { Project, preprocess, compilerDefines, compilerIncludes, ownDefines } from 'lang/c/project.js';
 import { expandPaths } from './lib/walk-files.js';
 import { functionFile, functionItems, runFunctionList } from './lib/function-list.js';
+import { createSpinner } from './lib/spinner.js';
 
 const COMMENT = new Set(['singleLineComment', 'multiLineComment']);
 
@@ -57,6 +58,10 @@ export function showable(v) {
 }
 
 const sourceCache = new Map();
+/* the spinner of the TUI, and the screen row it takes there */
+const busy = createSpinner();
+const bottomRow = () => ttyGetWinSize(1)?.[1] ?? 24;
+
 const readLines = file => {
   if(!sourceCache.has(file)) {
     let lines = null;
@@ -1889,7 +1894,7 @@ export function parseInput(s) {
  *   returns  true if the browser ran, false if `name` has no body in the scanned files
  */
 export function browse(ids, name, extra = {}) {
-  const b = makeBrowser(ids, name, extra.read ?? readLines, extra);
+  const b = busy('opening', () => makeBrowser(ids, name, extra.read ?? readLines, extra));
   const raw = extra.raw ?? false;
   if(!b) return false;
 
@@ -1910,13 +1915,13 @@ export function browse(ids, name, extra = {}) {
         size = ttyGetWinSize(1);
       } catch(e) {}
       const [cols, rows] = size ?? [80, 24];
-      const lay = renderBrowser(b, cols, rows);
+      const lay = busy('drawing', () => renderBrowser(b, cols, rows), { row: rows });
       b.layout = lay;
       out('\x1b[H' + lay.lines.map(l => l + '\x1b[K').join('\r\n') + '\x1b[J');
 
       const n = read(0, buf.buffer, 0, buf.length);
       if(n <= 0) break;
-      for(const ev of parseInput(String.fromCharCode(...buf.slice(0, n)))) browserEvent(b, ev, lay);
+      busy('working', () => parseInput(String.fromCharCode(...buf.slice(0, n))).forEach(ev => browserEvent(b, ev, lay)), { row: rows });
     }
   } finally {
     if(raw) ttySetRaw(0, true);
@@ -2654,7 +2659,7 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
 
   const rel = f => path.relative(p.root, f);
   const firstIn = file => [...p.ids.values()].filter(e => e.declaration?.kind == 'function' && e.declaration.file == rel(file)).sort((a, b) => a.declaration.line - b.declaration.line)[0]?.name;
-  if(p.start) p.open(p.start);
+  if(p.start) busy('parsing', () => p.open(p.start));
 
   const extra = {
     raw: true,
@@ -2725,8 +2730,9 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
     }
   } else {
     /* the top level: the functions of the file, or of all files of the project */
-    const files = (p.start ? [p.start] : p.files()).map(rel);
-    const items = functionItems(files, f => p.text(path.join(p.root, f)));
+    const items = busy('listing functions', () =>
+      functionItems((p.start ? [p.start] : p.files()).map(rel), f => p.text(path.join(p.root, f))),
+    );
 
     if(!items.length) {
       console.log(`extract-c.js: ${arg}: no function found, name a type or macro: extract-c.js DIR NAME`);
@@ -2736,7 +2742,7 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
     extra.toList = true;
     runFunctionList(items, {
       open(name, item) {
-        p.scan(path.join(p.root, item.file));
+        busy(`parsing ${item.file}`, () => p.scan(path.join(p.root, item.file)), { row: bottomRow() });
         return show(name);
       },
       dir: 'split',
@@ -2840,9 +2846,9 @@ async function main(...args) {
       return 1;
     }
 
-    const ids = scan(files);
+    const [ids, items] = busy('parsing', () => [scan(files), functionItems(files)]);
 
-    runFunctionList(functionItems(files), { open: name => browse(ids, name, { raw: true, toList: true }), dir: splitDir ?? 'split' });
+    runFunctionList(items, { open: name => browse(ids, name, { raw: true, toList: true }), dir: splitDir ?? 'split' });
     return 0;
   }
 

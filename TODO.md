@@ -15,11 +15,21 @@ In this order, one commit each, tests first.
 1. (done) top level of the browser (`extract-c.js DIR|FILE` without NAME): the
    function list of `utilities/lib/function-list.js`, one line per function sorted by
    file:line, Enter opens it, Esc/Backspace at the first frame goes back to the list.
-2. **in progress** spinner: anything the TUI does that takes over 0.5 s shows a progress indicator
-   (`utilities/lib/spinner.js`, ticked from `lang/c.js` lex() and the project's loops).
+2. (done) spinner: work over 0.5 s shows a progress indicator (`utilities/lib/spinner.js`, ticked
+   through `lib/lang/progress.js` by lex() and the project's loops). A `popen` or one long loop
+   that calls no `progress()` does not animate it.
 3. move the rest of the generic code of `extract-c.js` to `lib/lang/`: identAtColumn,
    outlineItems, layoutOf/structRows (struct layout lookup), the -F record collection of
    main(), the include-closure text and first-function lookup of shell(). UI stays.
+4. include-first exploration, lazy clang AST. Request: "explore the source interdependencies first
+   only by #include, the files they include and their siblings and by C lexing only ... clang AST
+   generation is done 1x per compilation unit, but lazily, only when needed ... and the generated AST
+   should be cleaned up to remove the redundancies it has with other compilation units".
+   - explore from the start file by the `#include` closure plus siblings (same base name, `.c`/`.h`),
+     in place of the whole-tree word index `Project.mentions()`.
+   - `lib/lang/c/clang.js` has dump() and index() already: one dump per `.c` unit, cached, only when
+     the lexer cannot answer.
+   - keep each header and system declaration once, drop the copies of later units before storing.
 
 ## extract-js move and extract-c TUI (2027-01-01)
 

@@ -97,6 +97,15 @@ unimplemented(ids, 'lib/str.h');    // prototypes to drop from the header
 Limits: callers outside the scanned files (tests, other projects) and calls
 produced by macros are not seen.
 
+## lang/progress.js
+
+A hook for long loops, so a UI can show that work goes on. `lex()` and the loops of `lang/c/project.js` call it.
+
+| Export | Does |
+|---|---|
+| `setProgress(fn)` | sets the function `progress()` calls, `null` for none, returns the one before |
+| `progress()` | calls it, does nothing when none is set |
+
 ## lang/graph.js
 
 The call graph over any index, from `lang/c.js`, `lang/c/clang.js`,
