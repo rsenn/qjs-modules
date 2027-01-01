@@ -426,6 +426,52 @@ try {
       eq(p.providers.length, 1);
     },
 
+    'ComposableProvider: mkdirSync in a lower directory (non-recursive)'() {
+      const top = new MemoryProvider();
+      const bottom = new MemoryProvider();
+      bottom.mkdirSync('/d');
+      const v = create(new ComposableProvider([top, bottom]));
+      v.mkdirSync('/d/n');
+      assert(top.existsSync('/d/n'));
+      assert(bottom.existsSync('/d'));
+      assert(v.statSync('/d/n').isDirectory());
+    },
+
+    'ComposableProvider: mkdirSync recursive in a lower directory'() {
+      const top = new MemoryProvider();
+      const bottom = new MemoryProvider();
+      bottom.mkdirSync('/d');
+      const v = create(new ComposableProvider([top, bottom]));
+      v.mkdirSync('/d/x/y/z', { recursive: true });
+      assert(top.existsSync('/d/x/y/z'));
+      assert(top.existsSync('/d/x'));
+      assert(top.existsSync('/d/x/y'));
+      assert(v.statSync('/d/x/y/z').isDirectory());
+    },
+
+    'ComposableProvider: mkdirSync non-recursive with missing parent throws ENOENT'() {
+      const top = new MemoryProvider();
+      const bottom = new MemoryProvider();
+      const v = create(new ComposableProvider([top, bottom]));
+      throws(() => v.mkdirSync('/missing/child'), 'ENOENT');
+    },
+
+    'ComposableProvider: mkdirSync non-recursive with file parent throws ENOTDIR'() {
+      const top = new MemoryProvider();
+      const bottom = new MemoryProvider();
+      bottom.writeFileSync('/f', 'x');
+      const v = create(new ComposableProvider([top, bottom]));
+      throws(() => v.mkdirSync('/f/child'), 'ENOTDIR');
+    },
+
+    'ComposableProvider: mkdirSync recursive with file ancestor throws ENOTDIR'() {
+      const top = new MemoryProvider();
+      const bottom = new MemoryProvider();
+      bottom.writeFileSync('/f', 'x');
+      const v = create(new ComposableProvider([top, bottom]));
+      throws(() => v.mkdirSync('/f/x/y', { recursive: true }), 'ENOTDIR');
+    },
+
     /* --- ArchiveProvider --- */
 
     'ArchiveProvider: read-only view of a tar file'() {

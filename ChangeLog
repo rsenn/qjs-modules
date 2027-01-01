@@ -1,5 +1,16 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/vfs.js (ComposableProvider.#parents, ComposableProvider.mkdirSync):
+	Fix mkdirSync to create parent directories in the first layer when the
+	parent exists in a lower layer.  Non-recursive mkdirSync now requires
+	the immediate parent to exist in some layer (ENOENT if missing,
+	ENOTDIR if a file).  Recursive mkdirSync finds the first existing
+	ancestor in any layer and creates all intermediate directories in the
+	first layer.
+	* tests/unittests/test-vfs.js: Add tests for mkdirSync in ComposableProvider
+	with lower-layer directories, including non-recursive, recursive, and
+	error cases (ENOENT, ENOTDIR).
+
 	* utilities/extract-js.js, utilities/move-function.js, utilities/split-top.js,
 	utilities/wrap-arrow.js, utilities/wrap-phase.js, utilities/hoist-main.js,
 	utilities/live-reads.js, utilities/lib-imports.js, utilities/lib/: moved here
