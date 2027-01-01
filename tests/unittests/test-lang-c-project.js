@@ -1,5 +1,5 @@
 import { assert, eq, tests } from '../../lib/tinytest.js';
-import { Project, compileFlags } from '../../lib/lang/c/project.js';
+import { Project, compileFlags, preprocess } from '../../lib/lang/c/project.js';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'fs';
 import { dirname, join, relative } from 'path';
 import { getenv } from 'std';
@@ -207,6 +207,27 @@ tests({
           .join(),
         'main',
       );
+    });
+  },
+
+  'preprocess() keeps the lines of the file and throws on a missing include'() {
+    withProject(dir => {
+      const file = join(dir, 'pre.c');
+
+      writeFileSync(file, '#include "inc/types.h"\nint a[LIMIT];\n');
+      eq(preprocess('cc -E', file, [dir]).split('\n')[1], 'int a[10];');
+
+      writeFileSync(file, '#include "no-such.h"\n');
+
+      let message;
+
+      try {
+        preprocess('cc -E 2>/dev/null', file, []);
+      } catch(e) {
+        message = e.message;
+      }
+
+      assert(message?.includes(file));
     });
   },
 });

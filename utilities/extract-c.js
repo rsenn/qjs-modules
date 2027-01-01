@@ -23,7 +23,7 @@ import { clamp } from 'terminal/internal';
 import { Screen } from 'terminal/screen';
 import process from 'process';
 import { splitLib, joinLib, amalgamate, followUps } from 'lang/c/split.js';
-import { Project } from 'lang/c/project.js';
+import { Project, preprocess } from 'lang/c/project.js';
 import { expandPaths } from './lib/walk-files.js';
 import { functionFile, functionItems, runFunctionList } from './lib/function-list.js';
 
@@ -563,43 +563,6 @@ function countTest(expr) {
   if(!(m = /^\s*(<=|>=|==|!=|<|>|=)?\s*(\d+)\s*$/.exec(expr))) return null;
   const v = +m[2];
   return { '<=': n => n <= v, '>=': n => n >= v, '<': n => n < v, '>': n => n > v, '!=': n => n != v }[m[1]] ?? (n => n == v);
-}
-
-/**
- * Runs `prog` (e.g. `cpp`, `gcc -E`) on `file` and returns the text of `file` alone: lines of
- * included headers are dropped, the rest stay on the line they came from (via the `# N "file"`
- * markers), so positions match the original file. Macros are expanded, `#define`s are gone.
- * Returns null with a message on stderr if the preprocessor fails.
- */
-function preprocess(prog, file, includes) {
-  const quote = v => `'${v.replace(/'/g, `'\\''`)}'`;
-  const f = popen(`${prog} ${includes.map(d => '-I' + quote(d)).join(' ')} ${quote(file)}`, 'r');
-  const text = f.readAsString();
-  if(f.close() != 0) {
-    err.puts(`extract-c.js: ${prog} failed on ${file}\n`);
-    return null;
-  }
-
-  const out = [];
-  let main = null,
-    mine = false,
-    no = 1;
-
-  for(const l of text.split('\n')) {
-    const m = /^# (\d+) "((?:[^"\\]|\\.)*)"/.exec(l);
-
-    if(m) {
-      no = +m[1];
-      if(main === null && !m[2].startsWith('<')) main = m[2];
-      mine = m[2] === main;
-      continue;
-    }
-
-    if(mine) out[no - 1] = l;
-    no++;
-  }
-
-  return Array.from(out, l => l ?? '').join('\n');
 }
 
 /** Example `jq` queries for the JSON just written to `file`; `mode` is 'identifiers', 'types' or 'records' (-F alone). */
@@ -3176,7 +3139,12 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
         err.puts('extract-c.js: cannot preprocess standard input\n');
         return 1;
       }
-      if((code = preprocess(prog, arg, includes)) === null) return 1;
+      try {
+        code = preprocess(prog, arg, includes);
+      } catch(e) {
+        err.puts(`extract-c.js: ${e.message}\n`);
+        return 1;
+      }
     }
 
     if(identifiers) {

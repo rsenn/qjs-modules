@@ -18,6 +18,8 @@
 	* tests/unittests/test-extract-c-tui.js: items and a run on a pty.
 	* lib/lang/c.js: LOC_MODES, SRC, placed(), placedIdentifier() and
 	endPos(), moved from utilities/extract-c.js.
+	* lib/lang/c/project.js: preprocess(), moved from utilities/extract-c.js,
+	throws instead of printing.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

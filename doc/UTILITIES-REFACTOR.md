@@ -804,7 +804,7 @@ Functions move as they are, `extract-c.js` imports them back. One commit each, w
 
 ### E5: `preprocess` to `lang/c/project.js`
 
-- [ ] done
+- [x] done
 
 **Files:** `utilities/extract-c.js`, `lib/lang/c/project.js`,
 `tests/unittests/test-lang-c-project.js`.
