@@ -73,6 +73,10 @@
 	* lib/terminal/keys.js: keysQueued().
 	* tests/unittests/test-extract-c-cache.js: new.
 	* CMakeLists.txt: install parse-cache.js.
+	* utilities/lib/walk-files.js: expandPaths() lists a file once, however
+	often and however spelled it is named, extract-c.js --tui . a.c showed
+	every function of a.c twice.
+	* tests/unittests/test-walk-files.js: cover it.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

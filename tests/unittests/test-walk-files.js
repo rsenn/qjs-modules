@@ -1,6 +1,6 @@
 import { expandPaths, walkFiles } from '../../utilities/lib/walk-files.js';
 import { eq, tests } from '../../lib/tinytest.js';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { getenv } from 'std';
 
 function tree(fn) {
@@ -24,6 +24,13 @@ tests({
       eq('a.h b.c node_modules/d.c src/c.c', rel([...walkFiles(dir + '/', source)]));
       eq('a.h b.c src/c.c', rel([...walkFiles(dir, source, name => name == 'node_modules')]));
       eq('', [...walkFiles(dir + '/none', source)].join());
+    });
+  },
+  'expandPaths() lists a file once, as first named'() {
+    tree((dir, rel) => {
+      symlinkSync(`${dir}/b.c`, `${dir}/src/link.c`);
+      eq('a.h b.c src/c.c', rel(expandPaths([dir, `${dir}/./b.c`, `${dir}/src`, `${dir}/src/../a.h`], source, name => name == 'node_modules')));
+      eq('x.c -', expandPaths(['x.c', '-', 'x.c', '-'], source).join(' '));
     });
   },
   'expandPaths() keeps what is not a directory'() {
