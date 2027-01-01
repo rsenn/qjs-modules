@@ -733,9 +733,16 @@ function openFrame(b, name) {
   const { from, to } = bodyRange(info, name, d);
   const lines = info.lines.slice(from - 1, to);
 
-  const isType = n => TYPES.has((b.ids.peek ? b.ids.peek(n) : b.ids.get(n))?.declaration?.kind);
-  const sites = dependencies(b.ids, name)
-    .filter(s => s.file == d.file && s.line >= from && s.line <= to && (TYPES.has(d.kind) || !isType(s.name)))
+  const inside = dependencies(b.ids, name).filter(s => s.file == d.file && s.line >= from && s.line <= to);
+  // a name nothing parsed declares yet is a type if it stands where one does
+  const typed = new Set(inside.filter(s => s.type).map(s => s.name));
+  const isType = n => {
+    const kind = (b.ids.peek ? b.ids.peek(n) : b.ids.get(n))?.declaration?.kind;
+
+    return kind ? TYPES.has(kind) : typed.has(n);
+  };
+  const sites = inside
+    .filter(s => TYPES.has(d.kind) || !isType(s.name))
     .map(s => ({ ...s, callee: s.name, open: canOpen(b.ids, s.name) }));
 
   const e = b.ids.peek ? b.ids.peek(name) : b.ids.get(name);

@@ -87,6 +87,10 @@
 	not there says which.
 	* tests/unittests/test-extract-c-cache.js, test-extract-c-tui.js: cover
 	it.
+	* lib/lang/c.js (findIdentifiers): a use in a declaration
+	specifier, parameter type or cast is marked as a type.
+	* utilities/extract-c.js (openFrame): such a use is no dependency of
+	a function, also while the file declaring the type is unparsed.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

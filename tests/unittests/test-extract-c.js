@@ -145,6 +145,12 @@ tests({
 
     eq(b.stack[0].sites.map(s => s.name).join(), 'twice');
   },
+  'a type no parsed file declares is no dependency either'() {
+    const src = 'void f(T1 *p)\n{\n  undefined8 *q;\n  q = (undefined1 *)p;\n  (**(code **)(*p + 8))(q);\n  g((ulong)q, sizeof(T2 *), LIMIT);\n}\n';
+    const b = makeBrowser(findIdentifiers(src, 't.c'), 'f', () => src.split('\n'));
+
+    eq(b.stack[0].sites.map(s => s.name).join(), 'g,LIMIT');
+  },
   'the browser opens a struct and descends into the types it uses'() {
     const b = makeBrowser(findIdentifiers(DEP_SRC, 'd.c'), 'Pair', depRead);
     const lay = () => renderBrowser(b, 70, 12, false);
