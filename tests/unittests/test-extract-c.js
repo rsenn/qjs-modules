@@ -139,6 +139,12 @@ tests({
       }
     }
   },
+  'the types a function names are not its dependencies'() {
+    const src = 'typedef int word_t;\nstatic int twice(int a) { return a; }\nword_t use(word_t w) {\n  return twice(w);\n}\n';
+    const b = makeBrowser(findIdentifiers(src, 't.c'), 'use', () => src.split('\n'));
+
+    eq(b.stack[0].sites.map(s => s.name).join(), 'twice');
+  },
   'the browser opens a struct and descends into the types it uses'() {
     const b = makeBrowser(findIdentifiers(DEP_SRC, 'd.c'), 'Pair', depRead);
     const lay = () => renderBrowser(b, 70, 12, false);

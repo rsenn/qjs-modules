@@ -77,6 +77,11 @@
 	often and however spelled it is named, extract-c.js --tui . a.c showed
 	every function of a.c twice.
 	* tests/unittests/test-walk-files.js: cover it.
+	* utilities/extract-c.js: the types a function or macro names are no
+	dependencies of it in the browser.
+	* lib/lang/c.js: addIdentifiers() resets the call graph, a function
+	opened after more files were parsed showed no dependencies.
+	* tests/unittests/test-extract-c.js, test-extract-c-cache.js: cover both.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

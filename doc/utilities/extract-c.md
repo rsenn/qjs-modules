@@ -279,9 +279,12 @@ click/Enter open · … · q quit               keys / status
 | `q`, Ctrl-C, Ctrl-D | quit |
 
 Every dependency in the body is highlighted: bright and underlined where it can be opened
-(a function, macro, struct/union/enum or typedef defined in the scanned files), dim underlined
+(a function, macro or variable defined in the scanned files), dim underlined
 otherwise (`printf`, variables). Tab / ← → skip the dim ones; clicking one says why nothing
 opens. A struct, typedef, enum or macro opens just like a function, showing its own body.
+
+The types a function or macro names (its parameters, locals, casts) are not dependencies: they are not highlighted or
+counted. `g NAME` opens one, and in a type's own view the types it is built from are highlighted.
 
 ### Design
 

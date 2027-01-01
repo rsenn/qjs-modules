@@ -3,7 +3,7 @@ import * as std from 'std';
 import { setenv } from 'std';
 import { sleep } from 'os';
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'fs';
-import { addIdentifiers, packIdentifiers, findIdentifiers, scan } from '../../lib/lang/c.js';
+import { addIdentifiers, packIdentifiers, findIdentifiers, dependencies, scan } from '../../lib/lang/c.js';
 import { loadIdentifiers, loadList, startIndex, store } from '../../utilities/lib/parse-cache.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
 
@@ -50,6 +50,15 @@ await tests({
     for(const f of files) addIdentifiers(ids, JSON.parse(JSON.stringify(packIdentifiers(findIdentifiers(std.loadFile(f), f)))), f);
 
     eq(canonical([...ids]), canonical([...scan(files)]));
+  },
+  'the call graph sees what is added later'() {
+    const ids = new Map(),
+      add = (name, code) => addIdentifiers(ids, packIdentifiers(findIdentifiers(code, name)), name);
+
+    add('a.c', 'void a(void) { x(); }\n');
+    eq(dependencies(ids, 'a').length, 1);
+    add('b.c', 'void b(void) { y(); }\n');
+    eq(dependencies(ids, 'b').length, 1);
   },
   'a child parses, the next time the cache answers'() {
     const first = startIndex(files, 'utilities/extract-c.js');

@@ -717,9 +717,12 @@ function inactiveRanges(b, file) {
 
 const inRanges = (ranges, line) => ranges.some(r => line >= r.from && line <= r.to);
 
+const TYPES = new Set(['typedef', 'struct', 'union', 'class', 'enum']);
+
 /**
  * The browser's view of one declaration (function, macro, struct/union/enum/typedef): its source
  * lines and every dependency used inside them; `open` marks those that can be descended into.
+ * The types a function or macro names are no dependencies of it, a type's are.
  */
 function openFrame(b, name) {
   const d = b.ids.get(name)?.declaration;
@@ -729,8 +732,9 @@ function openFrame(b, name) {
   const { from, to } = bodyRange(info, name, d);
   const lines = info.lines.slice(from - 1, to);
 
+  const isType = n => TYPES.has((b.ids.peek ? b.ids.peek(n) : b.ids.get(n))?.declaration?.kind);
   const sites = dependencies(b.ids, name)
-    .filter(s => s.file == d.file && s.line >= from && s.line <= to)
+    .filter(s => s.file == d.file && s.line >= from && s.line <= to && (TYPES.has(d.kind) || !isType(s.name)))
     .map(s => ({ ...s, callee: s.name, open: canOpen(b.ids, s.name) }));
 
   const e = b.ids.peek ? b.ids.peek(name) : b.ids.get(name);
