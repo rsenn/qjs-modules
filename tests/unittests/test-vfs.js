@@ -498,6 +498,125 @@ try {
       eq(v.readFileSync('/dir/two.txt', 'utf8'), 'content-two');
       eq(json(v.readdirSync('/dir').sort()), '["three.txt","two.txt"]');
     },
+
+    'ZipProvider: deflate zip'() {
+      const DEFLATE_ZIP_B64 = "UEsDBBQAAAAIAKtJIV6GphA2BwAAAAUAAAAJAAAAdG9wL2EudHh0y0jNyckHAFBLAwQUAAAACACrSSFeQxF3OgcAAAAFAAAACQAAAHRvcC9iLnR4dCvPL8pJAQBQSwECFAMUAAAACACrSSFehqYQNgcAAAAFAAAACQAAAAAAAAAAAAAAgAEAAAAAdG9wL2EudHh0UEsBAhQDFAAAAAgAq0khXkMRdzoHAAAABQAAAAkAAAAAAAAAAAAAAIABLgAAAHRvcC9iLnR4dFBLBQYAAAAAAgACAG4AAABcAAAAAAA=";
+      const binary = atob(DEFLATE_ZIP_B64);
+      const bytes = new Uint8Array(binary.length);
+      for(let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const { ZipBuffer } = require('../../lib/zlib.js');
+      const zip = new ZipBuffer(bytes);
+      const v = create(new vfs.ZipProvider(zip));
+      
+      // zip.keys() returns central directory entries, "top" is implied
+      eq(json(zip.keys().sort()), '["top/a.txt","top/b.txt"]');
+      eq(v.readFileSync('/top/a.txt', 'utf8'), 'hello');
+      eq(v.readFileSync('/top/b.txt', 'utf8'), 'world');
+      eq(json(v.readdirSync('/').sort()), '["top"]');
+      eq(json(v.readdirSync('/top').sort()), '["a.txt","b.txt"]');
+      
+      const statTop = v.statSync('/top');
+      assert(statTop.isDirectory());
+      eq(statTop.mode & 0o777, 0o755);
+      
+      const statA = v.statSync('/top/a.txt');
+      assert(statA.isFile());
+      eq(statA.size, 5);
+    },
+
+    'ZipProvider: stored zip'() {
+      const STORED_ZIP_B64 = "UEsDBBQAAAAAAK1JIV4dc+5tDgAAAA4AAAAKAAAAc3RvcmVkLnR4dHN0b3JlZCBjb250ZW50UEsBAhQDFAAAAAAArUkhXh1z7m0OAAAADgAAAAoAAAAAAAAAAAAAAIABAAAAAHN0b3JlZC50eHRQSwUGAAAAAAEAAQA4AAAANgAAAAAA";
+      const binary = atob(STORED_ZIP_B64);
+      const bytes = new Uint8Array(binary.length);
+      for(let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const { ZipBuffer } = require('../../lib/zlib.js');
+      const zip = new ZipBuffer(bytes);
+      const v = create(new vfs.ZipProvider(zip));
+      
+      eq(v.readFileSync('/stored.txt', 'utf8'), 'stored content');
+      eq(v.statSync('/stored.txt').size, 14);
+    },
+
+    'ZipProvider: symlink entry read as file'() {
+      const SYMLINK_ZIP_B64 = "UEsDBBQAAAAIAAAAIQBJuqQADAAAAAoAAAAIAAAAbGluay50eHQrSSxKTy3RK6koAQBQSwECFAMUAAAACAAAACEASbqkAAwAAAAKAAAACAAAAAAAAAAAAAAA/6EAAAAAbGluay50eHRQSwUGAAAAAAEAAQA2AAAAMgAAAAAA";
+      const binary = atob(SYMLINK_ZIP_B64);
+      const bytes = new Uint8Array(binary.length);
+      for(let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const { ZipBuffer } = require('../../lib/zlib.js');
+      const zip = new ZipBuffer(bytes);
+      const v = create(new vfs.ZipProvider(zip));
+      
+      const content = v.readFileSync('/link.txt');
+      eq(new TextDecoder().decode(content), 'target.txt');
+    },
+
+    'ZipProvider: implied directories'() {
+      const DEFLATE_ZIP_B64 = "UEsDBBQAAAAIAKtJIV6GphA2BwAAAAUAAAAJAAAAdG9wL2EudHh0y0jNyckHAFBLAwQUAAAACACrSSFeQxF3OgcAAAAFAAAACQAAAHRvcC9iLnR4dCvPL8pJAQBQSwECFAMUAAAACACrSSFehqYQNgcAAAAFAAAACQAAAAAAAAAAAAAAgAEAAAAAdG9wL2EudHh0UEsBAhQDFAAAAAgAq0khXkMRdzoHAAAABQAAAAkAAAAAAAAAAAAAAIABLgAAAHRvcC9iLnR4dFBLBQYAAAAAAgACAG4AAABcAAAAAAA=";
+      const binary = atob(DEFLATE_ZIP_B64);
+      const bytes = new Uint8Array(binary.length);
+      for(let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const { ZipBuffer } = require('../../lib/zlib.js');
+      const zip = new ZipBuffer(bytes);
+      const v = create(new vfs.ZipProvider(zip));
+      
+      // 'top/' is implied by 'top/a.txt' and 'top/b.txt'
+      assert(v.statSync('/top').isDirectory());
+      eq(v.statSync('/top').mode & 0o777, 0o755);
+    },
+
+    'ZipProvider: errors'() {
+      const DEFLATE_ZIP_B64 = "UEsDBBQAAAAIAKtJIV6GphA2BwAAAAUAAAAJAAAAdG9wL2EudHh0y0jNyckHAFBLAwQUAAAACACrSSFeQxF3OgcAAAAFAAAACQAAAHRvcC9iLnR4dCvPL8pJAQBQSwECFAMUAAAACACrSSFehqYQNgcAAAAFAAAACQAAAAAAAAAAAAAAgAEAAAAAdG9wL2EudHh0UEsBAhQDFAAAAAgAq0khXkMRdzoHAAAABQAAAAkAAAAAAAAAAAAAAIABLgAAAHRvcC9iLnR4dFBLBQYAAAAAAgACAG4AAABcAAAAAAA=";
+      const binary = atob(DEFLATE_ZIP_B64);
+      const bytes = new Uint8Array(binary.length);
+      for(let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const { ZipBuffer } = require('../../lib/zlib.js');
+      const zip = new ZipBuffer(bytes);
+      const v = create(new vfs.ZipProvider(zip));
+      
+      throws(() => v.statSync('/missing'), 'ENOENT');
+      throws(() => v.readdirSync('/top/a.txt'), 'ENOTDIR');
+      throws(() => v.readFileSync('/top'), 'EISDIR');
+      throws(() => v.readFileSync('/top/a.txt/x'), 'ENOENT');
+    },
+
+    'ZipProvider: validates ZipBuffer'() {
+      const { ZipProvider } = vfs;
+      try {
+        new ZipProvider({});
+        fail('should have thrown');
+      } catch(e) {
+        eq(e.name, 'TypeError');
+      }
+      try {
+        new ZipProvider("not a zipbuffer");
+        fail('should have thrown');
+      } catch(e) {
+        eq(e.name, 'TypeError');
+      }
+    },
+
+    'ZipProvider: composable with MemoryProvider on top'() {
+      const DEFLATE_ZIP_B64 = "UEsDBBQAAAAIAKtJIV6GphA2BwAAAAUAAAAJAAAAdG9wL2EudHh0y0jNyckHAFBLAwQUAAAACACrSSFeQxF3OgcAAAAFAAAACQAAAHRvcC9iLnR4dCvPL8pJAQBQSwECFAMUAAAACACrSSFehqYQNgcAAAAFAAAACQAAAAAAAAAAAAAAgAEAAAAAdG9wL2EudHh0UEsBAhQDFAAAAAgAq0khXkMRdzoHAAAABQAAAAkAAAAAAAAAAAAAAIABLgAAAHRvcC9iLnR4dFBLBQYAAAAAAgACAG4AAABcAAAAAAA=";
+      const binary = atob(DEFLATE_ZIP_B64);
+      const bytes = new Uint8Array(binary.length);
+      for(let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const { ZipBuffer } = require('../../lib/zlib.js');
+      const zip = new ZipBuffer(bytes);
+      
+      const v = create(new ComposableProvider([new MemoryProvider(), new vfs.ZipProvider(zip)]));
+      
+      // Read from zip
+      eq(v.readFileSync('/top/a.txt', 'utf8'), 'hello');
+      
+      // Write shadows
+      v.writeFileSync('/top/a.txt', 'patched');
+      eq(v.readFileSync('/top/a.txt', 'utf8'), 'patched');
+      
+      // New file in memory layer
+      v.writeFileSync('/new.txt', 'new');
+      eq(v.readFileSync('/new.txt', 'utf8'), 'new');
+      eq(json(v.readdirSync('/').sort()), '["new.txt","top"]');
+    },
   });
 } finally {
   rmrf(ROOT);

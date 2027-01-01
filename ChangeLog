@@ -1,5 +1,17 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/vfs.js (ZipProvider): new VirtualProvider over a ZipBuffer
+	(from lib/zlib.js).  Validates by Object.prototype.toString tag.
+	Provides statSync, lstatSync, readdirSync, readFileSync.
+	Directories are explicit or implied by deeper names; mode = type
+	bits | (entry.mode permission bits or 0o755/0o644); symlink
+	entries read as files containing the target.  Errors: ENOENT,
+	ENOTDIR, EISDIR.  Exported named and on default export.
+	* tests/unittests/test-vfs.js: add ZipProvider tests with base64
+	fixtures (deflate, stored, symlink, implied dirs, errors,
+	composable with MemoryProvider).
+	* doc/js/vfs.md: update documentation.
+
 	* lib/zlib.js: new module with ZipBuffer class for reading zip
 	archives, plus re-exports inflateRawSync and crc32 from the native
 	deflate module.  ZipBuffer(bytes) parses the central directory,
