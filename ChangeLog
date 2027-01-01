@@ -1,5 +1,9 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/vfs.js (ComposableProvider.symlinkSync): A link created over
+	a deleted lower-layer entry is visible.
+	* tests/unittests/test-vfs.js: Cover it for a file and a symlink.
+
 	* lib/vfs.js (ZipProvider): new VirtualProvider over a ZipBuffer
 	(from lib/zlib.js).  Validates by Object.prototype.toString tag.
 	Provides statSync, lstatSync, readdirSync, readFileSync.

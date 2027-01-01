@@ -617,6 +617,22 @@ try {
       eq(v.readFileSync('/new.txt', 'utf8'), 'new');
       eq(json(v.readdirSync('/').sort()), '["new.txt","top"]');
     },
+
+    'ComposableProvider: symlinkSync over a deleted lower entry'() {
+      const bottom = new MemoryProvider();
+      bottom.writeFileSync('/file', 'old');
+      bottom.symlinkSync('file', '/link');
+      const v = create(new ComposableProvider([new MemoryProvider(), bottom]));
+
+      /* a link is followed inside its own layer, so the target is on top */
+      v.writeFileSync('/other', 'new');
+      for(const name of ['/file', '/link']) {
+        v.unlinkSync(name);
+        v.symlinkSync('other', name);
+        eq(v.readlinkSync(name), 'other');
+        eq(v.readFileSync(name, 'utf8'), 'new');
+      }
+    },
   });
 } finally {
   rmrf(ROOT);

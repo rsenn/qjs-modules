@@ -20,6 +20,21 @@ Asked by shish (tools/dryrun.js). Task files: `handoff/zip-provider/`, in order:
 Afterwards: compare with node 26 `--experimental-vfs` and run shish `tools/dryrun.js`
 on a zip.
 
+## vfs: fixes asked by the shish session (2027-01-01)
+
+Wait until the zip-provider task Z5 (handoff/zip-provider/task-Z5.txt, phalanx
+planner) is committed: it edits lib/vfs.js too.
+
+- [x] ComposableProvider.symlinkSync does not clear the whiteout: after
+  unlinkSync of a lower file or symlink, symlinkSync on the same path stays
+  hidden (readlinkSync ENOENT). node 26 shows the new link. Add a test to
+  tests/unittests/test-vfs.js.
+- not requested as fixes, for the author to decide:
+  - ArchiveProvider rejects a whole zip holding one non-ASCII name
+    ("Pathname cannot be converted from UTF-8 to current locale")
+  - qjsm exits 0 silently on a top-level await of an async function that
+    throws before its first await
+
 ## extract-c: TUI and what else moves to lib/
 
 In this order, one commit each, tests first.
