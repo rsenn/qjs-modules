@@ -71,6 +71,11 @@ await tests({
     eq(existsSync(`${dir}/one/twice.c`), true);
     eq(existsSync(`${dir}/one/add.c`), false);
   },
+  'a file that is not there is named'() {
+    const text = type(['q'], '', `--tui ${src} nothing`);
+
+    assert(/extract-c\.js: nothing: no such file or directory/.test(text), text);
+  },
   'the browser starts with the function list, esc comes back to it'() {
     const text = type(['\\r', '\\033', 'q'], '', src);
 

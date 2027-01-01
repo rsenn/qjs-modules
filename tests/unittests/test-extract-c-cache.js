@@ -75,6 +75,14 @@ await tests({
     assert(loadIdentifiers(files[1]).length > 0);
     eq(readdirSync(`${dir}/cache/extract-c`).filter(n => n.startsWith('worker')).length, 0);
   },
+  'the named files are parsed first, then the small ones'() {
+    const order = [`${dir}/big.c`, `${dir}/small.c`, `${dir}/named.c`];
+
+    writeFileSync(order[0], '/* '.padEnd(500, 'x') + ' */\n');
+    writeFileSync(order[1], '\n');
+    writeFileSync(order[2], '/* '.padEnd(900, 'x') + ' */\n');
+    eq(drain(startIndex(order, 'utilities/extract-c.js', [order[2]])).map(r => r.file).join(), [order[2], order[1], order[0]].join());
+  },
   'a changed file is parsed again'() {
     writeFileSync(files[1], SOURCE + 'void more(void) {}\n');
     eq(loadList(files[1]), null);

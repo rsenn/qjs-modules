@@ -6,7 +6,7 @@
  *   editing   split into one file per function, amalgamate, sync a header
  *   shell     explore a whole project interactively
  */
-import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'fs';
+import { readFileSync, existsSync, writeFileSync, mkdirSync, realpathSync } from 'fs';
 import * as path from 'path';
 import { Pointer } from 'pointer';
 import { out as std_out, popen, err, exit, in as std_in } from 'std';
@@ -67,9 +67,10 @@ export { identAtColumn };
 const busy = createSpinner();
 
 /* the function list of files, shown at once and filled as a child process
- * parses them. keys are relative to root, open(name, item, index) shows one */
-function liveFunctionList(files, { open, dir, root = '.' }) {
-  const index = busy('reading the cache', () => startIndex(files.map(f => path.resolve(root, f)), scriptArgs[0]));
+ * parses them. keys are relative to root, first are parsed before the others,
+ * open(name, item, parsed) shows one */
+function liveFunctionList(files, { open, dir, root = '.', first = [] }) {
+  const index = busy('reading the cache', () => startIndex(files.map(f => path.resolve(root, f)), scriptArgs[0], first));
   const shown = new Map(files.map(f => [path.resolve(root, f), f])),
     items = [],
     parsed = [];
@@ -2902,8 +2903,16 @@ async function main(...args) {
 
     const ids = new Map(),
       added = new Set();
+    const missing = files.find(f => !existsSync(f));
+
+    if(missing) {
+      console.log(`extract-c.js: ${missing}: no such file or directory`);
+      return 1;
+    }
 
     liveFunctionList(files, {
+      /* the files named one by one, not those found in a DIR */
+      first: params['@'].filter(a => files.some(f => realpathSync(f) == realpathSync(a))),
       dir: splitDir ?? 'split',
       open(name, item, parsed) {
         const more = parsed.filter(f => !added.has(f));

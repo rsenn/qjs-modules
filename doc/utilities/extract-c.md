@@ -20,7 +20,7 @@ argument stands for every C and C++ file below it (`*.c`, `*.cc`, `*.cpp`, `*.cx
 ## The function list and the parse cache
 
 On a terminal the list of functions (`--tui FILES`, or a `DIR` or `FILE` with no mode option) is drawn at once. A child
-process parses the files one by one, the smallest first, the head line says how far it is (`parsing 12/345 src/a.c 40%`) and the list grows
+process parses the files one by one, those named on the command line first and then the smallest ones of a `DIR`, the head line says how far it is (`parsing 12/345 src/a.c 40%`) and the list grows
 after every file.
 
 The parses are kept in `$XDG_CACHE_HOME/extract-c` (`~/.cache/extract-c`), two JSON files per source file. An entry is

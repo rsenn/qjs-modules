@@ -82,6 +82,11 @@
 	* lib/lang/c.js: addIdentifiers() resets the call graph, a function
 	opened after more files were parsed showed no dependencies.
 	* tests/unittests/test-extract-c.js, test-extract-c-cache.js: cover both.
+	* utilities/lib/parse-cache.js, utilities/extract-c.js: files named one
+	by one are parsed before those found in a DIR, --tui with a file that is
+	not there says which.
+	* tests/unittests/test-extract-c-cache.js, test-extract-c-tui.js: cover
+	it.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

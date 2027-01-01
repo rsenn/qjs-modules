@@ -118,8 +118,9 @@ export function indexWorker(specFile) {
  *
  *   string[]  files   C and C++ files
  *   string    script  run as: qjsm script --index-worker SPEC
+ *   string[]  first   those of files to parse before the others, in order
  */
-export function startIndex(files, script) {
+export function startIndex(files, script, first = []) {
   const ready = [],
     pending = [];
 
@@ -130,10 +131,16 @@ export function startIndex(files, script) {
     else pending.push(file);
   }
 
-  /* small files first, so that the list fills early */
-  const sizes = new Map(pending.map(f => [f, statSync(f).size]));
+  /* the wanted ones, then small files first so that the list fills early */
+  const wanted = first.map(f => realpathSync(f)),
+    rank = f => {
+      const i = wanted.indexOf(realpathSync(f));
 
-  pending.sort((a, b) => sizes.get(a) - sizes.get(b));
+      return i < 0 ? wanted.length : i;
+    };
+  const order = new Map(pending.map(f => [f, [rank(f), statSync(f).size]]));
+
+  pending.sort((a, b) => order.get(a)[0] - order.get(b)[0] || order.get(a)[1] - order.get(b)[1]);
 
   const cached = ready.length;
   let job = null,
