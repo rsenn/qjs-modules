@@ -76,6 +76,13 @@ await tests({
     assert(caught);
     eq(written.length, 2);
   },
+  'progress(true) draws before the delay'() {
+    const { busy, written } = fake();
+
+    busy('clang', () => progress(true));
+
+    eq(written.length, 2);
+  },
   'lex() calls the hook while it reads'() {
     let calls = 0;
 

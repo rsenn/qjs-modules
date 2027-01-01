@@ -26,10 +26,10 @@ export function createSpinner({ write = toTerminal, now = Date.now, delay = 500,
     let frame = 0,
       last = null;
 
-    const draw = () => {
+    const draw = force => {
       const t = now();
 
-      if(last === null ? t - start < delay : t - last < every) return;
+      if(!force && (last === null ? t - start < delay : t - last < every)) return;
 
       const text = `${FRAMES[frame++ % FRAMES.length]} ${label}\x1b[K`;
 

@@ -698,6 +698,7 @@ function openFrame(b, name) {
  *
  *   function  read           file name to lines, default the file system
  *   function  extra.callersOf  name to the names of its callers, for the c key
+ *   function  extra.compile    true if the compiler found a name the lexer did not
  *   function  extra.info     a short status text for the footer
  *   function  extra.complete prefix to matching names, for the g prompt
  *   Map       extra.defines  macros -D/-U give, switches off the inactive #if lines
@@ -711,8 +712,8 @@ function openFrame(b, name) {
  *   function  extra.parsed   file to true once it is parsed, extra.openFile file to the first name in it
  */
 export function makeBrowser(ids, name, read = readLines, extra = {}) {
-  const b = { ids, read, stack: [], status: '', layout: null, done: false, toList: !!extra.toList, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, io: extra.io ?? null, base: extra.base ?? new Map(), ccName: extra.compiler ?? 'cc', defsFile: extra.defsFile ?? 'defines.txt', defs: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => ''), find: null, search: extra.search ?? (q => b.complete(q).map(name => ({ name }))), struct: null, source: extra.source ?? (f => (read(f) ?? []).join('\n')), layouts: new Map(), tree: null, files: extra.files ?? (() => []), parsed: extra.parsed ?? (() => false), openFile: extra.openFile ?? (() => null) };
-  const frame = openFrame(b, name);
+  const b = { ids, read, stack: [], status: '', layout: null, done: false, toList: !!extra.toList, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, io: extra.io ?? null, base: extra.base ?? new Map(), ccName: extra.compiler ?? 'cc', defsFile: extra.defsFile ?? 'defines.txt', defs: null, compile: extra.compile ?? (() => false), configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => ''), find: null, search: extra.search ?? (q => b.complete(q).map(name => ({ name }))), struct: null, source: extra.source ?? (f => (read(f) ?? []).join('\n')), layouts: new Map(), tree: null, files: extra.files ?? (() => []), parsed: extra.parsed ?? (() => false), openFile: extra.openFile ?? (() => null) };
+  const frame = openAsked(b, name);
   if(!frame) return null;
   b.stack.push(frame);
   return b;
@@ -1237,9 +1238,12 @@ function descend(b, index) {
   } else b.status = `${site.callee}: nothing to open (no body in the scanned files)`;
 }
 
+/* openAsked: the frame of a name the user asked for, the compiler is tried when the sources do not show it. */
+const openAsked = (b, name) => openFrame(b, name) ?? (b.compile(name) ? openFrame(b, name) : null);
+
 /* gotoName: opens name on top of the stack, resolving it through ids, or sets the status. */
 function gotoName(b, name) {
-  const next = name ? openFrame(b, name) : null;
+  const next = name ? openAsked(b, name) : null;
 
   if(next) {
     b.stack.push(next);
@@ -2685,6 +2689,7 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
         return m;
       },
     },
+    compile: name => !!p.compile(name, extra.defines ?? undefined),
     configs: () => p.configs(),
     search: q => p.search(q),
     files: () => p.files().map(rel),

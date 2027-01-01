@@ -1,6 +1,6 @@
 import { assert, eq, tests } from '../../lib/tinytest.js';
 import { scan as lexScan } from '../../lib/lang/c.js';
-import { dump, functions, memberReferences, redeclarations, references, scan, types, unusedTypes } from '../../lib/lang/c/clang.js';
+import { dump, functions, memberReferences, prune, redeclarations, references, scan, types, unusedTypes } from '../../lib/lang/c/clang.js';
 import { spawnSync } from 'child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'fs';
 import { getenv } from 'std';
@@ -34,6 +34,8 @@ int main(void) {
   return add(p.x, q->y);
 }
 `;
+
+const node = (name, loc, extra = {}) => ({ kind: 'FunctionDecl', name, loc, ...extra });
 
 const haveClang = spawnSync('sh', ['-c', 'command -v clang >/dev/null']).status == 0;
 const brief = ids => [...ids.values()].filter(e => e.declaration || e.prototype.length).map(e => `${e.name}:${e.declaration?.kind ?? '-'}@${e.declaration?.line ?? '-'}:p${e.prototype.length}:${e.references.map(r => r.in ?? '_').join()}`);
@@ -139,5 +141,19 @@ tests({
       msg = String(e.message);
     }
     assert(msg.includes('none.c'));
+  },
+  'prune() keeps a header declaration of the first unit only and fills in file and line'() {
+    const seen = new Set(),
+      unit = file => ({
+        inner: [node('h', { offset: 5, file: '/p/x.h', line: 1, col: 1 }), node('i', { offset: 30, col: 1 }), node(file, { offset: 0, file: `/p/${file}.c`, line: 1, col: 1 })],
+      });
+
+    eq(prune(unit('a'), { seen }).inner.map(n => n.name).join(), 'h,i,a');
+
+    const b = prune(unit('b'), { seen });
+
+    eq(b.inner.map(n => n.name).join(), 'b');
+    eq(b.inner[0].loc.file, '/p/b.c');
+    eq(prune(unit('c'), { include: f => f.endsWith('.h') }).inner.map(n => `${n.name}:${n.loc.file}:${n.loc.line}`).join(), 'h:/p/x.h:1,i:/p/x.h:1');
   },
 });

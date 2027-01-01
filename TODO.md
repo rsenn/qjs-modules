@@ -21,7 +21,7 @@ In this order, one commit each, tests first.
 3. move the rest of the generic code of `extract-c.js` to `lib/lang/`: identAtColumn,
    outlineItems, layoutOf/structRows (struct layout lookup), the -F record collection of
    main(), the include-closure text and first-function lookup of shell(). UI stays.
-4. include-first exploration, lazy clang AST. Request: "explore the source interdependencies first
+4. (done) include-first exploration, lazy clang AST. Request: "explore the source interdependencies first
    only by #include, the files they include and their siblings and by C lexing only ... clang AST
    generation is done 1x per compilation unit, but lazily, only when needed ... and the generated AST
    should be cleaned up to remove the redundancies it has with other compilation units".
@@ -30,6 +30,9 @@ In this order, one commit each, tests first.
    - `lib/lang/c/clang.js` has dump() and index() already: one dump per `.c` unit, cached, only when
      the lexer cannot answer.
    - keep each header and system declaration once, drop the copies of later units before storing.
+   - not done: a call site of a macro-made function is not selectable in the browser, such a name is
+     reached through `g` or the NAME argument. `callers()`, `search()` and the top level list of a
+     directory still read the whole tree.
 
 ## extract-js move and extract-c TUI (2027-01-01)
 

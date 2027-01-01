@@ -3,6 +3,9 @@ import { Project, compileFlags, preprocess, compilerDefines, compilerIncludes, o
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'fs';
 import { dirname, join, relative } from 'path';
 import { getenv } from 'std';
+import { spawnSync } from 'child_process';
+
+const haveClang = spawnSync('sh', ['-c', 'command -v clang >/dev/null']).status == 0;
 
 const FILES = {
   'CMakeLists.txt': '# root marker\n',
@@ -237,5 +240,58 @@ tests({
     eq(compilerDefines('no-such-compiler'), null);
     eq(compilerIncludes('no-such-compiler').length, 0);
     eq([...ownDefines(new Map([['A', '1'], ['B', '2']]), new Map([['A', '1']])).keys()].join(), 'B');
+  },
+  'closure() follows includes and takes the siblings of each file'() {
+    withProject(dir => {
+      const p = Project.from(join(dir, 'src/main.c'));
+
+      eq(
+        p
+          .closure(p.start)
+          .map(f => relative(dir, f))
+          .sort()
+          .join(),
+        'src/main.c,src/util.c,src/util.h',
+      );
+      eq(p.scanned.size, 0);
+    });
+  },
+  'a directory named like a header holds its siblings'() {
+    withProject(dir => {
+      writeFileSync(join(dir, 'lib/deep.h'), 'int deep_fn(void);\n');
+
+      const p = Project.from(dir);
+
+      eq(p.siblings(join(dir, 'lib/deep.h')).map(f => relative(dir, f)).join(), 'lib/deep/deep_fn.c');
+    });
+  },
+  'a name defined in the closure is found without reading the other files'() {
+    withProject(dir => {
+      const p = Project.from(join(dir, 'src/main.c'));
+
+      p.open(p.start);
+      eq(p.ids.get('helper').declaration.file, 'src/util.c');
+      eq(p.words, null);
+    });
+  },
+  'compile() finds the function a macro makes, dumping one unit once'() {
+    if(!haveClang) return;
+
+    withProject(dir => {
+      writeFileSync(join(dir, 'src/gen.h'), '#define GETTER(n) int n##_get(void) { return 1; }\n');
+      writeFileSync(join(dir, 'src/main.c'), '#include "gen.h"\nGETTER(width)\nint main(void) { return width_get(); }\n');
+
+      const p = Project.from(join(dir, 'src/main.c'));
+
+      p.open(p.start);
+      eq(p.ids.get('width_get')?.declaration ?? null, null);
+      eq(p.asts.size, 0);
+
+      const d = p.compile('width_get').declaration;
+
+      eq(`${d.file}:${d.line}`, 'src/main.c:2');
+      p.compile('width_get');
+      eq(p.asts.size, 1);
+    });
   },
 });

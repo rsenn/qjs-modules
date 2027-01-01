@@ -135,6 +135,7 @@ arguments, and fails on code clang cannot parse.
 |---|---|
 | `dump(file, { args = [], compiler = 'clang' })` | the AST object of one source (`clang -Xclang -ast-dump=json -fsyntax-only`). An AST printed by a failing compile is still returned; throws with the first stderr lines if clang printed none |
 | `index(ast, { ids, include })` | adds an AST to an index and returns it. `include(file)` limits which files' declarations and references count (default all). Same AST added twice or a header parsed in several sources does not duplicate records |
+| `prune(ast, { seen, include })` | drops, in place, the top level declarations an earlier unit had (`seen`, a `Set` kept across calls) and those of files `include` rejects, and writes file and line into every position |
 | `scan(files, { args, compiler })` | dumps each `.c`/`.cc`/`.cpp`/`.cxx` file of `files` and builds one index. Only declarations in `files` (headers included) are indexed |
 | `functions(ast, { include })` | `[{ name, id, returnType, params: [{ name, type }], file, line, column, body, static?, node }]`, one per function declaration in source order, also those inside a namespace or an `extern "C"` block. `body` is true for a definition, `id` and `node` let a caller navigate the AST further |
 | `types(ast, { include })` | `[{ kind, name, id, file, line, column, node, ... }]` for struct and union (`fields: [{ name, type }]`), enum (`values: [{ name }]`) and typedef (`type`) |
@@ -160,6 +161,15 @@ Differences from the lexer index:
 - a source that includes system headers produces a very large AST: pass
   `include` to `index()`, and run under a memory limit
 - `types()` gives no sizes or offsets, `findTypes()` of `lang/c.js` does
+
+## lang/c/project.js: where a definition is looked for
+
+1. The closure of the start file: what it includes in quotes, transitively, and the siblings of each
+   (`lib/str.h` has `lib/str.c` and `lib/str/*.c`). `closure(file)`, `siblings(file)`.
+2. The rest of the project, only after a miss. This reads every source file as text.
+3. clang, only through `compile(name, defines)`, for what the lexer cannot see, such as a function a
+   macro makes. `ast(unit)` dumps each unit once and keeps only project declarations no earlier unit
+   had. A call dumps at most five new units. Without clang it finds nothing.
 
 ## lang/c/split.js
 

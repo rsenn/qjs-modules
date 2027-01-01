@@ -33,6 +33,15 @@
 	by the loops of lang/c/project.js.
 	* utilities/lib/spinner.js: new, extract-c.js shows it in the TUI when
 	work takes over 500 ms.
+	* lib/lang/c/project.js: siblings(), closure(), a definition is looked
+	for in the include closure of the start file before the rest of the tree.
+	* lib/lang/c/project.js: ast() and compile(), a clang AST per unit, made
+	only for a name the lexer does not find.
+	* lib/lang/c/clang.js: prune(), drops what earlier units declared.
+	* lib/lang/progress.js, utilities/lib/spinner.js: progress(true) draws
+	at once, before clang runs.
+	* utilities/extract-c.js: g and NAME ask clang for a name the sources
+	do not show.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
