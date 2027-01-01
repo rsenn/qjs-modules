@@ -15,7 +15,8 @@ import { isatty, read, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
 import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule, btoa } from 'util';
 import { which } from 'bun/util';
-import { C_FILE, C_UNIT, ENTRY, OPENABLE, bodyRange, identAtColumn, declarationsIn, findLayout, paddedFields, typeNameIn, sourceRecords, fileInfo, recordInfo as describeRecord, LOC_MODES, SRC, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
+import { C_FILE, C_UNIT, ENTRY, OPENABLE, bodyRange, identAtColumn, declarationsIn, findLayout, paddedFields, typeNameIn, sourceRecords, fileInfo, recordInfo as describeRecord, LOC_MODES, SRC, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines, addIdentifiers } from 'lang/c.js';
+import { progress as spin } from 'lang/progress.js';
 import { callTree as treeText } from 'lang/graph.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { pad, stringWidth, stripAnsi, truncate } from 'terminal/core';
@@ -25,7 +26,8 @@ import process from 'process';
 import { splitLib, joinLib, amalgamate, followUps } from 'lang/c/split.js';
 import { Project, preprocess, compilerDefines, compilerIncludes, compilerStart, ownDefines } from 'lang/c/project.js';
 import { expandPaths } from './lib/walk-files.js';
-import { functionFile, functionItems, runFunctionList } from './lib/function-list.js';
+import { functionFile, itemsOf, runFunctionList, setDeps } from './lib/function-list.js';
+import { indexWorker, loadIdentifiers, startIndex } from './lib/parse-cache.js';
 import { createSpinner, FRAMES } from './lib/spinner.js';
 import { poll, POLLIN } from 'sockets';
 
@@ -64,23 +66,49 @@ export { identAtColumn };
 /* the spinner of the TUI, and the screen row it takes there */
 const busy = createSpinner();
 
-/* passes over total files read by read(), with a spinner label saying how far
- * the running one is, such as: parsing 12/345 src/a.c 40% */
-function passTally(total, read) {
-  let text = '';
+/* the function list of files, shown at once and filled as a child process
+ * parses them. keys are relative to root, open(name, item, index) shows one */
+function liveFunctionList(files, { open, dir, root = '.' }) {
+  const index = busy('reading the cache', () => startIndex(files.map(f => path.resolve(root, f)), scriptArgs[0]));
+  const shown = new Map(files.map(f => [path.resolve(root, f), f])),
+    items = [],
+    parsed = [];
+  let note = '';
 
-  return {
-    label: done => (done >= 0 ? `${text} ${Math.floor(done * 100)}%` : text),
-    of(what) {
-      let n = 0;
+  /* true if the list or the note changed */
+  const update = () => {
+    const news = index.take(),
+      now = index.status();
 
-      return file => {
-        text = `${what} ${++n}/${total} ${file}`;
-        return read(file);
-      };
-    },
+    for(const { file, entry } of news) {
+      const name = shown.get(file);
+
+      parsed.push(name);
+      for(const item of itemsOf(name, entry.functions.length ? readFileSync(file, 'utf8') : '', entry)) items.push(item);
+    }
+
+    if(news.length) setDeps(items);
+
+    const changed = news.length > 0 || now != note;
+
+    note = now;
+    return changed;
   };
+
+  busy('listing functions', update);
+
+  /* nothing is left to come */
+  if(!items.length && !index.running()) return false;
+
+  try {
+    runFunctionList(items, { open: (name, item) => open(name, item, parsed), dir, update, note: () => note });
+  } finally {
+    index.cancel();
+  }
+
+  return true;
 }
+
 const bottomRow = () => ttyGetWinSize(1)?.[1] ?? 24;
 
 const readLines = file => {
@@ -2750,22 +2778,22 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
   } else {
     /* the top level: the functions of the file, or of all files of the project */
     const listed = busy('finding sources', () => (p.start ? [p.start] : p.files()).map(rel));
-    const pass = passTally(listed.length, f => p.text(path.join(p.root, f)));
-    const items = busy(pass.label, () => functionItems(listed, pass.of('listing functions')));
-
-    if(!items.length) {
-      console.log(`extract-c.js: ${arg}: no function found, name a type or macro: extract-c.js DIR NAME`);
-      return 1;
-    }
 
     extra.toList = true;
-    runFunctionList(items, {
+
+    const found = liveFunctionList(listed, {
+      root: p.root,
+      dir: 'split',
       open(name, item) {
         busy(`parsing ${item.file}`, () => p.scan(path.join(p.root, item.file)), { row: bottomRow() });
         return show(name);
       },
-      dir: 'split',
     });
+
+    if(!found) {
+      console.log(`extract-c.js: ${arg}: no function found, name a type or macro: extract-c.js DIR NAME`);
+      return 1;
+    }
   }
 
   if(extra.defines && args(extra.defines) != start) console.log(`extract-c.js: defines: ${args(extra.defines) || '(none)'}`);
@@ -2774,6 +2802,9 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
 }
 
 async function main(...args) {
+  /* the child of the function list */
+  if(args[0] == '--index-worker') return indexWorker(args[1]);
+
   let wantShell, unusedFns, syncHeader, pattern, list, types, identifiers, fields, splitDir, libDir, joinDir, amalDir, guard, apply, libName, output, kinds, count, countExpr, deps, entries, prog, wantRepl;
   const includes = [];
   const defOps = [];
@@ -2865,10 +2896,31 @@ async function main(...args) {
       return 1;
     }
 
-    const pass = passTally(files.length, f => readFileSync(f, 'utf8'));
-    const [ids, items] = busy(pass.label, () => [scan(files, pass.of('parsing')), functionItems(files, pass.of('listing functions'))]);
+    const ids = new Map(),
+      added = new Set();
 
-    runFunctionList(items, { open: name => browse(ids, name, { raw: true, toList: true }), dir: splitDir ?? 'split' });
+    liveFunctionList(files, {
+      dir: splitDir ?? 'split',
+      open(name, item, parsed) {
+        const more = parsed.filter(f => !added.has(f));
+        let n = 0;
+
+        /* the browser knows the files that are parsed by now */
+        busy(
+          () => `loading ${n}/${more.length} parsed files`,
+          () => {
+            for(const file of more) {
+              addIdentifiers(ids, loadIdentifiers(file) ?? [], file);
+              added.add(file);
+              n++;
+              spin();
+            }
+          },
+        );
+
+        return browse(ids, name, { raw: true, toList: true });
+      },
+    });
     return 0;
   }
 
@@ -2877,7 +2929,8 @@ async function main(...args) {
        extract-c.js [-p REGEXP] [-l] [-t] [-i] [-f] [-c] [-C EXPR] [-d] [-m NAME[,NAME]] [-E] [-e PROG] [-I DIR] [-r] [-F KIND[,KIND]] [-L MODE] [-s DIR] [-o FILE] FILE|DIR...
 
   --tui                 list the functions of FILES, mark some and write each to its own file (-s DIR,
-                        default split/), enter opens one in the call-graph browser
+                        default split/), enter opens one in the call-graph browser. The list comes up at
+                        once and grows as files are parsed, parses are kept in ~/.cache/extract-c
   --shell               explore a project in the call-graph browser, parsing files as they are
                         needed. The top level lists the functions of FILE or of all files in DIR,
                         enter opens one, esc comes back. With NAME it starts there.

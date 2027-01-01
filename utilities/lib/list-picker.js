@@ -5,7 +5,8 @@
  * input abort. */
 import { out } from 'std';
 import { windowSize } from 'terminal';
-import { readKey } from 'terminal/keys';
+import { keysQueued, readKey } from 'terminal/keys';
+import { poll, POLLIN } from 'sockets';
 
 /* reads keys from fd until the selection is accepted or given up.
  *
@@ -18,13 +19,18 @@ import { readKey } from 'terminal/keys';
  *                            return { status } or { cursor }
  *   function  opts.onEnter   (item) instead of accepting, may return
  *                            { status }
+ *   function  opts.tick      () asked five times a second while no key comes,
+ *                            true draws again, the cursor stays on its item
  *
  *   returns Set  the selected ids, or null when given up
  */
-export function pickList(fd, { view, render, id = (item, i) => i, selected = new Set(), onChar = () => {}, onEnter }) {
+export function pickList(fd, { view, render, id = (item, i) => i, selected = new Set(), onChar = () => {}, onEnter, tick }) {
   let cursor = 0,
     scroll = 0,
-    status = '';
+    status = '',
+    held;
+
+  const idle = () => !keysQueued(fd) && !(poll([{ fd, events: POLLIN, revents: 0 }], 1, 200) > 0);
 
   for(;;) {
     const [cols, rows] = windowSize(out),
@@ -32,11 +38,30 @@ export function pickList(fd, { view, render, id = (item, i) => i, selected = new
       items = view(),
       move = n => (cursor = Math.max(0, Math.min(items.length - 1, cursor + n)));
 
+    /* items came in above the one the cursor is on */
+    const at = held ? items.indexOf(held) : -1;
+
+    if(at >= 0) {
+      scroll = Math.max(0, scroll + at - cursor);
+      cursor = at;
+    }
+
+    held = undefined;
     move(0);
     if(cursor < scroll) scroll = cursor;
     if(cursor >= scroll + visibleRows) scroll = cursor - visibleRows + 1;
 
     render({ view: items, selected, cursor, scroll, visibleRows, cols, status });
+    let changed = false;
+
+    while(tick && !changed && idle()) changed = tick();
+
+    if(changed) {
+      /* at the top it stays at the top */
+      if(cursor) held = items[cursor];
+      continue;
+    }
+
     status = '';
 
     const key = readKey(fd),

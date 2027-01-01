@@ -62,6 +62,17 @@
 	* lib/lang/c.js, lib/lang/c/: C_UNIT and C_FILE, a DIR argument and the
 	unused function check take .cc, .cpp, .cxx, .hh, .hpp and .hxx too.
 	* tests/unittests/test-spinner.js, test-lang-c-project.js: cover it.
+	* utilities/lib/parse-cache.js: new, the function list of extract-c.js is
+	drawn at once and grows as a child process parses the files, smallest
+	first.  The parses are kept in ~/.cache/extract-c and reused while the
+	file and the parser are unchanged.
+	* lib/lang/c.js: packIdentifiers(), addIdentifiers().
+	* utilities/lib/function-list.js: parseFunctions(), itemsOf(), setDeps(),
+	runFunctionList() options update and note.
+	* utilities/lib/list-picker.js: option tick().
+	* lib/terminal/keys.js: keysQueued().
+	* tests/unittests/test-extract-c-cache.js: new.
+	* CMakeLists.txt: install parse-cache.js.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

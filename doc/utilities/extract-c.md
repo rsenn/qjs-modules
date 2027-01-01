@@ -17,6 +17,18 @@ Run it with `qjsm` (it imports `std`/`os`, so it is QuickJS-only). A `DIR`
 argument stands for every C and C++ file below it (`*.c`, `*.cc`, `*.cpp`, `*.cxx`, `*.h`, `*.hh`, `*.hpp`,
 `*.hxx`); `-` reads standard input.
 
+## The function list and the parse cache
+
+On a terminal the list of functions (`--tui FILES`, or a `DIR` or `FILE` with no mode option) is drawn at once. A child
+process parses the files one by one, the smallest first, the head line says how far it is (`parsing 12/345 src/a.c 40%`) and the list grows
+after every file.
+
+The parses are kept in `$XDG_CACHE_HOME/extract-c` (`~/.cache/extract-c`), two JSON files per source file. An entry is
+used while the file has the size and time it was parsed with, and the parser (`lang/c.js`) is unchanged. Deleting the
+directory is safe.
+
+With `--tui`, opening a function loads the identifiers of the files parsed by then into the browser.
+
 ## What it looks at
 
 | Mode (flag) | Records | Found by |

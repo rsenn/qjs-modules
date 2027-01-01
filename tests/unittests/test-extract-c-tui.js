@@ -20,6 +20,8 @@ twice(int a) {
 const dir = mkdtempSync(`${std.getenv('TMPDIR') || '/tmp'}/extract-c-tui-`);
 const src = `${dir}/s.c`;
 writeFileSync(src, SOURCE);
+/* the parses of the test stay out of the user's cache */
+std.setenv('XDG_CACHE_HOME', `${dir}/cache`);
 
 /* types keys into extract-c.js, one every half second */
 const type = (keys, out, args = `--tui -s ${out} ${src}`) => {

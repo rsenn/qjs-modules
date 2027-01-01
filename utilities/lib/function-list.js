@@ -23,33 +23,57 @@ export function functionFile(preamble, text) {
   return (preamble ? preamble + '\n\n' : '') + text + '\n';
 }
 
+/* the functions of code, and the names each one calls, in a form for JSON.
+ *
+ *   returns { preamble, functions: [{ name, line, start, end, calls }] }
+ *
+ * preamble is the length of what precedes the first function. */
+export function parseFunctions(code, file) {
+  const all = findFunctions(code, file);
+
+  return {
+    preamble: all.length ? code.slice(0, all[0].start).trimEnd().length : 0,
+    functions: all.map(({ name, line, start, end }) => {
+      const toks = lex(code.slice(start, end), file),
+        calls = toks.filter((t, i) => t.type == 'identifier' && toks[i + 1]?.type == 'lparen').map(t => t.lexeme);
+
+      return { name, line, start, end, calls: [...new Set(calls)].filter(n => n != name) };
+    }),
+  };
+}
+
+/* the list items of one file, setDeps() has yet to fill their deps */
+export function itemsOf(file, code, { preamble, functions }) {
+  const head = code.slice(0, preamble);
+
+  return functions.map(({ name, line, start, end, calls }) => {
+    const text = code.slice(start, end);
+
+    return { name, file, line, lines: text.split('\n').length, text, preamble: head, calls, deps: [] };
+  });
+}
+
+/* the deps of an item are the names of other listed functions it calls */
+export function setDeps(items) {
+  const names = new Set(items.map(i => i.name));
+
+  for(const item of items) item.deps = item.calls.filter(n => names.has(n));
+
+  return items;
+}
+
 /* the functions of the C files, in file order.
  *
  *   functionItems(['a.c'])  // [{ name, file, line, lines, deps, text, preamble }]
- *
- * deps are the names of other listed functions it calls. */
+ */
 export function functionItems(files, read = f => readFileSync(f, 'utf8')) {
-  const items = files.flatMap(file => {
-    const code = read(file),
-      all = findFunctions(code, file),
-      preamble = all.length ? code.slice(0, all[0].start).trimEnd() : '';
+  return setDeps(
+    files.flatMap(file => {
+      const code = read(file);
 
-    return all.map(f => {
-      const text = code.slice(f.start, f.end);
-
-      return { name: f.name, file, line: f.line, lines: text.split('\n').length, text, preamble };
-    });
-  });
-  const names = new Set(items.map(i => i.name));
-
-  for(const item of items) {
-    const toks = lex(item.text, item.file),
-      calls = toks.filter((t, i) => t.type == 'identifier' && toks[i + 1]?.type == 'lparen').map(t => t.lexeme);
-
-    item.deps = [...new Set(calls)].filter(n => n != item.name && names.has(n));
-  }
-
-  return items;
+      return itemsOf(file, code, parseFunctions(code, file));
+    }),
+  );
 }
 
 /* what writing items to dir would do: one { item, dest, exists } each, or
@@ -103,11 +127,14 @@ function prompt(label, rows) {
 
 /* runs the list until q.
  *
- *   object[]  items  from functionItems()
- *   function  open   (name, item) shows the function, false if it cannot
- *   string    dir    where w writes
+ *   object[]  items   from functionItems()
+ *   function  open    (name, item) shows the function, false if it cannot
+ *   string    dir     where w writes
+ *   function  update  asked while no key comes, adds to items and returns
+ *                     true when the list is to be drawn again
+ *   function  note    () a text for the head line
  */
-export function runFunctionList(items, { open, dir }) {
+export function runFunctionList(items, { open, dir, update, note = () => '' }) {
   const selected = new Set();
   let filter = '',
     sort = 'file',
@@ -123,6 +150,7 @@ export function runFunctionList(items, { open, dir }) {
 
     const width = Math.min(32, Math.max(8, ...view.map(i => i.name.length))),
       head = `${view.length} of ${items.length} functions, ${selected.size} marked, sorted by ${sort}${filter ? `, filter: ${filter}` : ''}`,
+      more = note(),
       row = (i, k) => {
         const text = truncate(`${selected.has(i) ? '[x]' : '[ ]'} ${pad(truncate(i.name, width), width)} ${String(i.lines).padStart(5)} ${String(i.deps.length).padStart(4)}  ${i.file}:${i.line}`, cols);
 
@@ -132,7 +160,7 @@ export function runFunctionList(items, { open, dir }) {
 
     while(rows.length < visibleRows) rows.push('');
 
-    const lines = [head, `    ${pad('name', width)} lines deps  where`, ...rows, status, 'space mark  a all  n none  enter open  / filter  s sort  w write  q quit'];
+    const lines = [more ? `${head}, ${more}` : head, `    ${pad('name', width)} lines deps  where`, ...rows, status, 'space mark  a all  n none  enter open  / filter  s sort  w write  q quit'];
 
     write('\x1b[H' + lines.map(l => truncate(l, cols) + '\x1b[K').join('\r\n') + '\x1b[J');
   };
@@ -144,13 +172,16 @@ export function runFunctionList(items, { open, dir }) {
       render,
       selected,
       id: item => item,
+      tick: update,
       onEnter(item) {
+        if(!item) return {};
+
         ttySetRaw(0, true);
 
-        const ok = item && open(item.name, item);
+        const ok = open(item.name, item);
 
         screen();
-        return ok ? {} : { status: `${item?.name}: cannot open` };
+        return ok ? {} : { status: `${item.name}: cannot open` };
       },
       onChar(char) {
         if(char == '/') {
