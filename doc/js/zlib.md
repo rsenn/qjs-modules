@@ -31,7 +31,7 @@ Object representing a zip entry, returned by `ZipBuffer.get()`.
 - `name` - Entry name (string).
 - `mode` - Unix file mode bits from external attributes (external attributes >>> 16), `0` if not created on Unix.
 - `size` - Uncompressed size in bytes (number).
-- `modified` - Last modification date as `Date` object (from DOS date/time).
+- `modified` - Last modification date as `Date`: the 0x5455 extended timestamp extra field (central directory) when the entry has one, else the DOS date/time read as local time.
 - `isFile` - `true` if name does not end with `/`.
 - `isDirectory` - `true` if name ends with `/`.
 
@@ -50,7 +50,9 @@ Re-exported from the native `deflate` module. Computes CRC-32 checksum.
 
 All errors are `Error` objects with a `code` property:
 
-- `ERR_ZIP_INVALID_ARCHIVE` - Not a zip, truncated, bad CRC, ZIP64, encrypted, or unsupported method.
+- `ERR_ZIP_INVALID_ARCHIVE` - Not a zip, truncated, damaged central directory, ZIP64.
+- `ERR_ZIP_ENTRY_CORRUPT` - Bad local header, CRC mismatch, wrong declared size, damaged deflate data.
+- `ERR_ZIP_UNSUPPORTED_FEATURE` - Encrypted entries, compression method other than 0 or 8.
 - `ERR_ZIP_ENTRY_NOT_FOUND` - For lookups that must find an entry (not thrown by `get()`, which returns `undefined`).
 - `ERR_INVALID_ARG_TYPE` - Non-buffer argument passed to `inflateRawSync` or `crc32`.
 - `Z_DATA_ERROR` - Corrupt deflate data.

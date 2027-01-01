@@ -4,6 +4,10 @@
 
 import { tests, assertEquals as assertEq, assert, fail } from '../../lib/tinytest.js';
 import { ZipBuffer, inflateRawSync, crc32 } from '../../lib/zlib.js';
+import { spawnSync } from 'child_process';
+import { getenv } from 'std';
+import { join } from 'path';
+import { readFileSync, unlinkSync } from 'fs';
 
 // Base64 encoded zip fixtures generated with python3 zipfile
 
@@ -28,6 +32,11 @@ function decodeBase64(b64) {
 const deflateZip = decodeBase64(DEFLATE_ZIP_B64);
 const storedZip = decodeBase64(STORED_ZIP_B64);
 const symlinkZip = decodeBase64(SYMLINK_ZIP_B64);
+
+const tmp = join(getenv('TMPDIR') ?? '/tmp', 'qjs-zlib-real-' + Date.now() + '-' + Math.floor(Math.random() * 1e6) + '.zip');
+const git = spawnSync('git', ['rev-parse', '--is-inside-work-tree']);
+const haveGit = git.status == 0 && String(git.stdout).trim() == 'true';
+const archived = haveGit && spawnSync('git', ['archive', '--format=zip', '-o', tmp, 'HEAD', 'lib']).status == 0;
 
 tests({
   'ZipBuffer deflate zip'() {
@@ -167,5 +176,24 @@ tests({
     const keys = zb.keys();
     assertEq(keys[0], 'top/a.txt');
     assertEq(keys[1], 'top/b.txt');
+  },
+
+  'real archive: every lib member matches the checkout'() {
+    if (!archived) return;
+    const zb = new ZipBuffer(new Uint8Array(readFileSync(tmp)));
+    const names = zb.keys();
+    assert(names.length > 0, 'archive is empty');
+    for (const name of names) {
+      if (name.endsWith('/')) continue;
+      const entry = zb.get(name);
+      const content = new Uint8Array(entry.contentSync());
+      assertEq(entry.size, content.length, name);
+      const r = spawnSync('git', ['show', 'HEAD:' + name]);
+      assert(r.status == 0, 'git show ' + name);
+      const want = new Uint8Array(r.stdout);
+      assertEq(want.length, content.length, name + ' length');
+      for (let i = 0; i < want.length; i++) if (want[i] != content[i]) fail(name + ' differs at ' + i);
+    }
+    unlinkSync(tmp);
   },
 });

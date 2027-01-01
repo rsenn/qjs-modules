@@ -80,7 +80,7 @@ A `VirtualProvider` over a `ZipBuffer` from `lib/zlib.js`.  `readonly` is true
 the zip has an entry ending in `/` or is implied by a deeper name; implied
 directories have mode `0o755`, files `0o644` when the entry has no unix mode
 bits.  A symlink entry is read as a regular file whose content is the target.
-Errors: `ENOENT`, `ENOTDIR`, `EISDIR`.
+Errors: `ENOENT`, `ENOTDIR`, `EISDIR`. A directory named in the zip as "name/" is statSync'd with the permission bits of that entry; a directory that exists only because a deeper name has it gets 0o755.
 
 ## Export list
 

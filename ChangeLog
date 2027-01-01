@@ -19,9 +19,19 @@
 	provides has(name), get(name), keys(), and entries have name,
 	mode, size, modified, isFile, isDirectory, and contentSync() for
 	method 0 (stored) and 8 (deflate) with CRC-32 verification.
-	Errors carry codes ERR_ZIP_INVALID_ARCHIVE and ERR_ZIP_ENTRY_NOT_FOUND.
+	Errors carry codes ERR_ZIP_INVALID_ARCHIVE, ERR_ZIP_ENTRY_CORRUPT
+	and ERR_ZIP_UNSUPPORTED_FEATURE; DOS timestamps are read as local
+	time and CRC-32 is compared unsigned.
 	* tests/unittests/test-zlib.js: tests with embedded base64 fixtures
 	(deflate, stored, symlink, invalid zip).
+	* tests/unittests/test-zip-provider.js: New reference tests for
+	ZipBuffer and ZipProvider, run under node 26 and qjsm.
+	* lib/zlib.js: ZipBuffer takes entry.modified from the 0x5455
+	extended timestamp field of the central directory when present.
+	* tests/unittests/test-zlib.js: Real-archive test over git archive
+	of lib/.
+	* lib/vfs.js (ZipProvider.#entry): An explicit directory entry
+	found as name/ keeps its own mode instead of 0o755.
 	* doc/js/zlib.md: documentation.
 	* doc/js/README.md: add zlib to module list.
 
