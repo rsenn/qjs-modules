@@ -91,6 +91,12 @@
 	specifier, parameter type or cast is marked as a type.
 	* utilities/extract-c.js (openFrame): such a use is no dependency of
 	a function, also while the file declaring the type is unparsed.
+	* lib/lang/progress.js (progress): takes the step being done.
+	* lib/lang/c.js, lib/lang/c/project.js: name the file lexed,
+	indexed or searched, and the clang unit.
+	* utilities/lib/spinner.js (createSpinner): shows the step after the
+	label, cut to the terminal width.
+	* utilities/extract-c.js: "opening NAME".
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

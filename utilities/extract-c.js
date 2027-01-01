@@ -1949,7 +1949,7 @@ export function parseInput(s) {
  *   returns  true if the browser ran, false if `name` has no body in the scanned files
  */
 export function browse(ids, name, extra = {}) {
-  const b = busy('opening', () => makeBrowser(ids, name, extra.read ?? readLines, extra));
+  const b = busy(`opening ${name}`, () => makeBrowser(ids, name, extra.read ?? readLines, extra));
   const raw = extra.raw ?? false;
   if(!b) return false;
 
@@ -2797,7 +2797,7 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
       root: p.root,
       dir: 'split',
       open(name, item) {
-        busy(`parsing ${item.file}`, () => p.scan(path.join(p.root, item.file)), { row: bottomRow() });
+        busy(`opening ${name}`, () => p.scan(path.join(p.root, item.file)), { row: bottomRow() });
         return show(name);
       },
     });

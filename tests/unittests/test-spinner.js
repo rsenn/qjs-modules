@@ -19,6 +19,35 @@ const at = (clock, t) => {
 };
 
 await tests({
+  'the step progress() names follows the label and stays'() {
+    const { busy, written, clock } = fake();
+
+    busy('opening f', () => {
+      clock.t = 500;
+      progress(false, 0.4, 'indexing a.c');
+      at(clock, 600);
+    });
+
+    eq(written.join('|'), '\r⠋ opening f: indexing a.c 40%\x1b[K|\r⠙ opening f: indexing a.c 40%\x1b[K|\r\x1b[K');
+  },
+  'a line wider than the terminal is cut'() {
+    const written = [],
+      clock = { t: 0 };
+    const busy = createSpinner({ write: s => written.push(s), now: () => clock.t, columns: () => 10 });
+
+    busy('opening', () => at(clock, 500));
+
+    eq(written[0], '\r⠋ opening\x1b[K');
+  },
+  'the lexer names the file it is in'() {
+    const steps = [],
+      before = setProgress((now, done, what) => steps.push(what));
+
+    lex('int x;', 'a.c');
+    setProgress(before);
+
+    eq(steps[0], 'lexing a.c');
+  },
   'work under 500 ms writes nothing'() {
     const { busy, written, clock } = fake();
 
