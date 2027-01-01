@@ -27,6 +27,7 @@ await v.promises.readdir('/dir');          // ['a.txt']
 | `RealFSProvider(root)` | class | A real directory as the root. A path mapping, not a sandbox. |
 | `ComposableProvider(providers)` | class | Layers providers: first is writable, reads fall through, removals hide lower copies. |
 | `ArchiveProvider(file)` | class | Read-only view of a tar/zip/... file (not in `node:vfs`). |
+| `ZipProvider(zipBuffer)` | class | Read-only view of a `ZipBuffer` from the `zlib` module (not in `node:vfs`). |
 | `default` | object | All of the above, as `node:vfs`'s default export. |
 
 ## VirtualFileSystem
@@ -70,6 +71,16 @@ provider is `readonly`.
 `createWriteStream`, `watch`, `opendir`, `openAsBlob`, `registerProvider`.
 Providers differ from Node's: whole-file `readFileSync`/`writeFileSync` instead
 of `open`, so a custom provider is not portable to `node:vfs`.
+
+## ZipProvider
+
+A `VirtualProvider` over a `ZipBuffer` from `lib/zlib.js`.  `readonly` is true
+(`ZipBuffer` is read-only), `supportsSymlinks` is false.  Implements
+`statSync`, `lstatSync`, `readdirSync`, `readFileSync`.  Directories exist when
+the zip has an entry ending in `/` or is implied by a deeper name; implied
+directories have mode `0o755`, files `0o644` when the entry has no unix mode
+bits.  A symlink entry is read as a regular file whose content is the target.
+Errors: `ENOENT`, `ENOTDIR`, `EISDIR`.
 
 ## Export list
 

@@ -11,6 +11,7 @@
 	fixtures (deflate, stored, symlink, implied dirs, errors,
 	composable with MemoryProvider).
 	* doc/js/vfs.md: update documentation.
+	* doc/js/vfs.md: document ZipProvider (export table, section, errors).
 
 	* lib/zlib.js: new module with ZipBuffer class for reading zip
 	archives, plus re-exports inflateRawSync and crc32 from the native

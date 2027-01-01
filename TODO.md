@@ -8,7 +8,7 @@ the code (and, where noted, by actually running it) — not just grepped.
 This supersedes the sparse root-level `TODO` file; its four items are folded in below (marked
 *(pre-existing)*).
 
-## ZipProvider for node:vfs (2027-01-01, in progress)
+## ZipProvider for node:vfs (2027-01-01, done)
 
 Asked by shish (tools/dryrun.js). Task files: `handoff/zip-provider/`, in order:
 
