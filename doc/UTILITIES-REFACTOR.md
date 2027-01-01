@@ -822,7 +822,7 @@ Functions move as they are, `extract-c.js` imports them back. One commit each, w
 
 ### E6: compiler defines and include paths
 
-- [ ] done
+- [x] done
 
 **Files:** `utilities/extract-c.js`, `lib/lang/c/project.js`,
 `tests/unittests/test-lang-c-project.js`.

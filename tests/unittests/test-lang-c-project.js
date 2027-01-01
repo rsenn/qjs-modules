@@ -1,6 +1,6 @@
 import { assert, eq, tests } from '../../lib/tinytest.js';
-import { Project, compileFlags, preprocess } from '../../lib/lang/c/project.js';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'fs';
+import { Project, compileFlags, preprocess, compilerDefines, compilerIncludes, ownDefines } from '../../lib/lang/c/project.js';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'fs';
 import { dirname, join, relative } from 'path';
 import { getenv } from 'std';
 
@@ -229,5 +229,13 @@ tests({
 
       assert(message?.includes(file));
     });
+  },
+
+  'compilerDefines() and compilerIncludes() ask the compiler'() {
+    assert(compilerDefines('cc').has('__STDC__'));
+    assert(compilerIncludes('cc').some(d => existsSync(d)));
+    eq(compilerDefines('no-such-compiler'), null);
+    eq(compilerIncludes('no-such-compiler').length, 0);
+    eq([...ownDefines(new Map([['A', '1'], ['B', '2']]), new Map([['A', '1']])).keys()].join(), 'B');
   },
 });

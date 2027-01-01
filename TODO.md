@@ -47,7 +47,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [ ] [E3](doc/UTILITIES-REFACTOR.md#e3-fileinfo-to-langcjs) `fileInfo` to `lang/c.js` (behaviour change)
 - [ ] [E4](doc/UTILITIES-REFACTOR.md#e4-bodyrange-and-recordinfo-to-langcjs) `bodyRange` and `recordInfo` to `lang/c.js` (needs E3)
 - [x] [E5](doc/UTILITIES-REFACTOR.md#e5-preprocess-to-langcprojectjs) `preprocess` to `lang/c/project.js`
-- [ ] [E6](doc/UTILITIES-REFACTOR.md#e6-compiler-defines-and-include-paths) compiler defines and include paths
+- [x] [E6](doc/UTILITIES-REFACTOR.md#e6-compiler-defines-and-include-paths) compiler defines and include paths
 - [ ] [F1](doc/UTILITIES-REFACTOR.md#f1-span-removal-to-langcjs) span removal to `lang/c.js` (needs B7, D5)
 - [ ] [F2](doc/UTILITIES-REFACTOR.md#f2-platform-guards-on-finddirectives) platform guards on `findDirectives`
 - [x] [F3](doc/UTILITIES-REFACTOR.md#f3-unusedfunctions-keeps-same-named-statics-apart) `unusedFunctions` keeps same-named statics apart (behaviour change)

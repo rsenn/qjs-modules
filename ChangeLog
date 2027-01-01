@@ -20,6 +20,8 @@
 	endPos(), moved from utilities/extract-c.js.
 	* lib/lang/c/project.js: preprocess(), moved from utilities/extract-c.js,
 	throws instead of printing.
+	* lib/lang/c/project.js: compilerDefines(), compilerIncludes() and
+	ownDefines(), moved from utilities/extract-c.js.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

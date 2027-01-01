@@ -23,7 +23,7 @@ import { clamp } from 'terminal/internal';
 import { Screen } from 'terminal/screen';
 import process from 'process';
 import { splitLib, joinLib, amalgamate, followUps } from 'lang/c/split.js';
-import { Project, preprocess } from 'lang/c/project.js';
+import { Project, preprocess, compilerDefines, compilerIncludes, ownDefines } from 'lang/c/project.js';
 import { expandPaths } from './lib/walk-files.js';
 import { functionFile, functionItems, runFunctionList } from './lib/function-list.js';
 
@@ -2673,35 +2673,6 @@ async function openRepl(vars) {
  * compilerDefines: the macros a compiler predefines, as dump-compiler-defines.sh gets them: the
  * output of echo | CC -dM -E - read as a define set. Null if CC fails or defines nothing.
  */
-function compilerDefines(cc) {
-  const f = popen(`echo | ${cc} -dM -E - 2>/dev/null`, 'r');
-  const text = f.readAsString();
-  const code = f.close();
-  const defines = code == 0 ? parseDefines(text) : null;
-
-  return defines?.size ? defines : null;
-}
-
-/**
- * compilerIncludes: the directories a compiler searches for #include <...>, from the search list
- * its -v prints (echo | CC -E -v -x c -). [] for a compiler that prints none.
- */
-function compilerIncludes(cc) {
-  const f = popen(`echo | ${cc} -E -v -x c - 2>&1 >/dev/null`, 'r');
-  const text = f.readAsString();
-  f.close();
-
-  const list = /#include <\.\.\.> search starts here:\n([\s\S]*?)End of search list\./.exec(text)?.[1] ?? '';
-
-  return list
-    .split('\n')
-    .map(l => l.replace(/\s*\(framework directory\)$/, '').trim())
-    .filter(l => l.startsWith('/'));
-}
-
-/* ownDefines: the macros of defines the compiler layer base does not already give. */
-const ownDefines = (defines, base) => new Map([...defines].filter(([n, v]) => base.get(n) !== v));
-
 /**
  * shell: explores a C project in the call-graph browser, reading it as the user goes.
  * arg is a directory or a source file (the one with main), symbol the first name to show,
