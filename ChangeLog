@@ -22,6 +22,8 @@
 	throws instead of printing.
 	* lib/lang/c/project.js: compilerDefines(), compilerIncludes() and
 	ownDefines(), moved from utilities/extract-c.js.
+	* lib/lang/c.js: fileInfo(), moved from utilities/extract-c.js, caches per
+	read function and file, two readers no longer share one text.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

@@ -15,7 +15,7 @@ import { isatty, read, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
 import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule, btoa } from 'util';
 import { which } from 'bun/util';
-import { ENTRY, LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
+import { ENTRY, fileInfo, LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { callTree as treeText } from 'lang/graph.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { pad, stringWidth, stripAnsi, truncate } from 'terminal/core';
@@ -632,40 +632,6 @@ export function callTree(ids, name, opts = {}) {
   const paint = (opts.color ?? isatty(1)) ? (kind, t) => `\x1b[38;5;${colors[kind]}m${t}\x1b[0m` : undefined;
 
   return treeText(ids, name, { ...opts, paint });
-}
-
-const fileInfoCache = new Map();
-
-/** `{ lines, funcs, lineOf(offset) }` of a source file, or null if unreadable. */
-function fileInfo(read, file) {
-  const key = file;
-  if(!fileInfoCache.has(key)) {
-    const lines = read(file);
-    let info = null;
-    if(lines) {
-      const text = lines.join('\n'),
-        starts = [];
-      let at = 0;
-      for(const l of lines) {
-        starts.push(at);
-        at += l.length + 1;
-      }
-      let types, defines;
-      info = {
-        lines,
-        funcs: findFunctions(text, file),
-        get types() {
-          return (types ??= findTypes(text, file));
-        },
-        get defines() {
-          return (defines ??= findDefines(text, file));
-        },
-        lineOf: off => Math.max(1, starts.findLastIndex(s => s <= off) + 1),
-      };
-    }
-    fileInfoCache.set(key, info);
-  }
-  return fileInfoCache.get(key);
 }
 
 const OPENABLE = new Set(['function', 'macro', 'struct', 'union', 'enum', 'class', 'typedef', 'data']);

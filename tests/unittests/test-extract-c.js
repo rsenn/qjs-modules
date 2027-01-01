@@ -1,4 +1,4 @@
-import { LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findPrototypes, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
+import { fileInfo, LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findPrototypes, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
 import { browserEvent, callTree, format, formatRows, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64, defaultEditor } from '../../utilities/extract-c.js';
 import { stringWidth, truncate } from '../../lib/terminal/core.js';
 import { callTree as plainTree } from '../../lib/lang/graph.js';
@@ -1279,5 +1279,15 @@ int add(int a, int b) {
     eq(out.end, 'x.c:2:7');
     eq(out[SRC].offset, 3);
     eq(out.range.end, 9);
+  },
+
+  'fileInfo() caches per read function'() {
+    const one = () => ['int a(void) { return 1; }'],
+      two = () => ['int b(void) { return 2; }'];
+
+    eq(fileInfo(one, 'same.c').funcs[0].name, 'a');
+    eq(fileInfo(two, 'same.c').funcs[0].name, 'b');
+    eq(fileInfo(one, 'same.c'), fileInfo(one, 'same.c'));
+    eq(fileInfo(() => null, 'same.c'), null);
   },
 });

@@ -771,7 +771,7 @@ Functions move as they are, `extract-c.js` imports them back. One commit each, w
 
 ### E3: `fileInfo` to `lang/c.js`
 
-- [ ] done (**behaviour change**)
+- [x] done (**behaviour change**)
 
 **Files:** `utilities/extract-c.js`, `lib/lang/c.js`, `tests/unittests/test-extract-c.js`.
 
