@@ -15,7 +15,7 @@ import { isatty, read, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
 import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule, btoa } from 'util';
 import { which } from 'bun/util';
-import { ENTRY, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
+import { ENTRY, LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { callTree as treeText } from 'lang/graph.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { pad, stringWidth, stripAnsi, truncate } from 'terminal/core';
@@ -30,8 +30,6 @@ import { functionFile, functionItems, runFunctionList } from './lib/function-lis
 const COMMENT = new Set(['singleLineComment', 'multiLineComment']);
 
 const KINDS = ['function', 'define', 'macro', 'typedef', 'struct', 'union', 'class', 'enum'];
-/* hidden full position of a placed record: { file, line, column, offset, end, endLine, endColumn } */
-const SRC = Symbol('src');
 const SHOWN = Object.freeze({ [Symbol.toStringTag]: 'Shown' });
 
 /* xterm-256color palette */
@@ -555,53 +553,8 @@ show.last = null;
 show.history = [];
 show.filter = filter;
 
-const LOC_MODES = ['line', 'offset', 'loc', 'range', 'file', 'start', 'end'];
-
-/**
- * Rewrites the position properties of `rec` (`line`, `column`, `offset`, `end`, as the
- * finders record them) into the requested shapes: `line` -> .line + .column, `offset` ->
- * .offset, `loc` -> .loc { line, column, file }, `range` -> .range { start, end, file },
- * `file` -> .file, `start` -> .start "<file>:<line>:<column>", `end` -> .end
- * "<file>:<line>:<column>" (just past the last character).
- */
-function placed(rec, file, modes) {
-  const { line, column, offset, end, endLine, endColumn, file: own, ...rest } = rec;
-  const f = own ?? file;
-  const out = { ...rest };
-
-  if(modes.includes('line')) Object.assign(out, { line, column });
-  if(modes.includes('offset')) out.offset = offset;
-  if(modes.includes('loc')) out.loc = { line, column, file: f };
-  if(modes.includes('range')) out.range = { start: offset, end, file: f };
-  if(modes.includes('file')) out.file = f;
-  if(modes.includes('start')) out.start = `${f}:${line}:${column}`;
-  if(modes.includes('end')) out.end = `${f}:${endLine}:${endColumn}`;
-
-  Object.defineProperty(out, SRC, { value: { file: f, line, column, offset, end, endLine, endColumn } });
-  return out;
-}
-
-export function placedIdentifier(e, modes, count, ids) {
-  const deps = ids ? dependencies(ids, e.name) : [];
-  return {
-    ...e,
-    ...(count ? { references: e.references.length } : {}),
-    declaration: e.declaration && placed(e.declaration, undefined, modes),
-    prototype: e.prototype.map(p => placed(p, undefined, modes)),
-    ...(count ? {} : { references: e.references.map(r => placed(r, undefined, modes)) }),
-    dependencies: count ? deps.length : deps.map(d => placed(d, undefined, modes)),
-  };
-}
-
 // declaration kinds `-i` leaves out: not what a symbol listing is after
 const HIDDEN_KINDS = new Set(['macro', 'enumerator', 'label']);
-
-/** `{ endLine, endColumn }` of character offset `off` in `source`. */
-function endPos(source, off) {
-  const before = source.slice(0, off),
-    nl = before.lastIndexOf('\n');
-  return { endLine: before.split('\n').length, endColumn: off - nl };
-}
 
 /** Predicate for a reference-count expression: `1`, `<=2`, `>1`, `!=0` or the inclusive range `1,4`; null if malformed. */
 function countTest(expr) {

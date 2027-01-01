@@ -55,6 +55,9 @@ text. No `std`, `os` or terminal.
 | `findPrototypes(source, file)` | `[{ name, line, column, start, end, nameStart, declStart, declStartLine, endLine }]` of top level `name(...);` declarations, `start` equals `declStart` |
 | `findTypes(source, file)` | struct, union, class, enum, typedef and `using` records, fields with LP64 `offset` and `size` |
 | `findDefines(source, file)` | `#define` constants and macros |
+| `endPos(source, off)` | `{ endLine, endColumn }` of a character offset |
+| `placed(rec, file, modes)` | copy of a record with its position reshaped, `modes` from `LOC_MODES` (`line`, `offset`, `loc`, `range`, `file`, `start`, `end`), the full position stays under the symbol `SRC` |
+| `placedIdentifier(entry, modes, count, ids)` | `placed` on every record of an index entry, plus its `dependencies`; with `count` numbers instead of lists |
 | `findDirectives(source, file)` | every `#` line: `{ directive, text, line, ..., cond? }`, `cond` the `#if` conditions the line sits under |
 | `evalCondition(expr, defines, maybe)` | truth of a `#if` expression (`defined`, `! ~ - * / % + - << >> < <= > >= == != & ^ \| && \|\| ?:`, integers, macro values) as `true`, `false` or `null` when it cannot be known (macro call, `__has_include`, a name `maybe` says may be defined elsewhere) |
 | `inactiveLines(source, file, defines, maybe, { include, cache })` | `[{ from, to }]` the lines switched off by the conditionals, following the file's own `#define`/`#undef` and, with `include(name, system, from, next) -> { file, text }` (`next` for `#include_next`), the `#define`s of the headers it includes (depth 8, directives kept in `cache`); an unknown branch counts as active |

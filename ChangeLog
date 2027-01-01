@@ -16,6 +16,8 @@
 	keeps the extension of its source.
 	* utilities/lib/list-picker.js: option onEnter(item).
 	* tests/unittests/test-extract-c-tui.js: items and a run on a pty.
+	* lib/lang/c.js: LOC_MODES, SRC, placed(), placedIdentifier() and
+	endPos(), moved from utilities/extract-c.js.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

@@ -1,5 +1,5 @@
-import { callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findPrototypes, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
-import { browserEvent, callTree, format, formatRows, placedIdentifier, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64, defaultEditor } from '../../utilities/extract-c.js';
+import { LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findPrototypes, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
+import { browserEvent, callTree, format, formatRows, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64, defaultEditor } from '../../utilities/extract-c.js';
 import { stringWidth, truncate } from '../../lib/terminal/core.js';
 import { callTree as plainTree } from '../../lib/lang/graph.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
@@ -1269,5 +1269,15 @@ int add(int a, int b) {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  },
+
+  'placed() shapes a position, endPos() gives the end of an offset'() {
+    const out = placed({ name: 'f', line: 2, column: 1, offset: 3, end: 9, ...endPos('ab\ncdefghij', 9) }, 'x.c', LOC_MODES);
+
+    eq(out.loc.file, 'x.c');
+    eq(out.start, 'x.c:2:1');
+    eq(out.end, 'x.c:2:7');
+    eq(out[SRC].offset, 3);
+    eq(out.range.end, 9);
   },
 });

@@ -43,7 +43,7 @@ Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. F
 - [x] [D6](doc/UTILITIES-REFACTOR.md#d6-port-nm-symbolsjs) port `nm-symbols.js` (needs D4)
 - [x] [D7](doc/UTILITIES-REFACTOR.md#d7-delete-libc-functionsjs) delete `lib/c-functions.js` (needs D5, D6)
 - [x] [E1](doc/UTILITIES-REFACTOR.md#e1-calltree-to-langgraphjs) `callTree` to `lang/graph.js`
-- [ ] [E2](doc/UTILITIES-REFACTOR.md#e2-record-placement-to-langcjs) record placement to `lang/c.js`
+- [x] [E2](doc/UTILITIES-REFACTOR.md#e2-record-placement-to-langcjs) record placement to `lang/c.js`
 - [ ] [E3](doc/UTILITIES-REFACTOR.md#e3-fileinfo-to-langcjs) `fileInfo` to `lang/c.js` (behaviour change)
 - [ ] [E4](doc/UTILITIES-REFACTOR.md#e4-bodyrange-and-recordinfo-to-langcjs) `bodyRange` and `recordInfo` to `lang/c.js` (needs E3)
 - [ ] [E5](doc/UTILITIES-REFACTOR.md#e5-preprocess-to-langcprojectjs) `preprocess` to `lang/c/project.js`

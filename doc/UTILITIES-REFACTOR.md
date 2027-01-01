@@ -752,7 +752,7 @@ Functions move as they are, `extract-c.js` imports them back. One commit each, w
 
 ### E2: record placement to `lang/c.js`
 
-- [ ] done
+- [x] done
 
 **Files:** `utilities/extract-c.js`, `lib/lang/c.js`, `tests/unittests/test-extract-c.js`,
 `doc/js/lang.md`.
