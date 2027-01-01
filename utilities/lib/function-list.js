@@ -56,7 +56,7 @@ export function functionItems(files, read = f => readFileSync(f, 'utf8')) {
  * { error } when two of them have the same destination */
 export function planSplit(items, dir) {
   const plan = items.map(item => {
-    const dest = path.join(dir, item.name + '.c');
+    const dest = path.join(dir, item.name + path.extname(item.file));
 
     return { item, dest, exists: existsSync(dest) };
   });

@@ -44,6 +44,11 @@ await tests({
 
     assert(planSplit([add, { ...add }], dir).error);
   },
+  'the destination keeps the extension of its source'() {
+    const [add] = functionItems([src]);
+
+    eq(planSplit([{ ...add, file: 'x.cc' }], dir).plan[0].dest, `${dir}/add.cc`);
+  },
   'mark, preview, write'() {
     const text = type([' ', 'w', 'y', 'q'], `${dir}/out`);
 
