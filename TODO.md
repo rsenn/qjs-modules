@@ -8,6 +8,18 @@ the code (and, where noted, by actually running it) — not just grepped.
 This supersedes the sparse root-level `TODO` file; its four items are folded in below (marked
 *(pre-existing)*).
 
+## ZipProvider for node:vfs (2027-01-01, in progress)
+
+Asked by shish (tools/dryrun.js). Task files: `handoff/zip-provider/`, in order:
+
+- Z1 `lib/vfs.js` `ComposableProvider.mkdirSync` fails below a lower-layer directory
+- Z2 `quickjs-deflate.c`: `inflateRawSync`, `crc32` (links zlib)
+- Z3 `lib/zlib.js`: `ZipBuffer` (node 26 shape)
+- Z4 `lib/vfs.js`: `ZipProvider`
+
+Afterwards: compare with node 26 `--experimental-vfs` and run shish `tools/dryrun.js`
+on a zip.
+
 ## extract-c: TUI and what else moves to lib/
 
 In this order, one commit each, tests first.

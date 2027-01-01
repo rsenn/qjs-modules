@@ -54,3 +54,4 @@ task*.txt*
 /third_party/openssl/
 third_party/quickjs/
 third_party/quickjs-ng/
+handoff/
