@@ -1,5 +1,18 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* quickjs-deflate.c: new native module providing inflateRawSync() and
+	crc32() backed by zlib.  inflateRawSync(input, {maxOutputLength})
+	decompresses raw RFC 1951 data (windowBits = -15).  Empty input,
+	truncated stream, and corrupt data throw Z_BUF_ERROR or Z_DATA_ERROR.
+	Exceeding maxOutputLength throws RangeError with code
+	ERR_BUFFER_TOO_LARGE.  Non-buffer arguments throw TypeError with
+	code ERR_INVALID_ARG_TYPE.  crc32(data[, value]) computes CRC-32
+	with optional initial value for streaming.
+	* CMakeLists.txt (MODULE_DEFLATE): option and zlib linkage.
+	* tests/unittests/test-deflate.js: new tests for all functions and
+	error codes.
+	* doc/native/deflate.md: documentation.
+
 	* lib/vfs.js (ComposableProvider.#parents, ComposableProvider.mkdirSync):
 	Fix mkdirSync to create parent directories in the first layer when the
 	parent exists in a lower layer.  Non-recursive mkdirSync now requires
