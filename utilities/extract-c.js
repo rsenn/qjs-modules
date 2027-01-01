@@ -15,7 +15,7 @@ import { isatty, read, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
 import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule, btoa } from 'util';
 import { which } from 'bun/util';
-import { ENTRY, OPENABLE, bodyRange, identAtColumn, declarationsIn, findLayout, paddedFields, typeNameIn, sourceRecords, fileInfo, recordInfo as describeRecord, LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
+import { ENTRY, OPENABLE, bodyRange, identAtColumn, declarationsIn, findLayout, paddedFields, typeNameIn, sourceRecords, fileInfo, recordInfo as describeRecord, LOC_MODES, SRC, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { callTree as treeText } from 'lang/graph.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { pad, stringWidth, stripAnsi, truncate } from 'terminal/core';
