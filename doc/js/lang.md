@@ -86,7 +86,7 @@ ids.get('buffer_put').references.length;
 
 | Function | Returns |
 |---|---|
-| `unusedFunctions(ids, entries = ['main'])` | `[{ name, file, line, column, static }]`: functions defined in a `.c` file that nothing references, a call to themselves excepted. Entry points are never listed |
+| `unusedFunctions(ids, entries = ['main'])` | `[{ name, file, line, column, static }]`: functions defined in a `.c`/`.cc`/`.cpp`/`.cxx` file that nothing references, a call to themselves excepted. Entry points are never listed |
 | `unimplemented(ids, header)` | `[{ name, file, line, column }]`: function prototypes of `header` that nothing in `ids` defines. A definition in any scanned file (a `static inline` in the header too) or a `#define` of the name counts as defined. Forward declarations and `extern` data are not prototypes. `ids` must hold the header and the sources |
 The call graph functions below are re-exported by `lang/c.js` from `lang/graph.js`.
 

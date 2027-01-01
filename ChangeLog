@@ -53,6 +53,15 @@
 	compiler probe runs, with a spinner on the status line, and ends them
 	on quit.
 	* tests/unittests/test-lang-job.js: new.
+	* quickjs-lexer.c: token charPos is taken from the location instead of
+	being recounted from the start of the input, parsing a 1 MB file takes
+	2 s instead of 60 s.
+	* lib/lang/progress.js, lib/lang/c.js, utilities/lib/spinner.js,
+	utilities/extract-c.js: the spinner says how many files are parsed,
+	which one and how far.
+	* lib/lang/c.js, lib/lang/c/: C_UNIT and C_FILE, a DIR argument and the
+	unused function check take .cc, .cpp, .cxx, .hh, .hpp and .hxx too.
+	* tests/unittests/test-spinner.js, test-lang-c-project.js: cover it.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

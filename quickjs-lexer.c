@@ -142,14 +142,17 @@ token_byte_pos(Token* tok) {
   return location_byteoffset(tok->loc);
 }
 
+/* the offset the lexer counted at the token, recounted from the start of the
+ * input only when the location has none: that costs O(offset) per call */
 static int64_t
 token_char_pos(Token* tok) {
+  int64_t pos = location_charoffset(tok->loc);
   Lexer* lex;
 
-  if((tok->lexeme && (lex = token_lexer(tok))) && !lex->reader.read)
+  if(pos == -1 && tok->lexeme && (lex = token_lexer(tok)) && !lex->reader.read)
     return utf8_strlen(lex->data, token_byte_pos(tok));
 
-  return location_charoffset(tok->loc);
+  return pos;
 }
 
 static IndexRange

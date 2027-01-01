@@ -295,6 +295,18 @@ tests({
       eq(p.asts.size, 1);
     });
   },
+  'files() takes every C and C++ extension'() {
+    withProject(dir => {
+      const names = ['a.cc', 'b.cpp', 'c.cxx', 'd.hh', 'e.hpp', 'f.hxx'];
+
+      for(const name of [...names, 'g.txt']) writeFileSync(join(dir, 'src', name), '');
+
+      const found = new Project(dir).files().map(f => relative(dir, f));
+
+      for(const name of names) assert(found.includes('src/' + name), name);
+      assert(!found.includes('src/g.txt'));
+    });
+  },
   'compileStart() finds it too, poll() is null while clang runs'() {
     if(!haveClang) return;
 

@@ -40,6 +40,32 @@ await tests({
 
     eq(written.join('|'), '\r⠋ reading\x1b[K|\r⠙ reading\x1b[K|\r\x1b[K');
   },
+  'a label that is a function is asked for every frame'() {
+    const { busy, written, clock } = fake();
+    let n = 0;
+
+    busy(
+      () => `file ${++n}`,
+      () => {
+        for(const t of [500, 600]) at(clock, t);
+      },
+    );
+
+    eq(written.join('|'), '\r⠋ file 1\x1b[K|\r⠙ file 2\x1b[K|\r\x1b[K');
+  },
+  'the label function gets the fraction progress() was given'() {
+    const { busy, written, clock } = fake();
+
+    busy(
+      done => `at ${done}`,
+      () => {
+        clock.t = 500;
+        progress(false, 0.25);
+      },
+    );
+
+    eq(written[0], '\r⠋ at 0.25\x1b[K');
+  },
   'a row is drawn with the cursor saved'() {
     const { busy, written, clock } = fake();
 

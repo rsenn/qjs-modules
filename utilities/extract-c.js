@@ -15,7 +15,7 @@ import { isatty, read, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
 import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule, btoa } from 'util';
 import { which } from 'bun/util';
-import { ENTRY, OPENABLE, bodyRange, identAtColumn, declarationsIn, findLayout, paddedFields, typeNameIn, sourceRecords, fileInfo, recordInfo as describeRecord, LOC_MODES, SRC, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
+import { C_FILE, C_UNIT, ENTRY, OPENABLE, bodyRange, identAtColumn, declarationsIn, findLayout, paddedFields, typeNameIn, sourceRecords, fileInfo, recordInfo as describeRecord, LOC_MODES, SRC, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { callTree as treeText } from 'lang/graph.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { pad, stringWidth, stripAnsi, truncate } from 'terminal/core';
@@ -63,6 +63,24 @@ export { identAtColumn };
 
 /* the spinner of the TUI, and the screen row it takes there */
 const busy = createSpinner();
+
+/* passes over total files read by read(), with a spinner label saying how far
+ * the running one is, such as: parsing 12/345 src/a.c 40% */
+function passTally(total, read) {
+  let text = '';
+
+  return {
+    label: done => (done >= 0 ? `${text} ${Math.floor(done * 100)}%` : text),
+    of(what) {
+      let n = 0;
+
+      return file => {
+        text = `${what} ${++n}/${total} ${file}`;
+        return read(file);
+      };
+    },
+  };
+}
 const bottomRow = () => ttyGetWinSize(1)?.[1] ?? 24;
 
 const readLines = file => {
@@ -2731,9 +2749,9 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
     }
   } else {
     /* the top level: the functions of the file, or of all files of the project */
-    const items = busy('listing functions', () =>
-      functionItems((p.start ? [p.start] : p.files()).map(rel), f => p.text(path.join(p.root, f))),
-    );
+    const listed = busy('finding sources', () => (p.start ? [p.start] : p.files()).map(rel));
+    const pass = passTally(listed.length, f => p.text(path.join(p.root, f)));
+    const items = busy(pass.label, () => functionItems(listed, pass.of('listing functions')));
 
     if(!items.length) {
       console.log(`extract-c.js: ${arg}: no function found, name a type or macro: extract-c.js DIR NAME`);
@@ -2820,7 +2838,7 @@ async function main(...args) {
     return shell(params['@'][0], params['@'][1], includes, defOps, defsFile, compiler, commandsFile);
   }
 
-  const files = expandPaths(params['@'], name => /\.[ch]$/i.test(name));
+  const files = expandPaths(params['@'], name => C_FILE.test(name));
 
   /* standard input: the file `-`, or no file at all when it is not a terminal */
   if(!files.length && !params.help && !isatty(0)) files.push('-');
@@ -2847,7 +2865,8 @@ async function main(...args) {
       return 1;
     }
 
-    const [ids, items] = busy('parsing', () => [scan(files), functionItems(files)]);
+    const pass = passTally(files.length, f => readFileSync(f, 'utf8'));
+    const [ids, items] = busy(pass.label, () => [scan(files, pass.of('parsing')), functionItems(files, pass.of('listing functions'))]);
 
     runFunctionList(items, { open: name => browse(ids, name, { raw: true, toList: true }), dir: splitDir ?? 'split' });
     return 0;
@@ -2947,7 +2966,8 @@ async function main(...args) {
   -A, --apply           with -S, carry out the follow-ups (cmake, includes, git)
   -o, --output FILE     write to FILE instead of stdout
 
-A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
+A DIR argument stands for every C and C++ file below it, searched recursively:
+*.c *.cc *.cpp *.cxx *.h *.hh *.hpp *.hxx`);
     return params.help ? 0 : 1;
   }
 
@@ -2987,7 +3007,7 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
   }
 
   if(syncHeader) {
-    const missing = unimplemented(scan([syncHeader, ...files.filter(f => f.endsWith('.c'))]), syncHeader);
+    const missing = unimplemented(scan([syncHeader, ...files.filter(f => C_UNIT.test(f))]), syncHeader);
     const text = missing.map(m => `${m.file}:${m.line}:${m.column}: ${m.name}`).join('\n');
     if(output) writeFileSync(output, text ? text + '\n' : '');
     else if(text) console.log(text);

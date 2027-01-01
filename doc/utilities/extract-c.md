@@ -14,7 +14,8 @@ extract-c.js -r -i -d -E -I include src/           # explore it all in the REPL
 ```
 
 Run it with `qjsm` (it imports `std`/`os`, so it is QuickJS-only). A `DIR`
-argument stands for every `*.c`/`*.h` below it; `-` reads standard input.
+argument stands for every C and C++ file below it (`*.c`, `*.cc`, `*.cpp`, `*.cxx`, `*.h`, `*.hh`, `*.hpp`,
+`*.hxx`); `-` reads standard input.
 
 ## What it looks at
 

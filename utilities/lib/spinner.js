@@ -13,6 +13,8 @@ const toTerminal = s => {
 
 /* returns busy(label, fn, opts), which runs fn and returns its result.
  *
+ *   string    label     or a function, asked for every frame with the fraction
+ *                       done that progress() was given, if it was
  *   number    opts.row  screen row to draw in, 0 for the current line
  *
  * The outermost busy() owns the indicator, inner ones only run fn. */
@@ -26,12 +28,12 @@ export function createSpinner({ write = toTerminal, now = Date.now, delay = 500,
     let frame = 0,
       last = null;
 
-    const draw = force => {
+    const draw = (force, done) => {
       const t = now();
 
       if(!force && (last === null ? t - start < delay : t - last < every)) return;
 
-      const text = `${FRAMES[frame++ % FRAMES.length]} ${label}\x1b[K`;
+      const text = `${FRAMES[frame++ % FRAMES.length]} ${typeof label == 'function' ? label(done) : label}\x1b[K`;
 
       write(row ? `\x1b7\x1b[${row};1H${text}\x1b8` : `\r${text}`);
       last = t;
