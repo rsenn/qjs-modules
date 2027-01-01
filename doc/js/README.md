@@ -45,6 +45,7 @@ Pure JavaScript modules (`lib/*.js`) providing polyfills for standard APIs, wrap
 - [timersPromises](timersPromises.md) — `timers/promises`
 - [wasi](wasi.md) — `WASI` (Node's `node:wasi`, preview1), portable: qjsm, node, bun, deno
 - [webassembly](webassembly.md) — the `WebAssembly` global over the `wasm` module (opt-in)
+- [zlib](zlib.md) — `ZipBuffer` for reading zip archives, `inflateRawSync`, `crc32` (node:zlib)
 - [loaders/wasm](loaders/wasm.md) — `.wasm` ES module loader (`registerHooks()`, opt-in)
 - [require](require.md) — CommonJS require
 - [stack](stack.md) — Stack utilities

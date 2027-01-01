@@ -1,5 +1,22 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/zlib.js: new module with ZipBuffer class for reading zip
+	archives, plus re-exports inflateRawSync and crc32 from the native
+	deflate module.  ZipBuffer(bytes) parses the central directory,
+	provides has(name), get(name), keys(), and entries have name,
+	mode, size, modified, isFile, isDirectory, and contentSync() for
+	method 0 (stored) and 8 (deflate) with CRC-32 verification.
+	Errors carry codes ERR_ZIP_INVALID_ARCHIVE and ERR_ZIP_ENTRY_NOT_FOUND.
+	* tests/unittests/test-zlib.js: tests with embedded base64 fixtures
+	(deflate, stored, symlink, invalid zip).
+	* doc/js/zlib.md: documentation.
+	* doc/js/README.md: add zlib to module list.
+
+	* lib/terminal/form.js (fieldLines, formKey): New field type 'toggle',
+	a tick-box holding 'on' or 'off'.
+	(visibleFields): a when condition may list several values, 'in'.
+	* tests/unittests/test-terminal-form.js, doc/js/terminal.md: follow.
+
 	* quickjs-deflate.c: new native module providing inflateRawSync() and
 	crc32() backed by zlib.  inflateRawSync(input, {maxOutputLength})
 	decompresses raw RFC 1951 data (windowBits = -15).  Empty input,
