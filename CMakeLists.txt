@@ -1464,6 +1464,14 @@ file(
   utilities/unused-functions.js
   utilities/runtime-diff.js
   utilities/extract-c.js
+  utilities/extract-js.js
+  utilities/move-function.js
+  utilities/split-top.js
+  utilities/wrap-arrow.js
+  utilities/wrap-phase.js
+  utilities/hoist-main.js
+  utilities/live-reads.js
+  utilities/lib-imports.js
   utilities/move-modules.js
   utilities/highlight.js
   utilities/extract-comments.js
@@ -1475,7 +1483,27 @@ install(FILES ${INSTALL_SCRIPTS} DESTINATION bin PERMISSIONS OWNER_EXECUTE OWNER
                                                              GROUP_READ WORLD_EXECUTE WORLD_READ)
 
 # modules the scripts above import as ./lib/<name>.js
-install(FILES utilities/lib/list-picker.js utilities/lib/line-table.js utilities/lib/walk-files.js utilities/lib/write-atomic.js DESTINATION bin/lib)
+install(FILES
+  utilities/lib/list-picker.js
+  utilities/lib/line-table.js
+  utilities/lib/walk-files.js
+  utilities/lib/write-atomic.js
+  utilities/lib/ast.js
+  utilities/lib/branch-split.js
+  utilities/lib/branches-cli.js
+  utilities/lib/comments.js
+  utilities/lib/graph.js
+  utilities/lib/lib-index.js
+  utilities/lib/migrate.js
+  utilities/lib/migration-plan.js
+  utilities/lib/ollama-facts.js
+  utilities/lib/ollama.js
+  utilities/lib/parse.js
+  utilities/lib/script.js
+  utilities/lib/source.js
+  utilities/lib/words.js
+  utilities/lib/meriyah.js
+  DESTINATION bin/lib)
 
 install(FILES utilities/quickjs-gdb.py DESTINATION share/quickjs/gdb)
 

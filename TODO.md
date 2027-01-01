@@ -8,6 +8,13 @@ the code (and, where noted, by actually running it) — not just grepped.
 This supersedes the sparse root-level `TODO` file; its four items are folded in below (marked
 *(pre-existing)*).
 
+## extract-js move and extract-c TUI (2027-01-01)
+
+- [x] move the JS source tools and their tests from `~/Sources/phalanx/tools` to `utilities/`
+- [ ] then `extract-c.js --tui FILES`: function list (sort, filter, lines, local dependencies), Space marks, Enter
+  opens the existing `browse()`, one key splits the marked ones with a dry-run preview; `lib/terminal/screen.js`,
+  key bindings as in `extract-js.js --tui`, none of its code copied
+
 ## Utilities refactoring (2026-12-28)
 
 Duplicated code in `utilities/` and `examples/`, and code to move into `lib/`. Files, steps and checks per task are in

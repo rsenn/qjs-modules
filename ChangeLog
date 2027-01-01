@@ -1,3 +1,15 @@
+2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
+
+	* utilities/extract-js.js, utilities/move-function.js, utilities/split-top.js,
+	utilities/wrap-arrow.js, utilities/wrap-phase.js, utilities/hoist-main.js,
+	utilities/live-reads.js, utilities/lib-imports.js, utilities/lib/: moved here
+	from phalanx.  The destination map is the project's tools/dest-map.json, the
+	Ollama cache is ~/.cache/extract-js-ollama.json, a project without
+	tools/move-function.js gets the installed one in its plan script.
+	* utilities/lib/meriyah.js: vendored from plot-cv.
+	* CMakeLists.txt: install them.
+	* tests/unittests/, tests/fixtures/: their nine tests, moved along.
+
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
 	* include/char-utils.h: str_end_n() replaces str_endb(), str_ends() takes
