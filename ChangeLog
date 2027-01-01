@@ -46,6 +46,13 @@
 	paddedFields(), typeNameIn() and sourceRecords(), moved from
 	utilities/extract-c.js.
 	* lib/lang/c/project.js: withIncludes(), moved from extract-c.js.
+	* lib/lang/job.js: new, a shell command that runs beside the caller.
+	* lib/lang/c/clang.js (dumpStart), lib/lang/c/project.js (compileStart,
+	compilerStart): the compiler in the background.
+	* utilities/extract-c.js: the TUI keeps reading keys while clang or the
+	compiler probe runs, with a spinner on the status line, and ends them
+	on quit.
+	* tests/unittests/test-lang-job.js: new.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 

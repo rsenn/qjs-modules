@@ -23,10 +23,11 @@ import { clamp } from 'terminal/internal';
 import { Screen } from 'terminal/screen';
 import process from 'process';
 import { splitLib, joinLib, amalgamate, followUps } from 'lang/c/split.js';
-import { Project, preprocess, compilerDefines, compilerIncludes, ownDefines } from 'lang/c/project.js';
+import { Project, preprocess, compilerDefines, compilerIncludes, compilerStart, ownDefines } from 'lang/c/project.js';
 import { expandPaths } from './lib/walk-files.js';
 import { functionFile, functionItems, runFunctionList } from './lib/function-list.js';
-import { createSpinner } from './lib/spinner.js';
+import { createSpinner, FRAMES } from './lib/spinner.js';
+import { poll, POLLIN } from 'sockets';
 
 const COMMENT = new Set(['singleLineComment', 'multiLineComment']);
 
@@ -701,12 +702,13 @@ function openFrame(b, name) {
  *   function  read           file name to lines, default the file system
  *   function  extra.callersOf  name to the names of its callers, for the c key
  *   function  extra.compile    true if the compiler found a name the lexer did not
+ *   function  extra.compileStart  the same as a job, so the browser stays usable
  *   function  extra.info     a short status text for the footer
  *   function  extra.complete prefix to matching names, for the g prompt
  *   Map       extra.defines  macros -D/-U give, switches off the inactive #if lines
  *   function  extra.configs  the macros the conditions test, for the d pane
  *   function  extra.include  name, system, from to { file, text }, so a header's #defines count
- *   object    extra.io       { read(file) -> text|null, write(file, text), compiler(cc) -> Map|null }, for s l p
+ *   object    extra.io       { read(file) -> text|null, write(file, text), compiler(cc) -> Map|null or compilerStart(cc) -> job }, for s l p
  *   Map       extra.base     macros of the compiler layer, kept out of saved files
  *   function  extra.files    () to the source files of the project, root-relative, for the t pane
  *   function  extra.search   text to [{ name, file }], names containing it, for the f pane
@@ -714,7 +716,7 @@ function openFrame(b, name) {
  *   function  extra.parsed   file to true once it is parsed, extra.openFile file to the first name in it
  */
 export function makeBrowser(ids, name, read = readLines, extra = {}) {
-  const b = { ids, read, stack: [], status: '', layout: null, done: false, toList: !!extra.toList, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, io: extra.io ?? null, base: extra.base ?? new Map(), ccName: extra.compiler ?? 'cc', defsFile: extra.defsFile ?? 'defines.txt', defs: null, compile: extra.compile ?? (() => false), configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => ''), find: null, search: extra.search ?? (q => b.complete(q).map(name => ({ name }))), struct: null, source: extra.source ?? (f => (read(f) ?? []).join('\n')), layouts: new Map(), tree: null, files: extra.files ?? (() => []), parsed: extra.parsed ?? (() => false), openFile: extra.openFile ?? (() => null) };
+  const b = { ids, read, stack: [], status: '', layout: null, done: false, toList: !!extra.toList, prompt: null, list: null, defines: extra.defines ?? null, inactiveCache: new Map(), defVer: 0, include: extra.include ?? null, io: extra.io ?? null, base: extra.base ?? new Map(), ccName: extra.compiler ?? 'cc', defsFile: extra.defsFile ?? 'defines.txt', defs: null, compile: extra.compile ?? (() => false), compileStart: extra.compileStart ?? null, job: null, configs: extra.configs ?? (() => []), complete: extra.complete ?? (() => []), callersOf: extra.callersOf ?? (n => [...new Set(callers(ids, n).map(c => c.caller))]), info: extra.info ?? (() => ''), find: null, search: extra.search ?? (q => b.complete(q).map(name => ({ name }))), struct: null, source: extra.source ?? (f => (read(f) ?? []).join('\n')), layouts: new Map(), tree: null, files: extra.files ?? (() => []), parsed: extra.parsed ?? (() => false), openFile: extra.openFile ?? (() => null) };
   const frame = openAsked(b, name);
   if(!frame) return null;
   b.stack.push(frame);
@@ -1192,10 +1194,42 @@ function descend(b, index) {
 /* openAsked: the frame of a name the user asked for, the compiler is tried when the sources do not show it. */
 const openAsked = (b, name) => openFrame(b, name) ?? (b.compile(name) ? openFrame(b, name) : null);
 
+/* background: runs job beside the browser, then(value) once it is done. A new
+ * job cancels the one still running. */
+function background(b, label, job, then) {
+  b.job?.cancel();
+  b.job = { label, then, ...job };
+  jobTick(b);
+}
+
+/* jobTick: applies the result of the background job, if it is there. */
+export function jobTick(b) {
+  const result = b.job?.poll();
+
+  if(result) {
+    const { then } = b.job;
+
+    b.job = null;
+    then(result.value);
+  }
+}
+
 /* gotoName: opens name on top of the stack, resolving it through ids, or sets the status. */
 function gotoName(b, name) {
-  const next = name ? openAsked(b, name) : null;
+  let next = name ? openFrame(b, name) : null;
 
+  if(!next && name) {
+    const job = b.compileStart?.(name);
+
+    if(job) return background(b, `asking clang for ${name}`, job, found => showName(b, name, found ? openFrame(b, name) : null));
+
+    if(b.compile(name)) next = openFrame(b, name);
+  }
+
+  showName(b, name, next);
+}
+
+function showName(b, name, next) {
   if(next) {
     b.stack.push(next);
     b.status = '';
@@ -1245,26 +1279,34 @@ function toggleDefine(b) {
   if(x) setDefine(b, x.name, b.defines?.has(x.name) ? undefined : '1');
 }
 
+/* addPredefined: adds what compiler cc predefines to b.defines, m is null if it is not one. */
+function addPredefined(b, cc, m) {
+  if(!m) {
+    b.status = `compiler ${cc}: no predefined macros`;
+    return;
+  }
+
+  b.defines ??= new Map();
+  for(const [n, v] of m) if(!b.defines.has(n)) b.defines.set(n, v);
+  b.ccName = cc;
+  b.defVer++;
+  b.inactiveCache.clear();
+  for(const f of b.stack) {
+    f.off = inactiveRanges(b, f.file);
+    f.inactive = inRanges(f.off, f.declLine);
+  }
+  b.status = `added ${m.size} predefined macros of ${cc}`;
+}
+
 /* defsFileIO: saves b.defines to a file or replaces them with the file's, and says which in the status. */
 function defsFileIO(b, mode, file) {
   if(!file) return;
 
   try {
     if(mode == 'compiler') {
-      const m = b.io.compiler(file);
-      if(!m) throw new Error('no predefined macros');
+      const then = m => addPredefined(b, file, m);
 
-      b.defines ??= new Map();
-      for(const [n, v] of m) if(!b.defines.has(n)) b.defines.set(n, v);
-      b.ccName = file;
-      b.defVer++;
-      b.inactiveCache.clear();
-      for(const f of b.stack) {
-        f.off = inactiveRanges(b, f.file);
-        f.inactive = inRanges(f.off, f.declLine);
-      }
-      b.status = `added ${m.size} predefined macros of ${file}`;
-      return;
+      return b.io.compilerStart ? background(b, `asking ${file}`, b.io.compilerStart(file), then) : then(b.io.compiler(file));
     }
 
     if(mode == 'save') {
@@ -1863,22 +1905,35 @@ export function browse(ids, name, extra = {}) {
   out('\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1006h');
   /* ^C arrives as a key, so the finally below runs and restores the tty */
   if(raw) ttySetRaw(0, false, true);
+  let frame = 0;
+
   try {
     while(!b.done) {
+      jobTick(b);
+
       let size = null;
       try {
         size = ttyGetWinSize(1);
       } catch(e) {}
       const [cols, rows] = size ?? [80, 24];
+      const status = b.status;
+
+      if(b.job) b.status = [`${FRAMES[frame++ % FRAMES.length]} ${b.job.label}`, status].filter(Boolean).join(', ');
+
       const lay = busy('drawing', () => renderBrowser(b, cols, rows), { row: rows });
+      b.status = status;
       b.layout = lay;
       out('\x1b[H' + lay.lines.map(l => l + '\x1b[K').join('\r\n') + '\x1b[J');
+
+      /* a job is looked at again when no key came for a tenth of a second */
+      if(b.job && !(poll([{ fd: 0, events: POLLIN, revents: 0 }], 1, 100) > 0)) continue;
 
       const n = read(0, buf.buffer, 0, buf.length);
       if(n <= 0) break;
       busy('working', () => parseInput(String.fromCharCode(...buf.slice(0, n))).forEach(ev => browserEvent(b, ev, lay)), { row: rows });
     }
   } finally {
+    b.job?.cancel();
     if(raw) ttySetRaw(0, true);
     extra.result = b.defines;
     out('\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[?1049l');
@@ -2617,16 +2672,29 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
         }
       },
       write: (f, text) => writeFileSync(f, text),
-      compiler: cc => {
-        const m = compilerDefines(cc);
-        if(m) {
-          for(const [n, v] of m) base.set(n, v);
-          for(const d of compilerIncludes(cc)) if(!p.sysDirs.includes(d)) p.sysDirs.push(d);
-        }
-        return m;
+      compilerStart: cc => {
+        const job = compilerStart(cc);
+
+        return {
+          cancel: job.cancel,
+          poll() {
+            const result = job.poll();
+            if(!result) return null;
+
+            const { defines: m, includes } = result.value;
+
+            if(m) {
+              for(const [n, v] of m) base.set(n, v);
+              for(const d of includes) if(!p.sysDirs.includes(d)) p.sysDirs.push(d);
+            }
+
+            return { value: m };
+          },
+        };
       },
     },
     compile: name => !!p.compile(name, extra.defines ?? undefined),
+    compileStart: name => p.compileStart(name, extra.defines ?? undefined),
     configs: () => p.configs(),
     search: q => p.search(q),
     files: () => p.files().map(rel),

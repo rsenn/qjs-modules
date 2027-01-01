@@ -4,7 +4,7 @@
 import { out } from 'std';
 import { setProgress } from 'lang/progress.js';
 
-const FRAMES = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
+export const FRAMES = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
 
 const toTerminal = s => {
   out.puts(s);

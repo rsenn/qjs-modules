@@ -1,5 +1,5 @@
 import { fileInfo, bodyRange, recordInfo as describeRecord, LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findPrototypes, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
-import { browserEvent, callTree, format, formatRows, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64, defaultEditor } from '../../utilities/extract-c.js';
+import { browserEvent, callTree, format, formatRows, jobTick, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64, defaultEditor } from '../../utilities/extract-c.js';
 import { stringWidth, truncate } from '../../lib/terminal/core.js';
 import { callTree as plainTree } from '../../lib/lang/graph.js';
 import { assert, eq, tests } from '../../lib/tinytest.js';
@@ -802,6 +802,42 @@ tests({
     key('enter');
     eq([...b.defines].map(([n]) => n).join(), '__linux__,__GNUC__,OTHER');
     eq(b.stack[0].inactive, false);
+  },
+  'a name only the compiler knows opens once its background job is done'() {
+    const src = 'int main(void) {\n  return 0;\n}\n';
+    const ids = findIdentifiers(src, 'bg.c');
+    let polls = 0,
+      cancelled = 0;
+    const compileStart = name => ({
+      poll() {
+        if(++polls < 3) return null;
+
+        ids.set(name, findIdentifiers('int made(void) {\n  return 1;\n}\n', 'bg.c').get('made'));
+
+        return { value: true };
+      },
+      cancel: () => cancelled++,
+    });
+    const b = makeBrowser(ids, 'main', () => src.split('\n'), { compileStart });
+    const lay = () => renderBrowser(b, 100, 14, false);
+    const key = k => browserEvent(b, { type: 'key', key: k }, lay());
+    const ask = () => ['g', 'm', 'a', 'd', 'e', 'enter'].forEach(key);
+
+    ask();
+    eq(b.job.label, 'asking clang for made');
+    eq(b.stack.length, 1);
+    jobTick(b);
+    eq(b.stack.length, 1);
+    jobTick(b);
+    eq(b.job, null);
+    eq(b.stack.length, 2);
+
+    polls = 0;
+    ids.delete('made');
+    b.stack.pop();
+    ask();
+    ask();
+    eq(cancelled, 1);
   },
   'editing a define re-dims the open frames and the outline'() {
     const src = '#ifdef WIN\nstatic int os(void) {\n  return 1;\n}\n#endif\nint main(void) {\n  return os();\n}\n';

@@ -110,6 +110,11 @@ A hook for long loops, so a UI can show that work goes on. `lex()` and the loops
 | `setProgress(fn)` | sets the function `progress()` calls, `null` for none, returns the one before |
 | `progress()` | calls it, does nothing when none is set |
 
+## lang/job.js
+
+`startJob(command)` starts a shell command beside the caller and returns `{ running(), cancel(), code() }`.
+None of them blocks, except `cancel()` while it reaps the command it ended. QuickJS only (`os`).
+
 ## lang/graph.js
 
 The call graph over any index, from `lang/c.js`, `lang/c/clang.js`,
@@ -170,6 +175,9 @@ Differences from the lexer index:
   `include` to `index()`, and run under a memory limit
 - `types()` gives no sizes or offsets, `findTypes()` of `lang/c.js` does
 
+`dumpStart(file, options)` is `dump()` with clang in the background: poll `running()`, then call `result()`
+(the AST, throws as `dump()` does) or `cancel()`.
+
 ## lang/c/project.js: where a definition is looked for
 
 1. The closure of the start file: what it includes in quotes, transitively, and the siblings of each
@@ -179,6 +187,10 @@ Differences from the lexer index:
 3. clang, only through `compile(name, defines)`, for what the lexer cannot see, such as a function a
    macro makes. `ast(unit)` dumps each unit once and keeps only project declarations no earlier unit
    had. A call dumps at most five new units. Without clang it finds nothing.
+
+`compileStart(name, defines)` and `compilerStart(cc)` are `compile()` and `compilerDefines()` +
+`compilerIncludes()` with the compiler in the background. Both return `{ poll(), cancel() }`, where `poll()`
+gives `null` while it runs and then `{ value }`. The `--tui` browser uses them, so it keeps reading keys.
 
 ## lang/c/split.js
 

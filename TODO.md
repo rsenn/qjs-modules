@@ -33,6 +33,9 @@ In this order, one commit each, tests first.
    - not done: a call site of a macro-made function is not selectable in the browser, such a name is
      reached through `g` or the NAME argument. `callers()`, `search()` and the top level list of a
      directory still read the whole tree.
+5. (done) the TUI runs its children (clang AST dump on g NAME, compiler
+   probe in the defines pane) in the background and stays usable meanwhile.
+
 
 ## extract-js move and extract-c TUI (2027-01-01)
 

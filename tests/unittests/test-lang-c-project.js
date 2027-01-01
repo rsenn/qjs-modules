@@ -1,9 +1,10 @@
 import { assert, eq, tests } from '../../lib/tinytest.js';
-import { Project, compileFlags, preprocess, compilerDefines, compilerIncludes, ownDefines } from '../../lib/lang/c/project.js';
+import { Project, compileFlags, preprocess, compilerDefines, compilerIncludes, ownDefines, compilerStart } from '../../lib/lang/c/project.js';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'fs';
 import { dirname, join, relative } from 'path';
 import { getenv } from 'std';
 import { spawnSync } from 'child_process';
+import { sleep } from 'os';
 
 const haveClang = spawnSync('sh', ['-c', 'command -v clang >/dev/null']).status == 0;
 
@@ -294,4 +295,36 @@ tests({
       eq(p.asts.size, 1);
     });
   },
+  'compileStart() finds it too, poll() is null while clang runs'() {
+    if(!haveClang) return;
+
+    withProject(dir => {
+      writeFileSync(join(dir, 'src/gen.h'), '#define GETTER(n) int n##_get(void) { return 1; }\n');
+      writeFileSync(join(dir, 'src/main.c'), '#include "gen.h"\nGETTER(width)\nint main(void) { return width_get(); }\n');
+
+      const p = Project.from(join(dir, 'src/main.c'));
+
+      p.open(p.start);
+      const job = p.compileStart('width_get');
+
+      eq(job.poll(), null);
+      eq(finished(job).value.declaration.line, 2);
+      eq(p.asts.size, 1);
+    });
+  },
+  'compilerStart() gives what compilerDefines() and compilerIncludes() give'() {
+    const { defines, includes } = finished(compilerStart('cc')).value;
+
+    eq([...defines].join(), [...compilerDefines('cc')].join());
+    eq(includes.join(), compilerIncludes('cc').join());
+    eq(finished(compilerStart('no-such-compiler')).value.defines, null);
+  },
 });
+
+function finished(job) {
+  let result;
+
+  while(!(result = job.poll())) sleep(10);
+
+  return result;
+}
