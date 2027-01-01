@@ -64,6 +64,10 @@ text. No `std`, `os` or terminal.
 | `parseDefines(text)`, `formatDefines(map)` | a define-set file (one `NAME` or `NAME=VALUE` per line, `#` comments, `-D`/`-U` lines, `#define`/`#undef` lines as `cc -dM -E` prints them, `NAME()` for a function-like macro, value `null`) to a Map of macros, and back |
 | `macros(ids)` | Map name to `{ kind, definitions, undefs, dependencies }`, over every definition in every branch; a position in an index carries `cond` and a macro entry has `macro` (one record per `#define` and `#undef`) |
 | `findIdentifiers(source, file, ids?, pre?)` | adds one source to the index `ids` (a new `Map` by default) and returns it. `pre` is the preprocessed text: `#define`s are still read from `source`, everything else from `pre` |
+| `identAtColumn(text, col)` | the identifier under a column of one source line, or `null` |
+| `findLayout(source, file, name)` | the struct or union `name` stands for, a typedef followed to its tag, with member offsets, or `null` |
+| `paddedFields(t)` | its members as `{ f }`, with `{ pad }` rows for the padding |
+| `sourceRecords(code, source, file, kinds)` | functions, `#define`s and types of the given kinds, in source order |
 | `classifyStatement(s)` | `function`, `prototype`, `typedef`, `data`, `type` or `other` for one statement (text or tokens) |
 
 ### Building an index
@@ -120,6 +124,10 @@ or binding of each reference (`in`) to the referenced name.
 | `callers(ids, name)` | `[{ caller, file, line, column }]` into `name` |
 | `reachable(ids, name, up = false)` | `Set` of functions reachable through calls, `name` included; `up` follows callers |
 | `callTree(ids, name, opts)` | the calls below `name` as an indented tree, a recursion marked with `↻`; `opts.depth` levels to descend, default 3, `opts.up` walks callers, `opts.paint(kind, text)` colors the output |
+| `declarationsIn(ids, file, wanted)` | `[{ name, kind, line }]` of one file in source order, `wanted(kind)` filters |
+| `typeNameIn(ids, type)` | the declared type a text such as `struct node *` names, or `null` |
+| `declarationsIn(ids, file, wanted)` | (`lang/c.js`) `[{ name, kind, line }]` of one file in source order, `wanted(kind)` filters |
+| `typeNameIn(ids, type)` | (`lang/c.js`) the declared type a text such as `struct node *` names, or `null` |
 | `isDefined(ids, name)` | true if `name` has a function body in the index |
 
 A function used only by another unused function is not listed by
@@ -165,7 +173,8 @@ Differences from the lexer index:
 ## lang/c/project.js: where a definition is looked for
 
 1. The closure of the start file: what it includes in quotes, transitively, and the siblings of each
-   (`lib/str.h` has `lib/str.c` and `lib/str/*.c`). `closure(file)`, `siblings(file)`.
+   (`lib/str.h` has `lib/str.c` and `lib/str/*.c`). `closure(file)`, `siblings(file)`,
+   `withIncludes(file)` for the text of a file behind that of its includes.
 2. The rest of the project, only after a miss. This reads every source file as text.
 3. clang, only through `compile(name, defines)`, for what the lexer cannot see, such as a function a
    macro makes. `ast(unit)` dumps each unit once and keeps only project declarations no earlier unit

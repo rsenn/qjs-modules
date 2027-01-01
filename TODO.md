@@ -18,7 +18,7 @@ In this order, one commit each, tests first.
 2. (done) spinner: work over 0.5 s shows a progress indicator (`utilities/lib/spinner.js`, ticked
    through `lib/lang/progress.js` by lex() and the project's loops). A `popen` or one long loop
    that calls no `progress()` does not animate it.
-3. move the rest of the generic code of `extract-c.js` to `lib/lang/`: identAtColumn,
+3. (done) move the rest of the generic code of `extract-c.js` to `lib/lang/`: identAtColumn,
    outlineItems, layoutOf/structRows (struct layout lookup), the -F record collection of
    main(), the include-closure text and first-function lookup of shell(). UI stays.
 4. (done) include-first exploration, lazy clang AST. Request: "explore the source interdependencies first

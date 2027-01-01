@@ -15,7 +15,7 @@ import { isatty, read, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
 import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule, btoa } from 'util';
 import { which } from 'bun/util';
-import { ENTRY, OPENABLE, bodyRange, fileInfo, recordInfo as describeRecord, LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
+import { ENTRY, OPENABLE, bodyRange, identAtColumn, declarationsIn, findLayout, paddedFields, typeNameIn, sourceRecords, fileInfo, recordInfo as describeRecord, LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { callTree as treeText } from 'lang/graph.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { pad, stringWidth, stripAnsi, truncate } from 'terminal/core';
@@ -58,6 +58,8 @@ export function showable(v) {
 }
 
 const sourceCache = new Map();
+export { identAtColumn };
+
 /* the spinner of the TUI, and the screen row it takes there */
 const busy = createSpinner();
 const bottomRow = () => ttyGetWinSize(1)?.[1] ?? 24;
@@ -787,18 +789,6 @@ function defsLines(b, w, h, paint) {
 
 const KIND_GLYPH = { function: 'f', macro: '#', define: '#', struct: 'S', union: 'U', enum: 'E', class: 'C', typedef: 't', data: 'v', enumerator: 'e' };
 
-/* outlineItems: the declarations of file in source order, as { name, kind, line }. */
-function outlineItems(ids, file) {
-  const out = [];
-
-  for(const e of ids.values()) {
-    const d = e.declaration;
-    if(d && d.file == file && KIND_GLYPH[d.kind]) out.push({ name: e.name, kind: d.kind, line: d.line });
-  }
-
-  return out.sort((a, b) => a.line - b.line || (a.name < b.name ? -1 : 1));
-}
-
 /* syncOutline: rebuilds the outline items when the frame's file changed or ids grew. */
 function syncOutline(b, fr) {
   const o = b.outline;
@@ -815,7 +805,7 @@ function syncOutline(b, fr) {
 
   o.file = fr.file;
   o.n = b.ids.size;
-  o.items = outlineItems(b.ids, fr.file);
+  o.items = declarationsIn(b.ids, fr.file, kind => KIND_GLYPH[kind]);
   const off = inactiveRanges(b, fr.file);
   for(const x of o.items) x.off = inRanges(off, x.line);
   o.sel = Math.max(0, o.items.findIndex(x => x.name == fr.name));
@@ -920,7 +910,7 @@ function treeLines(b, fr, w, h, paint) {
   return lines;
 }
 
-/* layoutOf: the struct or union a type name stands for, with member offsets, null for anything else. */
+/* layoutOf: the struct or union a type name stands for, null for anything else. */
 function layoutOf(b, name) {
   const d = b.ids.get(name)?.declaration;
 
@@ -928,48 +918,9 @@ function layoutOf(b, name) {
 
   const key = `${d.file}:${name}`;
 
-  if(!b.layouts.has(key)) {
-    let types = [];
-
-    try {
-      types = findTypes(b.source(d.file), d.file);
-    } catch(e) {}
-
-    let t = types.find(x => x.name == name && x.fields?.length && x.type != 'enum');
-
-    if(!t) {
-      const target = types.find(x => x.name == name && x.type == 'typedef')?.target;
-      const tag = target?.replace(/^(struct|union|class) /, '');
-
-      if(tag && tag != target) t = types.find(x => x.name == tag && x.fields?.length);
-    }
-
-    b.layouts.set(key, t ?? null);
-  }
+  if(!b.layouts.has(key)) b.layouts.set(key, findLayout(b.source(d.file), d.file, name));
 
   return b.layouts.get(key);
-}
-
-/* structRows: the rows of a layout, the members with the padding between them, as { f } or { pad }. */
-function structRows(t) {
-  const rows = [];
-  let end = 0;
-
-  for(const f of t.fields) {
-    if(t.type != 'union' && f.offset != null && f.offset > end) rows.push({ pad: f.offset - end });
-    rows.push({ f });
-    if(f.offset != null && f.size != null) end = Math.max(end, f.offset + f.size);
-  }
-
-  if(t.size != null && t.size > end) rows.push({ pad: t.size - end });
-
-  return rows;
-}
-
-/* structType: the type name a member's type text names, as the g prompt would take it, or null. */
-function structType(b, type) {
-  const m = /(?:struct |union |enum |class )?([A-Za-z_]\w*)\s*[*\[]?[^A-Za-z_]*$/.exec(type);
-  return m && b.ids.get(m[1])?.declaration ? m[1] : null;
 }
 
 /* syncStruct: the layout of the frame's type, the pane's rows follow the frame. */
@@ -983,7 +934,7 @@ function syncStruct(b, fr) {
     st.top = 0;
   }
   st.type = t;
-  st.rows = t ? structRows(t) : [];
+  st.rows = t ? paddedFields(t) : [];
   st.sel = Math.min(st.sel, Math.max(0, st.rows.length - 1));
 }
 
@@ -1012,7 +963,7 @@ function structLines(b, fr, w, h, paint) {
       const off = f.offset == null ? '?' : f.bits !== undefined ? `${f.offset}.${f.bitOffset ?? 0}` : String(f.offset);
       const size = f.bits !== undefined ? `:${f.bits}` : f.size == null ? '?' : String(f.size);
       text = `${off.padStart(4)} ${size.padStart(3)}  ${f.name ?? '(anonymous)'}  ${f.type}`;
-      color = f.offset == null ? COLOR.dim : structType(b, f.type) ? COLOR.kind.struct ?? 255 : 255;
+      color = f.offset == null ? COLOR.dim : typeNameIn(b.ids, f.type) ? COLOR.kind.struct ?? 255 : 255;
     }
 
     text = truncate(text, w, '');
@@ -1627,7 +1578,7 @@ function structEvent(b, ev, lay) {
 
 /* structOpen: a member of a struct or typedef type opens that type's frame. */
 function structOpen(b, row) {
-  const name = row?.f ? structType(b, row.f.type) : null;
+  const name = row?.f ? typeNameIn(b.ids, row.f.type) : null;
 
   if(name) {
     b.struct.focus = false;
@@ -2419,19 +2370,6 @@ function installMouse(repl, roots) {
 
 /* ---- the info pane for a clicked identifier ---- */
 
-/** The identifier token covering 1-based `col` of the single line of C `text`, or null. */
-export function identAtColumn(text, col) {
-  try {
-    const lexer = new CLexer(text, undefined, '<ident>');
-    let t;
-    while((t = lexer.nextToken())) {
-      if(t.loc.line != 1 || t.loc.column > col) break;
-      if(t.type == 'identifier' && col < t.loc.column + t.lexeme.length) return t.lexeme;
-    }
-  } catch(e) {}
-  return null;
-}
-
 /** The name a click on `row` at screen column `x` refers to: the identifier under it in source text, or a record's name cell; null if none. `shown` is the `show.last` entry. */
 export function identAt(row, x, shown) {
   const loc = locate(row, x);
@@ -2662,7 +2600,6 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
   }
 
   const rel = f => path.relative(p.root, f);
-  const firstIn = file => [...p.ids.values()].filter(e => e.declaration?.kind == 'function' && e.declaration.file == rel(file)).sort((a, b) => a.declaration.line - b.declaration.line)[0]?.name;
   if(p.start) busy('parsing', () => p.open(p.start));
 
   const extra = {
@@ -2693,20 +2630,11 @@ function shell(arg, symbol, include, ops, defsFile, compiler, commandsFile) {
     configs: () => p.configs(),
     search: q => p.search(q),
     files: () => p.files().map(rel),
-    source: f => {
-      const seen = new Set();
-      const walk = (file, depth) => {
-        if(seen.has(file) || depth > 4) return '';
-        seen.add(file);
-        return p.includes(file).map(i => walk(i, depth + 1)).join('\n') + '\n' + p.text(file);
-      };
-
-      return walk(path.join(p.root, f), 0);
-    },
+    source: f => p.withIncludes(path.join(p.root, f)),
     parsed: f => p.scanned.has(path.join(p.root, f)),
     openFile: f => {
       p.scan(path.join(p.root, f));
-      return firstIn(path.join(p.root, f)) ?? [...p.ids.values()].filter(e => e.declaration?.file == f).sort((a, c) => a.declaration.line - c.declaration.line)[0]?.name;
+      return (declarationsIn(p.ids, f, kind => kind == 'function')[0] ?? declarationsIn(p.ids, f)[0])?.name;
     },
     include: (name, system, from, next) => {
       const f = p.find(name, path.resolve(p.root, from), { system, next });
@@ -3074,14 +3002,7 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
     }
 
     if(kinds && !types) {
-      const recs = [];
-      if(kinds.includes('function'))
-        for(const f of findFunctions(code, file))
-          recs.push({ name: f.name, kind: 'function', line: f.line, column: f.column, offset: f.start, end: f.end, ...endPos(code, f.end), text: code.slice(f.start, f.end) });
-      for(const d of findDefines(source, file)) if(kinds.includes(d.kind)) recs.push(d);
-      for(const { type, ...d } of findTypes(code, file)) if(kinds.includes(type)) recs.push({ kind: type, ...d });
-
-      for(const d of recs.filter(d => !pattern || pattern.test(d.name ?? '')).sort((a, b) => a.line - b.line || a.column - b.column)) {
+      for(const d of sourceRecords(code, source, file, kinds).filter(d => !pattern || pattern.test(d.name ?? ''))) {
         if(list) chunks.push(`${file}:${d.line}:${d.column}: ${d.kind} ${d.name}\n`);
         else irs.push(placed(d, file, locModes));
       }

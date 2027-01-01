@@ -42,6 +42,10 @@
 	at once, before clang runs.
 	* utilities/extract-c.js: g and NAME ask clang for a name the sources
 	do not show.
+	* lib/lang/c.js: identAtColumn(), declarationsIn(), findLayout(),
+	paddedFields(), typeNameIn() and sourceRecords(), moved from
+	utilities/extract-c.js.
+	* lib/lang/c/project.js: withIncludes(), moved from extract-c.js.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
