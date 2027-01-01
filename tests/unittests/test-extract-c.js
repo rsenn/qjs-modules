@@ -1,4 +1,4 @@
-import { fileInfo, LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findPrototypes, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
+import { fileInfo, bodyRange, recordInfo as describeRecord, LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, classifyStatement, dependencies, findDefines, findFunctions, findIdentifiers, findPrototypes, findTypes, reachable, scan, unimplemented, unusedFunctions } from '../../lib/lang/c.js';
 import { browserEvent, callTree, format, formatRows, makeBrowser, makeInputFilter, makePager, pagerEvent, renderPager, identAtColumn, identAt, recordInfo, paneContent, drawPane, parseInput, renderBrowser, rowAt, show, showable, srcColAt, locate, pointerString, codeFor, base64, defaultEditor } from '../../utilities/extract-c.js';
 import { stringWidth, truncate } from '../../lib/terminal/core.js';
 import { callTree as plainTree } from '../../lib/lang/graph.js';
@@ -1289,5 +1289,17 @@ int add(int a, int b) {
     eq(fileInfo(two, 'same.c').funcs[0].name, 'b');
     eq(fileInfo(one, 'same.c'), fileInfo(one, 'same.c'));
     eq(fileInfo(() => null, 'same.c'), null);
+  },
+
+  'recordInfo() gives the body lines of a function, a struct and a macro'() {
+    const text = 'struct s {\n  int x;\n};\n#define M(a) \\\n  (a)\nint f(void) {\n  return M(1);\n}\n';
+    const ids = findIdentifiers(text, 'r.c');
+    const read = () => text.split('\n');
+    const range = n => Object.values(describeRecord(ids, n, read).range).join('-');
+
+    eq(range('s'), '1-3');
+    eq(range('M'), '4-5');
+    eq(range('f'), '6-8');
+    eq(bodyRange(fileInfo(read, 'r.c'), 'f', { kind: 'function', line: 6 }).to, 8);
   },
 });

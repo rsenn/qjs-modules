@@ -15,7 +15,7 @@ import { isatty, read, SIGINT, signal, setTimeout, ttyGetWinSize } from 'os';
 import { ttySetRaw } from 'misc';
 import { getOpt, isMainModule, btoa } from 'util';
 import { which } from 'bun/util';
-import { ENTRY, fileInfo, LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
+import { ENTRY, OPENABLE, bodyRange, fileInfo, recordInfo as describeRecord, LOC_MODES, SRC, endPos, placed, placedIdentifier, callees, callers, dependencies, findDefines, findFunctions, findIdentifiers, findTypes, isDefined, lex, reachable, scan, unimplemented, unreachable, unusedFunctions, inactiveLines, formatDefines, parseDefines } from 'lang/c.js';
 import { callTree as treeText } from 'lang/graph.js';
 import { setScrollRegion, resetScrollRegion } from 'terminal';
 import { pad, stringWidth, stripAnsi, truncate } from 'terminal/core';
@@ -634,29 +634,12 @@ export function callTree(ids, name, opts = {}) {
   return treeText(ids, name, { ...opts, paint });
 }
 
-const OPENABLE = new Set(['function', 'macro', 'struct', 'union', 'enum', 'class', 'typedef', 'data']);
-
 /** True if `name` is declared in `ids` as something the browser can open (function, macro, type). */
 const canOpen = (ids, name) => {
   const d = (ids.peek ? ids.peek(name) : ids.get(name))?.declaration;
 
   return d ? OPENABLE.has(d.kind) && !!d.file : !!ids.likely?.(name);
 };
-
-/** The first and last source line of the body of declaration `d` named `name`, or null. */
-function bodyRange(info, name, d) {
-  if(d.kind == 'function') {
-    const f = info.funcs.find(f => f.name == name && f.line == d.line) ?? info.funcs.find(f => f.name == name);
-    return { from: f ? info.lineOf(f.start) : d.line, to: f ? info.lineOf(f.end - 1) : Math.min(info.lines.length, d.line + 30) };
-  }
-  if(d.kind == 'data') return { from: d.line, to: Math.max(d.line, d.endLine ?? d.line) };
-  if(d.kind == 'macro') {
-    const m = info.defines.find(m => m.name == name && m.line == d.line) ?? info.defines.find(m => m.name == name);
-    return { from: m?.line ?? d.line, to: m?.endLine ?? d.line };
-  }
-  const t = info.types.find(t => t.name == name && t.line <= d.line && (t.endLine ?? t.line) >= d.line) ?? info.types.find(t => t.name == name);
-  return { from: t?.line ?? d.line, to: t?.endLine ?? t?.line ?? d.line };
-}
 
 /* inactiveRanges: the line ranges of file switched off by the -D/-U macros, [] without any. */
 function inactiveRanges(b, file) {
@@ -2450,31 +2433,8 @@ export function identAt(row, x, shown) {
   return pointerString(loc.atoms) == '.name' && typeof rec?.name == 'string' ? rec.name : null;
 }
 
-/** What the pane shows about `name`: kind, where it is declared (and its body lines), counts. */
-export function recordInfo(ids, name, read = readLines) {
-  const e = ids.get(name),
-    d = e?.declaration;
-  const info = {
-    name,
-    kind: d?.kind ?? null,
-    static: !!d?.static,
-    file: d?.file,
-    line: d?.line,
-    column: d?.column,
-    range: null,
-    references: e?.references.length ?? 0,
-    prototypes: e?.prototype.length ?? 0,
-    dependencies: dependencies(ids, name).length,
-  };
-
-  if(d && OPENABLE.has(d.kind) && d.file) {
-    const fi = fileInfo(read, d.file);
-    if(fi) info.range = bodyRange(fi, name, d);
-  }
-
-  return info;
-}
-
+/* recordInfo: lang/c.js with files read from disk by default. */
+export const recordInfo = (ids, name, read = readLines) => describeRecord(ids, name, read);
 const PANE_H = 6;
 
 /** The four content lines of the pane for `info` (kind, location, counts, hint), as `[text, color]`. */

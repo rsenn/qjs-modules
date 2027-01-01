@@ -789,7 +789,7 @@ Functions move as they are, `extract-c.js` imports them back. One commit each, w
 
 ### E4: `bodyRange` and `recordInfo` to `lang/c.js`
 
-- [ ] done (needs E3)
+- [x] done (needs E3)
 
 **Files:** `utilities/extract-c.js`, `lib/lang/c.js`, `tests/unittests/test-extract-c.js`.
 

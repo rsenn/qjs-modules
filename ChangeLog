@@ -24,6 +24,8 @@
 	ownDefines(), moved from utilities/extract-c.js.
 	* lib/lang/c.js: fileInfo(), moved from utilities/extract-c.js, caches per
 	read function and file, two readers no longer share one text.
+	* lib/lang/c.js: OPENABLE, bodyRange() and recordInfo(), moved from
+	utilities/extract-c.js.
 
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
