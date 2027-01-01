@@ -1,7 +1,8 @@
 /* list-picker.js: the key loop of a terminal checklist, for deadwood.js and
  * unused-functions.js. The caller sets up the terminal and draws the list.
  * keys: up, down, pageup, pagedown, j, k move, space toggles, a and n select
- * all or none, enter accepts, q, ctrl-c and end of input abort. */
+ * all or none, enter accepts unless onEnter is given, q, ctrl-c and end of
+ * input abort. */
 import { out } from 'std';
 import { windowSize } from 'terminal';
 import { readKey } from 'terminal/keys';
@@ -15,10 +16,12 @@ import { readKey } from 'terminal/keys';
  *                            cols, status }) draws the list
  *   function  opts.onChar    (char, view) for the other characters, may
  *                            return { status } or { cursor }
+ *   function  opts.onEnter   (item) instead of accepting, may return
+ *                            { status }
  *
  *   returns Set  the selected ids, or null when given up
  */
-export function pickList(fd, { view, render, id = (item, i) => i, selected = new Set(), onChar = () => {} }) {
+export function pickList(fd, { view, render, id = (item, i) => i, selected = new Set(), onChar = () => {}, onEnter }) {
   let cursor = 0,
     scroll = 0,
     status = '';
@@ -52,7 +55,10 @@ export function pickList(fd, { view, render, id = (item, i) => i, selected = new
     } else if(char == 'a') items.forEach((item, i) => selected.add(id(item, i)));
     else if(char == 'n') selected.clear();
     else if(char == 'q' || key.type == 'ctrlc' || key.type == 'eof') return null;
-    else if(key.type == 'enter') return selected;
+    else if(key.type == 'enter') {
+      if(!onEnter) return selected;
+      ({ status = '' } = onEnter(items[cursor]) ?? {});
+    }
     else if(char !== undefined) ({ status = '', cursor = cursor } = onChar(char, items) ?? {});
   }
 }

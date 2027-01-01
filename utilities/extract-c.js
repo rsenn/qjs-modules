@@ -25,6 +25,7 @@ import process from 'process';
 import { splitLib, joinLib, amalgamate, followUps } from 'lang/c/split.js';
 import { Project } from 'lang/c/project.js';
 import { expandPaths } from './lib/walk-files.js';
+import { functionFile, functionItems, runFunctionList } from './lib/function-list.js';
 
 const COMMENT = new Set(['singleLineComment', 'multiLineComment']);
 
@@ -2926,7 +2927,7 @@ async function main(...args) {
   let wantShell, unusedFns, syncHeader, pattern, list, types, identifiers, fields, splitDir, libDir, joinDir, amalDir, guard, apply, libName, output, kinds, count, countExpr, deps, entries, prog, wantRepl;
   const includes = [];
   const defOps = [];
-  let defsFile, compiler, commandsFile;
+  let defsFile, compiler, commandsFile, wantTui;
   const defaultPrep = () => (popen('command -v cpp >/dev/null 2>&1', 'r').close() == 0 ? 'cpp' : 'gcc -E');
   let locModes = ['line'];
 
@@ -2970,6 +2971,7 @@ async function main(...args) {
       apply: [false, () => (apply = true), 'A'],
       output: [true, v => (output = v), 'o'],
       shell: [false, () => (wantShell = true)],
+      tui: [false, () => (wantTui = true)],
       help: [false, null, 'h'],
       '@': 'files',
     },
@@ -2978,7 +2980,7 @@ async function main(...args) {
   const batch = [pattern, list, types, identifiers, fields, count, countExpr, deps, entries, prog, wantRepl, kinds, splitDir, libDir, joinDir, amalDir, apply, libName, guard, output, unusedFns, syncHeader].some(v => v !== undefined);
 
   /* a project to explore: the shell, unless a mode option asks for a listing or an edit */
-  if(!params.help && params['@'].length && !batch && (wantShell || (isatty(0) && isatty(1)))) {
+  if(!params.help && !wantTui && params['@'].length && !batch && (wantShell || (isatty(0) && isatty(1)))) {
     if(!isatty(0) || !isatty(1)) {
       console.log('extract-c.js: --shell needs a terminal');
       return 1;
@@ -3007,10 +3009,24 @@ async function main(...args) {
     return 1;
   }
 
+  if(wantTui && !params.help) {
+    if(!isatty(0) || !isatty(1) || !files.length || files.includes('-')) {
+      console.log('extract-c.js: --tui needs a terminal and at least one C file');
+      return 1;
+    }
+
+    const ids = scan(files);
+
+    runFunctionList(functionItems(files), { open: name => browse(ids, name, { raw: true }), dir: splitDir ?? 'split' });
+    return 0;
+  }
+
   if(params.help || !files.length) {
     console.log(`Usage: extract-c.js [--shell] DIR|FILE [NAME]      (on a terminal, with no mode option: explore the project)
        extract-c.js [-p REGEXP] [-l] [-t] [-i] [-f] [-c] [-C EXPR] [-d] [-m NAME[,NAME]] [-E] [-e PROG] [-I DIR] [-r] [-F KIND[,KIND]] [-L MODE] [-s DIR] [-o FILE] FILE|DIR...
 
+  --tui                 list the functions of FILES, mark some and write each to its own file (-s DIR,
+                        default split/), enter opens one in the call-graph browser
   --shell               explore a project in the call-graph browser, parsing files as they are
                         needed: DIR or FILE (the one with main), NAME to start in (default main).
                         Keys: Enter open, Tab next dependency, g goto a name, c callers, q quit
@@ -3247,7 +3263,7 @@ A DIR argument stands for every *.c/*.h file below it, searched recursively.`);
 
       if(splitDir) {
         const dest = path.join(splitDir, f.name + '.c');
-        writeFileSync(dest, (preamble ? preamble + '\n\n' : '') + text + '\n');
+        writeFileSync(dest, functionFile(preamble, text));
         console.log(`${file}:${f.line}:${f.column}: ${f.name} -> ${dest}`);
       } else if(list) chunks.push(`${file}:${f.line}:${f.column}: ${f.name}\n`);
       else chunks.push(text + '\n\n');

@@ -11,9 +11,7 @@ This supersedes the sparse root-level `TODO` file; its four items are folded in 
 ## extract-js move and extract-c TUI (2027-01-01)
 
 - [x] move the JS source tools and their tests from `~/Sources/phalanx/tools` to `utilities/`
-- [ ] then `extract-c.js --tui FILES`: function list (sort, filter, lines, local dependencies), Space marks, Enter
-  opens the existing `browse()`, one key splits the marked ones with a dry-run preview; `lib/terminal/screen.js`,
-  key bindings as in `extract-js.js --tui`, none of its code copied
+- [x] `extract-c.js --tui FILES`: function list, browser on Enter, split of the marked ones after a preview
 
 ## Utilities refactoring (2026-12-28)
 

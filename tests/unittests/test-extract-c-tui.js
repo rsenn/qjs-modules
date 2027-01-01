@@ -1,0 +1,69 @@
+/* test-extract-c-tui.js: the function list of extract-c.js --tui, its items and a run on a pty */
+import * as std from 'std';
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'fs';
+import { functionItems, planSplit } from '../../utilities/lib/function-list.js';
+import { assert, eq, tests } from '../../lib/tinytest.js';
+
+const SOURCE = `#include <stdio.h>
+
+static int
+add(int a, int b) {
+  return a + b;
+}
+
+int
+twice(int a) {
+  return add(a, a);
+}
+`;
+
+const dir = mkdtempSync(`${std.getenv('TMPDIR') || '/tmp'}/extract-c-tui-`);
+const src = `${dir}/s.c`;
+writeFileSync(src, SOURCE);
+
+/* types keys into extract-c.js --tui, one every half second */
+const type = (keys, out) => {
+  const feed = keys.map(k => `sleep 0.5; printf '${k}'`).join('; ');
+  const p = std.popen(`(sleep 1; ${feed}) | timeout 30 script -qec "qjsm utilities/extract-c.js --tui -s ${out} ${src}" /dev/null 2>&1`, 'r');
+  const text = p.readAsString();
+
+  p.close();
+  return text;
+};
+
+await tests({
+  'items and their local calls'() {
+    const items = functionItems([src]);
+
+    eq(items.map(i => i.name).join(), 'add,twice');
+    eq(items[1].deps.join(), 'add');
+    eq(items[0].deps.length, 0);
+  },
+  'two functions of one name are refused'() {
+    const [add] = functionItems([src]);
+
+    assert(planSplit([add, { ...add }], dir).error);
+  },
+  'mark, preview, write'() {
+    const text = type([' ', 'w', 'y', 'q'], `${dir}/out`);
+
+    assert(/write 1 files:/.test(text), text);
+    eq(readFileSync(`${dir}/out/add.c`, 'utf8').startsWith('#include <stdio.h>\n\nstatic int\nadd('), true);
+    eq(existsSync(`${dir}/out/twice.c`), false);
+  },
+  'a cancelled preview writes nothing'() {
+    const text = type(['a', 'w', 'x', 'q'], `${dir}/no`);
+
+    assert(/write 2 files:/.test(text), text);
+    eq(existsSync(`${dir}/no`), false);
+  },
+  'filter, then open in the browser and return'() {
+    const text = type(['/', 'twi', '\\r', '\\r', 'q', ' ', 'w', 'y', 'q'], `${dir}/one`);
+
+    assert(/filter: twi/.test(text));
+    eq(existsSync(`${dir}/one/twice.c`), true);
+    eq(existsSync(`${dir}/one/add.c`), false);
+  },
+});
+
+rmSync(dir, { recursive: true });

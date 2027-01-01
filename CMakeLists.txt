@@ -1487,6 +1487,7 @@ install(FILES
   utilities/lib/list-picker.js
   utilities/lib/line-table.js
   utilities/lib/walk-files.js
+  utilities/lib/function-list.js
   utilities/lib/write-atomic.js
   utilities/lib/ast.js
   utilities/lib/branch-split.js
