@@ -302,3 +302,12 @@ showed about 87% of the CPU there: 0.73 MB parses in 3.4 s, 2.9 MB in 24 s.
 
   import { lex } from 'lang/c.js';
   lex(oneMegabyteOfC, 'big.c');
+
+extract-c-list-opens-other-static
+The index of lang/c.js keeps one declaration per name, the first one scanned.
+In the function list of extract-c.js DIR, Enter on the second of two static
+functions of one name opens the first one, if its file is parsed already:
+
+  ids = findIdentifiers('static int f(void) { return 1; }', 'a.c');
+  findIdentifiers('static int f(void) { return 2; }', 'b.c', ids);
+  ids.get('f').declaration.file  // 'a.c', the entry for b.c is lost
